@@ -1,0 +1,132 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { InvitationRenderer } from "@/components/templates/InvitationRenderer";
+import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
+import { getProductBySlug, getPublicSiteBundle } from "@/lib/db/repository";
+
+export async function generateStaticParams() {
+  const { products } = await getPublicSiteBundle();
+  return products.map((p) => ({ slug: p.slug }));
+}
+
+async function DemoContent({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+
+  if (!product) {
+    notFound();
+  }
+
+  const productImages = product.media
+    .filter((m) => m.type === "image")
+    .map((m) => m.url);
+  const coverPhoto =
+    productImages[0] ?? "/images/catalog-amerta-signature.jpg";
+  const secondPhoto = productImages[1] ?? coverPhoto;
+  const thirdPhoto = productImages[2] ?? coverPhoto;
+  const videoUrl =
+    product.media.find((m) => m.type === "video")?.url ??
+    "/videos/hero-amerta.mp4";
+
+  const demoData: InvitationData = {
+    coupleTitle: "Nadia & Raka",
+    monogram: "N & R",
+    guestName: "Tamu Undangan",
+    eventDateLabel: "20 Desember 2026",
+    eventLocationLabel: "Jakarta Selatan",
+    targetDateIso: "2026-12-20T09:00:00+07:00",
+    coverPhoto,
+    quote3Lines:
+      "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram di sisinya.",
+    groomName: "Raka Pratama, S.T.",
+    groomParents: "Putra pertama dari Bpk. Hendra Pratama & Ibu Sari Dewi",
+    groomPhoto: secondPhoto,
+    groomInstagram: "https://instagram.com",
+    brideName: "Nadia Kusuma, S.Psi.",
+    brideParents: "Putri kedua dari Bpk. Budi Kusuma & Ibu Ratna Sari",
+    bridePhoto: coverPhoto,
+    brideInstagram: "https://instagram.com",
+    loveStories: [
+      {
+        year: "2022",
+        title: "Pertemuan Pertama",
+        body: "Dipertemukan di sebuah pameran arsitektur di Jakarta Selatan yang menjadi awal percakapan panjang.",
+      },
+      {
+        year: "2024",
+        title: "Langkah Sejalan",
+        body: "Menjalani dua tahun penuh cerita, belajar saling memahami, dan tumbuh bersama.",
+      },
+      {
+        year: "2025",
+        title: "Lamaran Hangat",
+        body: "Di hadapan kedua keluarga besar, niat baik itu diikat dalam sebuah lamaran sederhana.",
+      },
+      {
+        year: "2026",
+        title: "Hari Bahagia",
+        body: "Memulai babak baru sebagai keluarga dengan doa restu orang-orang tercinta.",
+      },
+    ],
+    akadTitle: "Akad Nikah",
+    akadInfo:
+      "Minggu, 20 Desember 2026 · 08.00 – 10.00 WIB · Masjid Al-Ikhlas, Kebayoran Baru, Jakarta Selatan",
+    resepsiTitle: "Resepsi Pernikahan",
+    resepsiInfo:
+      "Minggu, 20 Desember 2026 · 11.00 – 14.00 WIB · Glasshouse Pavilion, Senopati, Jakarta Selatan",
+    mapsUrl: "https://maps.google.com",
+    dressCodeColors: [
+      { hex: "#1B262C", name: "Midnight" },
+      { hex: "#0F4C75", name: "Deep Blue" },
+      { hex: "#BBE1FA", name: "Ice" },
+      { hex: "#F4F7FA", name: "Ivory" },
+    ],
+    dressCodePhoto: secondPhoto,
+    liveStreamSchedule: "Minggu, 20 Desember 2026 · Pukul 08.30 WIB",
+    liveStreamUrl: "https://youtube.com",
+    videoUrl,
+    galleryPhotos:
+      product.slug === "atelier-overlap" || product.slug === "amerta-atelier"
+        ? Array.from({ length: 6 }, (_, i) => {
+            const pool = [coverPhoto, secondPhoto, thirdPhoto];
+            return pool[i % pool.length];
+          })
+        : Array.from({ length: 20 }, (_, i) =>
+            i % 2 === 0 ? coverPhoto : secondPhoto
+          ),
+    closingQuote:
+      "Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua, dan meningkatkan kualitas keturunan mereka.",
+    closingQuoteSource: "Doa Pengantin",
+    giftPhoto: secondPhoto,
+    bankAccountText: "BCA · 1234567890 · a.n. Nadia Kusuma",
+    giftConfirmWaNumber: "6281234567890",
+    backHref: "/catalog",
+    backLabel: "Kembali ke Katalog",
+  };
+
+  return (
+    <InvitationRenderer
+      templateSlug={product.slug}
+      productId={product.id}
+      data={demoData}
+    />
+  );
+}
+
+export default function DemoPage(props: PageProps<"/demo/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-midnight text-ice">
+          Memuat pratinjau undangan...
+        </div>
+      }
+    >
+      <DemoContent params={props.params} />
+    </Suspense>
+  );
+}

@@ -8,10 +8,10 @@ import type {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: "default",
-  brand_name: "Amerta",
-  logo_url: "/images/amerta-crest.svg",
-  footer_logo_url: "/images/amerta-crest.svg",
-  favicon_url: "/images/amerta-crest.svg",
+  brand_name: "",
+  logo_url: "/images/amerta-dark.webp",
+  footer_logo_url: "/images/amerta-white.png",
+  favicon_url: "/images/amerta-dark.webp",
   accent_color: "#3282B8",
   tagline:
     "Undangan pernikahan digital yang tenang, berkelas, dan sepenuhnya milik Anda.",
@@ -71,273 +71,154 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 
 export const DEFAULT_PRODUCTS: Product[] = [
   {
-    id: "prod-royal-midnight",
-    nama: "Niskala Midnight",
-    slug: "niskala-midnight",
-    gaya: ["luxury"],
-    harga: 129000,
-    harga_promo: 89000,
-    promo_aktif: true,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: "Diskon Akhir Tahun",
-    featured_promo: true,
-    jumlah_terjual: 342,
-    override_best_seller: true,
-    media: [
+    "id": "prod-svara-editorial",
+    "nama": "Svara Editorial",
+    "slug": "svara-editorial",
+    "gaya": [
+      "luxury"
+    ],
+    "harga": 189000,
+    "harga_promo": 159000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Edisi Perdana",
+    "featured_promo": true,
+    "jumlah_terjual": 128,
+    "override_best_seller": true,
+    "media": [
       {
-        type: "image",
-        url: "/images/catalog-royal-midnight.svg",
-        alt: "Preview desain undangan digital Niskala Midnight bergaya Luxury",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761888/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_5.jpg",
+        "alt": "Preview desain undangan digital Svara Editorial Split-Screen"
       },
       {
-        type: "image",
-        url: "/images/catalog-amerta-signature.jpg",
-        alt: "Tampilan detail tipografi dan galeri Niskala Midnight",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761887/Gemini_Generated_Image_r5cu5gr5cu5gr5cu.jpg",
+        "alt": "Tampilan editorial cover undangan Svara Editorial"
       },
+      {
+        "type": "video",
+        "url": "/videos/hero-amerta.mp4",
+        "alt": "Video highlight undangan Svara Editorial"
+      }
     ],
-    deskripsi:
-      "Desain bertema malam berbintang dengan perpaduan Midnight Blue, tipografi serif editorial, dan transisi pembuka amplop digital yang elegan untuk resepsi malam atau ballroom.",
-    fitur: [
-      "RSVP & Konfirmasi Kehadiran Real-time",
-      "Musik Latar Romantis Autoplay",
-      "Galeri Foto & Video Prewedding",
-      "Amplop Digital & Kado Cashless",
-      "Integrasi Google Maps & Countdown",
-      "Nama Tamu Personalisasi Tanpa Batas",
+    "deskripsi": "Desain undangan digital mobile-first dengan tata letak split-screen editorial asimetris. Dilengkapi fullscreen cover dissolve, 13 section terstruktur (profil, zig-zag love story, countdown, dress code slider, galeri editorial, RSVP & wishes, hingga wedding gift).",
+    "fitur": [
+      "Asymmetric Split-Screen Desktop & Full Mobile",
+      "Fullscreen Cover Dissolve + Monogram",
+      "Zig-Zag Love Story & Dress Code Slider",
+      "Countdown Real-Time & Live Streaming",
+      "Galeri Editorial + Video Highlight 16:9",
+      "RSVP, Ucapan Tamu & Amplop Digital"
     ],
-    link_demo: "/demo/niskala-midnight",
-    status: "published",
-    urutan: 1,
-    created_at: "2026-10-01T08:00:00.000Z",
-    updated_at: "2026-11-28T10:00:00.000Z",
+    "link_demo": "/demo/svara-editorial",
+    "status": "published",
+    "urutan": 1,
+    "created_at": "2026-12-08T08:00:00.000Z",
+    "updated_at": "2026-12-08T08:00:00.000Z"
   },
   {
-    id: "prod-ivory-clean",
-    nama: "Clara Ivory",
-    slug: "clara-ivory",
-    gaya: ["clean"],
-    harga: 69000,
-    harga_promo: null,
-    promo_aktif: false,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: null,
-    featured_promo: false,
-    jumlah_terjual: 518,
-    override_best_seller: true,
-    media: [
+    "id": "prod-kraton-arch",
+    "nama": "Kraton Arch",
+    "slug": "kraton-arch",
+    "gaya": [
+      "jawa"
+    ],
+    "harga": 179000,
+    "harga_promo": 159000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Favorit Adat",
+    "featured_promo": true,
+    "jumlah_terjual": 96,
+    "override_best_seller": true,
+    "media": [
       {
-        type: "image",
-        url: "/images/catalog-ivory-clean.jpg",
-        alt: "Preview undangan digital Clara Ivory bergaya Clean minimalis",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761890/Gemini_Generated_Image_bhrm1bbhrm1bbhrm.jpg",
+        "alt": "Preview desain undangan digital Kraton Arch Adat Jawa"
       },
       {
-        type: "image",
-        url: "/images/catalog-senja-minimal.svg",
-        alt: "Variasi tampilan minimalis Clara Ivory",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761889/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_2.jpg",
+        "alt": "Tampilan Wedding Day Giant Arch Kraton Arch"
       },
+      {
+        "type": "video",
+        "url": "/videos/hero-amerta.mp4",
+        "alt": "Video highlight undangan Kraton Arch"
+      }
     ],
-    deskripsi:
-      "Kesederhanaan yang berwibawa. Layout bersih berlatar travertine lembut dengan aksen biru slate, cocok bagi pasangan modern yang mengutamakan keterbacaan sempurna di smartphone.",
-    fitur: [
-      "Tipografi Bersih & Responsif Mobile",
-      "Buku Tamu & Ucapan Doa",
-      "Kalender Pengingat Google Calendar",
-      "Peta Lokasi & Petunjuk Arah",
-      "Galeri hingga 16 Foto Resolusi Tinggi",
+    "deskripsi": "Undangan digital full-width single-page scroll dengan potongan diagonal hero, Giant Arch Wedding Day, galeri masonry 4 kolom, timeline GSAP Love Story, serta parallax dark banner untuk Quote dan RSVP.",
+    "fitur": [
+      "Full-Width Diagonal Cut Hero + Blurred Card",
+      "Giant Arch Wedding Day & Live Streaming",
+      "4-Column Masonry Gallery + Video 16:9",
+      "Parallax Quote Banner & Split RSVP",
+      "3-Column Gift Cards + Shipping Address",
+      "Organic Wave Closing & Vendor Strip"
     ],
-    link_demo: "/demo/clara-ivory",
-    status: "published",
-    urutan: 2,
-    created_at: "2026-10-03T08:00:00.000Z",
-    updated_at: "2026-11-20T10:00:00.000Z",
+    "link_demo": "/demo/kraton-arch",
+    "status": "published",
+    "urutan": 2,
+    "created_at": "2026-12-08T09:00:00.000Z",
+    "updated_at": "2026-12-08T09:00:00.000Z"
   },
   {
-    id: "prod-kraton-jawa",
-    nama: "Kraton Asmara",
-    slug: "kraton-asmara",
-    gaya: ["jawa", "luxury"],
-    harga: 119000,
-    harga_promo: 85000,
-    promo_aktif: true,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: "Promo Adat",
-    featured_promo: true,
-    jumlah_terjual: 289,
-    override_best_seller: false,
-    media: [
+    "id": "prod-atelier-overlap",
+    "nama": "Atelier Overlap",
+    "slug": "atelier-overlap",
+    "gaya": [
+      "custom"
+    ],
+    "harga": 350000,
+    "harga_promo": 299000,
+    "promo_aktif": false,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": null,
+    "featured_promo": false,
+    "jumlah_terjual": 64,
+    "override_best_seller": true,
+    "media": [
       {
-        type: "image",
-        url: "/images/catalog-kraton-jawa.svg",
-        alt: "Preview desain undangan Adat Jawa Kraton Asmara",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761873/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_1.jpg",
+        "alt": "Preview desain undangan digital Atelier Overlap Minimalist"
       },
       {
-        type: "image",
-        url: "/images/hero-amerta.jpg",
-        alt: "Nuansa resepsi malam Kraton Asmara",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761871/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_3.jpg",
+        "alt": "Tampilan overlapping editorial Atelier Overlap"
       },
-    ],
-    deskripsi:
-      "Menghadirkan kehormatan adat Jawa dalam sentuhan kontemporer: ornamen Gunungan Kayon berlapis emas, motif Parang halus di latar Deep Blue, serta alunan gending lembut opsional.",
-    fitur: [
-      "Ornamen Gunungan & Batik Parang Eksklusif",
-      "Dukungan Teks Krama Alus & Bahasa Indonesia",
-      "Audio Gending Jawa / Akustik Opsional",
-      "RSVP, QR Check-in & Buku Tamu",
-      "Jadwal Lengkap Siraman, Akad & Resepsi",
-    ],
-    link_demo: "/demo/kraton-asmara",
-    status: "published",
-    urutan: 3,
-    created_at: "2026-10-05T08:00:00.000Z",
-    updated_at: "2026-11-25T10:00:00.000Z",
-  },
-  {
-    id: "prod-amerta-signature",
-    nama: "Amerta Pesisir",
-    slug: "amerta-pesisir",
-    gaya: ["luxury", "clean"],
-    harga: 99000,
-    harga_promo: null,
-    promo_aktif: false,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: null,
-    featured_promo: false,
-    jumlah_terjual: 412,
-    override_best_seller: true,
-    media: [
       {
-        type: "image",
-        url: "/images/catalog-amerta-signature.jpg",
-        alt: "Preview desain Amerta Pesisir bergaya Luxury Clean",
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761871/Gemini_Generated_Image_r5cu5gr5cu5gr5cu_1.jpg",
+        "alt": "Detail editorial Atelier Overlap Custom"
       },
-    ],
-    deskripsi:
-      "Seri signature Amerta yang memadukan linen pesisir hangat dan Deep Blue yang tenang. Dirancang untuk intimate garden party atau destinasi pernikahan tepi laut.",
-    fitur: [
-      "Desain Editorial Ringan & Cepat Dimuat",
-      "Storyline Perjalanan Cinta Interaktif",
-      "Dress Code Palette & Panduan Tamu",
-      "RSVP & Pengaturan Jumlah Tamu",
-      "Amplop Digital Multi-Bank & E-Wallet",
-    ],
-    link_demo: "/demo/amerta-pesisir",
-    status: "published",
-    urutan: 4,
-    created_at: "2026-10-07T08:00:00.000Z",
-    updated_at: "2026-11-27T10:00:00.000Z",
-  },
-  {
-    id: "prod-puri-bali",
-    nama: "Puri Dewata",
-    slug: "puri-dewata",
-    gaya: ["bali"],
-    harga: 109000,
-    harga_promo: null,
-    promo_aktif: false,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: null,
-    featured_promo: false,
-    jumlah_terjual: 215,
-    override_best_seller: false,
-    media: [
       {
-        type: "image",
-        url: "/images/catalog-puri-bali.svg",
-        alt: "Preview desain undangan Adat Bali Puri Dewata",
-      },
+        "type": "video",
+        "url": "/videos/hero-amerta.mp4",
+        "alt": "Video highlight undangan Atelier Overlap"
+      }
     ],
-    deskripsi:
-      "Terinspirasi dari ukiran batu paras Bali dan bunga kamboja putih di bawah langit biru Samudra. Menghormati tata upacara Mepandes, Pawiwahan, hingga Resepsi.",
-    fitur: [
-      "Motif Ukiran Bali & Kamboja Vektor Tajam",
-      "Seksi Silsilah Keluarga & Restu Orang Tua",
-      "Lokasi Multi-Acara (Upacara Adat & Resepsi)",
-      "Galeri Video & Foto Prewedding",
-      "RSVP & Ucapan Doa Tanpa Batas",
+    "deskripsi": "High-fashion minimalist editorial dengan sudut tajam arsitektural, garis hairline 1px animasi, single-corner arch hero, video & quote card overlapping lintas-section, serta frosted RSVP parallax.",
+    "fitur": [
+      "Asymmetric 3-Part Editorial Hero + Vertical Date",
+      "5-Part Horizontal Bride & Groom Row",
+      "Overlapping Video & Floating Quote Bridge",
+      "3-Column Staggered Dark Gallery Band",
+      "Asymmetric Frosted RSVP Parallax Module",
+      "Closing Monogram & Flush Cutout Accent"
     ],
-    link_demo: "/demo/puri-dewata",
-    status: "published",
-    urutan: 5,
-    created_at: "2026-10-09T08:00:00.000Z",
-    updated_at: "2026-11-21T10:00:00.000Z",
-  },
-  {
-    id: "prod-senja-minimal",
-    nama: "Senja Minimal",
-    slug: "senja-minimal",
-    gaya: ["clean"],
-    harga: 69000,
-    harga_promo: null,
-    promo_aktif: false,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: null,
-    featured_promo: false,
-    jumlah_terjual: 274,
-    override_best_seller: false,
-    media: [
-      {
-        type: "image",
-        url: "/images/catalog-senja-minimal.svg",
-        alt: "Preview desain undangan digital Senja Minimal",
-      },
-    ],
-    deskripsi:
-      "Paket hemat unggulan mulai Rp69k dengan tampilan arsitektural lengkung yang bersih. Fokus pada kejelasan informasi acara, peta akurat, dan konfirmasi kehadiran cepat.",
-    fitur: [
-      "Aktif Instan dalam 10 Menit",
-      "RSVP & Daftar Ucapan Tamu",
-      "Link Google Maps & Countdown",
-      "Musik Latar Pilihan Amerta",
-      "Masa Aktif 4 Bulan Penuh",
-    ],
-    link_demo: "/demo/senja-minimal",
-    status: "published",
-    urutan: 6,
-    created_at: "2026-10-12T08:00:00.000Z",
-    updated_at: "2026-11-22T10:00:00.000Z",
-  },
-  {
-    id: "prod-bespoke-custom",
-    nama: "Atelier Monogram",
-    slug: "atelier-monogram",
-    gaya: ["custom", "luxury"],
-    harga: 249000,
-    harga_promo: 199000,
-    promo_aktif: false,
-    promo_mulai: null,
-    promo_selesai: null,
-    label_promo: null,
-    featured_promo: false,
-    jumlah_terjual: 96,
-    override_best_seller: false,
-    media: [
-      {
-        type: "image",
-        url: "/images/catalog-bespoke-custom.svg",
-        alt: "Preview desain undangan Custom Atelier Monogram",
-      },
-    ],
-    deskripsi:
-      "Layanan desain custom satu-satunya untuk kisah Anda: ilustrasi monogram inisial khusus, palet warna pilihan sendiri, hingga tata letak dan fitur interaktif yang disesuaikan kebutuhan acara.",
-    fitur: [
-      "Konsultasi Konsep & Monogram Eksklusif",
-      "Bebas Pilih Warna, Font & Ornamen Adat",
-      "Custom Domain Opsional & QR Meja Tamu",
-      "Prioritas Bantuan Tim Desain Amerta",
-      "Edit Sepuasnya Selama Masa Aktif",
-    ],
-    link_demo: "/demo/atelier-monogram",
-    status: "published",
-    urutan: 7,
-    created_at: "2026-10-15T08:00:00.000Z",
-    updated_at: "2026-11-26T10:00:00.000Z",
-  },
+    "link_demo": "/demo/atelier-overlap",
+    "status": "published",
+    "urutan": 3,
+    "created_at": "2026-12-08T10:00:00.000Z",
+    "updated_at": "2026-12-08T10:00:00.000Z"
+  }
 ];
 
 export const DEFAULT_REVIEWS: ReviewItem[] = [

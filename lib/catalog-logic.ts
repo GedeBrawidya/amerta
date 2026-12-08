@@ -17,6 +17,14 @@ export function getStyleLabel(style: ProductStyle): string {
   return STYLE_LABELS[style] ?? style;
 }
 
+export function getPackageTierLabel(gaya: ProductStyle[]): string {
+  if (gaya.includes("custom")) return "Amerta Custom";
+  if (gaya.some((g) => g === "luxury" || g === "jawa" || g === "bali")) {
+    return "Amerta Premium";
+  }
+  return "Amerta Classic";
+}
+
 /**
  * Checks whether a product's promo is currently active based on toggle, promo price, and optional schedule window.
  * Kept in Next.js server/shared code rather than SQL triggers for clean VPS portability.
