@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
 
   revalidateTag(PUBLIC_CACHE_TAG, "max");
   revalidatePath("/", "layout");
+  revalidatePath("/catalog");
   revalidatePath("/product");
 
   return NextResponse.json({

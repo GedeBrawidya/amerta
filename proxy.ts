@@ -7,15 +7,18 @@ import {
   verifyAdminToken,
 } from "./lib/auth/token";
 
+const CUSTOM_ADMIN_LOGIN_PATH = "/gerbang-amerta-9x4k";
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isAdminRoute = pathname.startsWith("/admin");
+  const isLoginRoute = pathname === CUSTOM_ADMIN_LOGIN_PATH;
 
-  if (!pathname.startsWith("/admin")) {
+  if (!isAdminRoute && !isLoginRoute) {
     return NextResponse.next();
   }
 
   const headers = new Headers(request.headers);
-  const isLoginRoute = pathname === "/admin/login";
 
   const lastActiveRaw = request.cookies.get(LAST_ACTIVE_COOKIE)?.value;
   const timedOut =
@@ -41,11 +44,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!authenticated && !isLoginRoute) {
-    const loginUrl = new URL("/admin/login", request.url);
-    if (timedOut) {
-      loginUrl.searchParams.set("expired", "1");
-    }
-    const redirectRes = NextResponse.redirect(loginUrl);
+    const destination = timedOut
+      ? new URL(`${CUSTOM_ADMIN_LOGIN_PATH}?expired=1`, request.url)
+      : new URL("/", request.url);
+    const redirectRes = NextResponse.redirect(destination);
     redirectRes.headers.set("X-Robots-Tag", "noindex, nofollow");
     if (timedOut) {
       redirectRes.cookies.delete(SESSION_COOKIE_NAME);
@@ -76,5 +78,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/gerbang-amerta-9x4k"],
 };

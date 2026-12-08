@@ -15,6 +15,8 @@ import {
 } from "@/lib/db/seed-data";
 import {
   PUBLIC_CACHE_TAG,
+  createClientSubmissionLink,
+  deleteClientSubmissionRecord,
   deleteFaqRecord,
   deleteProductRecord,
   deleteReviewRecord,
@@ -23,6 +25,7 @@ import {
   saveFaqRecord,
   saveProductRecord,
   saveReviewRecord,
+  setClientPublishedUrlRecord,
   updateSiteSettings,
 } from "@/lib/db/repository";
 import {
@@ -45,6 +48,7 @@ export interface ActionResult {
 function invalidatePublicSite(): void {
   updateTag(PUBLIC_CACHE_TAG);
   revalidatePath("/", "layout");
+  revalidatePath("/catalog");
   revalidatePath("/product");
 }
 
@@ -88,7 +92,7 @@ export async function requestPasswordResetAction(
 
 export async function logoutAdminAction(): Promise<void> {
   await signOutAdmin();
-  redirect("/admin/login");
+  redirect("/gerbang-amerta-9x4k");
 }
 
 export async function updateBrandSettingsAction(
@@ -439,4 +443,93 @@ export async function publishAllChangesAction(): Promise<ActionResult> {
     ok: true,
     message: "Seluruh halaman publik berhasil di-revalidate dan ditayangkan.",
   };
+}
+
+export async function createClientLinkAction(input: {
+  client_label: string;
+  product_id: string;
+  product_name: string;
+}): Promise<ActionResult & { token?: string }> {
+  const session = await requireAdminSession();
+  const label = input.client_label.trim();
+  if (label.length < 2) {
+    return { ok: false, message: "Nama pasangan / label klien minimal 2 karakter." };
+  }
+  if (!input.product_id) {
+    return { ok: false, message: "Pilih template undangan terlebih dahulu." };
+  }
+
+  const bundle = await getRawDataBundle();
+  const product = bundle.products.find((p) => p.id === input.product_id);
+  const hasAdatOrCustom = Boolean(
+    product?.gaya.some((g) => g === "jawa" || g === "bali" || g === "custom")
+  );
+  const hasLuxury = Boolean(product?.gaya.includes("luxury"));
+  const max_photos = hasAdatOrCustom || hasLuxury ? 20 : 9;
+  const revisions_allowed = hasAdatOrCustom || hasLuxury ? 2 : 1;
+  const active_months = hasAdatOrCustom ? 12 : hasLuxury ? 6 : 4;
+
+  const created = await createClientSubmissionLink(
+    {
+      client_label: label,
+      product_id: input.product_id,
+      product_name: product?.nama ?? input.product_name,
+      max_photos,
+      revisions_allowed,
+      active_months,
+    },
+    session.email
+  );
+  revalidatePath("/admin");
+  return {
+    ok: true,
+    token: created.token,
+    message: `Link pengisian untuk ${created.client_label} berhasil dibuat (aktif ${active_months} bulan, maks. ${max_photos} foto, ${revisions_allowed}x perbaikan).`,
+  };
+}
+
+export async function saveClientPublishedUrlAction(input: {
+  id: string;
+  client_slug: string;
+}): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const raw = input.client_slug.trim();
+  if (!raw) {
+    return { ok: false, message: "Masukkan slug / URL undangan jadi terlebih dahulu." };
+  }
+
+  const isExternal = raw.startsWith("https://") || raw.startsWith("http://");
+  const normalizedSlug = isExternal
+    ? slugifyDesignName(raw.split("/").filter(Boolean).pop() || "undangan")
+    : slugifyDesignName(raw.replace(/^\/+/, ""));
+
+  if (!normalizedSlug) {
+    return { ok: false, message: "Slug URL tidak valid." };
+  }
+
+  const publishedUrl = isExternal ? raw : `/${normalizedSlug}`;
+  const updated = await setClientPublishedUrlRecord(
+    input.id,
+    { client_slug: normalizedSlug, published_url: publishedUrl },
+    session.email
+  );
+
+  if (!updated) {
+    return { ok: false, message: "Data klien tidak ditemukan." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/client/${updated.token}`);
+  revalidatePath(`/${normalizedSlug}`);
+  return {
+    ok: true,
+    message: `URL undangan jadi (${publishedUrl}) berhasil disimpan dan siap dikirim ke klien.`,
+  };
+}
+
+export async function deleteClientLinkAction(id: string): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  await deleteClientSubmissionRecord(id, session.email);
+  revalidatePath("/admin");
+  return { ok: true, message: "Link klien berhasil dihapus." };
 }

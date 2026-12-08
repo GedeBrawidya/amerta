@@ -6,15 +6,17 @@ import { isDatabaseConfigured } from "@/lib/db/client";
 import {
   getAdminLogs,
   getAnalyticsSummary,
+  getClientSubmissions,
   getRawDataBundle,
 } from "@/lib/db/repository";
 
 async function AdminContent() {
   const session = await requireAdminSession();
-  const [bundle, logs, analytics] = await Promise.all([
+  const [bundle, logs, analytics, clientSubmissions] = await Promise.all([
     getRawDataBundle(),
     getAdminLogs(20),
     getAnalyticsSummary(),
+    getClientSubmissions(),
   ]);
 
   const featured = selectFeaturedCatalog(bundle.products, new Date());
@@ -29,6 +31,7 @@ async function AdminContent() {
       faqs={bundle.faqs}
       logs={logs}
       analytics={analytics}
+      clientSubmissions={clientSubmissions}
       storageMode={isDatabaseConfigured() ? "Postgres (Drizzle)" : "Local JSON"}
     />
   );

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import {
   createSupabaseAuthClient,
   isSupabaseConfigured,
@@ -41,6 +42,7 @@ function getLocalAdminCredentials(): { email: string; password: string } | null 
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
+  await connection();
   const cookieStore = await cookies();
 
   // Check inactivity expiry first
@@ -82,7 +84,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
 export async function requireAdminSession(): Promise<AdminSession> {
   const session = await getAdminSession();
   if (!session) {
-    redirect("/admin/login");
+    redirect("/gerbang-amerta-9x4k");
   }
   return session;
 }
@@ -205,7 +207,7 @@ export async function sendAdminPasswordReset(
     return { ok: false, message: "Klien autentikasi tidak tersedia." };
   }
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${origin}/admin/login`,
+    redirectTo: `${origin}/gerbang-amerta-9x4k`,
   });
   if (error) {
     return { ok: false, message: error.message };

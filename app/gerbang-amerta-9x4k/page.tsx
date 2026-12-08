@@ -23,7 +23,9 @@ async function LoginContent({
   );
 }
 
-export default function AdminLoginPage(props: PageProps<"/admin/login">) {
+export default function AdminLoginPage(
+  props: PageProps<"/gerbang-amerta-9x4k">
+) {
   return (
     <Suspense
       fallback={
