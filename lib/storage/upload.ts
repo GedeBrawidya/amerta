@@ -1,44 +1,66 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import {
   createSupabaseServiceClient,
   isSupabaseServiceConfigured,
 } from "../db/supabase-server";
+import { isR2Configured, uploadToR2 } from "./r2";
 
-const ALLOWED_MIME_TYPES = new Map<string, string>([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
+export type UploadFolder =
+  | "catalog"
+  | "brand"
+  | "hero"
+  | "reviews"
+  | "demo"
+  | "client";
+
+const ALLOWED_MIME_TYPES = new Set<string>([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
 ]);
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB raw before WebP compression
 
 export async function uploadImage(
   file: File,
-  folder: "catalog" | "brand" | "hero" | "reviews" = "catalog"
+  folder: UploadFolder = "catalog"
 ): Promise<{ url: string }> {
-  const ext = ALLOWED_MIME_TYPES.get(file.type);
-  if (!ext) {
-    throw new Error(
-      "Format gambar harus JPG, PNG, atau WebP."
-    );
+  if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    throw new Error("Format gambar harus JPG, PNG, atau WebP.");
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error("Ukuran gambar maksimal 5 MB.");
+    throw new Error("Ukuran gambar maksimal 10 MB.");
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const filename = `${crypto.randomUUID()}.${ext}`;
-  const storagePath = `${folder}/${filename}`;
+  const rawBuffer = Buffer.from(await file.arrayBuffer());
 
+  // Auto-orient, cap max width at 1920px, and compress to WebP
+  const webpBuffer = await sharp(rawBuffer)
+    .rotate()
+    .resize({ width: 1920, withoutEnlargement: true })
+    .webp({ quality: 82, effort: 4 })
+    .toBuffer();
+
+  const filename = `${crypto.randomUUID()}.webp`;
+  const storagePath = `${folder}/${filename}`;
+  const contentType = "image/webp";
+
+  // 1. Prefer Cloudflare R2 when configured
+  if (isR2Configured()) {
+    return uploadToR2(storagePath, webpBuffer, contentType);
+  }
+
+  // 2. Fallback to Supabase Storage
   if (isSupabaseServiceConfigured()) {
     const supabase = createSupabaseServiceClient();
     if (supabase) {
       const bucket = process.env.SUPABASE_STORAGE_BUCKET || "amerta-media";
       const { error } = await supabase.storage
         .from(bucket)
-        .upload(storagePath, buffer, {
-          contentType: file.type,
+        .upload(storagePath, webpBuffer, {
+          contentType,
           cacheControl: "31536000",
           upsert: false,
         });
@@ -50,9 +72,9 @@ export async function uploadImage(
     }
   }
 
-  // Local / VPS filesystem storage fallback (PRD 17.3)
+  // 3. Local / VPS filesystem storage fallback
   const targetDir = path.join(process.cwd(), "public", "uploads", folder);
   await fs.mkdir(targetDir, { recursive: true });
-  await fs.writeFile(path.join(targetDir, filename), buffer);
+  await fs.writeFile(path.join(targetDir, filename), webpBuffer);
   return { url: `/uploads/${folder}/${filename}` };
 }

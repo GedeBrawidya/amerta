@@ -24,6 +24,8 @@ export async function POST(request: NextRequest) {
       folderRaw === "brand" ||
       folderRaw === "hero" ||
       folderRaw === "reviews" ||
+      folderRaw === "demo" ||
+      folderRaw === "client" ||
       folderRaw === "catalog"
         ? folderRaw
         : "catalog";
