@@ -1,0 +1,491 @@
+"use client";
+
+import {
+  BarChart3,
+  CheckCircle2,
+  ExternalLink,
+  HelpCircle,
+  LayoutDashboard,
+  LayoutGrid,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageSquareQuote,
+  Palette,
+  RefreshCw,
+  Sparkles,
+  Tag,
+  X,
+  Zap,
+} from "lucide-react";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import {
+  logoutAdminAction,
+  publishAllChangesAction,
+  type ActionResult,
+} from "@/app/admin/actions";
+import type { AdminSession } from "@/lib/auth/session";
+import { getEffectivePrice, isProductPromoActive } from "@/lib/catalog-logic";
+import type {
+  AdminLogItem,
+  AnalyticsCounts,
+  FaqItem,
+  FeaturedProductEntry,
+  Product,
+  ReviewItem,
+  SiteSettings,
+} from "@/lib/types";
+import { formatRupiah } from "@/lib/whatsapp";
+import { CatalogManagerPanel } from "./CatalogManagerPanel";
+import { FaqManagerPanel, ReviewManagerPanel } from "./FaqReviewManager";
+import { SettingsPanels } from "./SettingsPanels";
+
+type AdminTab =
+  | "overview"
+  | "catalog"
+  | "brand"
+  | "hero"
+  | "cta"
+  | "keunggulan"
+  | "faq"
+  | "reviews"
+  | "footer";
+
+interface AdminDashboardShellProps {
+  session: AdminSession;
+  settings: SiteSettings;
+  products: Product[];
+  featured: { items: FeaturedProductEntry[]; hasActivePromo: boolean };
+  reviews: ReviewItem[];
+  faqs: FaqItem[];
+  logs: AdminLogItem[];
+  analytics: AnalyticsCounts;
+  storageMode: string;
+}
+
+const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: "overview", label: "Ringkasan", icon: LayoutDashboard },
+  { id: "catalog", label: "Katalog & Promo", icon: Tag },
+  { id: "brand", label: "Brand & Warna", icon: Palette },
+  { id: "hero", label: "Hero", icon: Sparkles },
+  { id: "cta", label: "CTA & WhatsApp", icon: Megaphone },
+  { id: "keunggulan", label: "Keunggulan", icon: Zap },
+  { id: "faq", label: "FAQ", icon: HelpCircle },
+  { id: "reviews", label: "Review Klien", icon: MessageSquareQuote },
+  { id: "footer", label: "Footer & Kontak", icon: LayoutGrid },
+];
+
+export function AdminDashboardShell({
+  session,
+  settings,
+  products,
+  featured,
+  reviews,
+  faqs,
+  logs,
+  analytics,
+  storageMode,
+}: AdminDashboardShellProps) {
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [notice, setNotice] = useState<ActionResult | null>(null);
+  const [publishing, startPublishTransition] = useTransition();
+
+  const handleNotify = (res: ActionResult) => {
+    setNotice(res);
+    window.setTimeout(() => {
+      setNotice((curr) => (curr === res ? null : curr));
+    }, 5000);
+  };
+
+  const publishedCount = products.filter((p) => p.status === "published").length;
+  const activePromoCount = products.filter((p) => isProductPromoActive(p)).length;
+
+  return (
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      {/* Mobile Header */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ice bg-midnight px-4 py-3 text-white lg:hidden">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((o) => !o)}
+            aria-label="Menu Admin"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-ice/25"
+          >
+            {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <span className="font-serif text-xl font-semibold">
+            {settings.brand_name} Admin
+          </span>
+        </div>
+
+        <button
+          type="button"
+          disabled={publishing}
+          onClick={() =>
+            startPublishTransition(async () => {
+              const res = await publishAllChangesAction();
+              handleNotify(res);
+            })
+          }
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-white"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${publishing ? "animate-spin" : ""}`}
+          />
+          <span>Publish</span>
+        </button>
+      </header>
+
+      {/* Mobile Nav Drawer */}
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 top-[65px] z-20 overflow-y-auto bg-midnight p-4 text-white lg:hidden">
+          <nav className="space-y-1.5">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(t.id);
+                    setMobileNavOpen(false);
+                  }}
+                  className={`flex min-h-[46px] w-full items-center gap-3 rounded-xl px-4 text-sm font-medium ${
+                    active ? "bg-accent text-white" : "text-ice/80 hover:bg-white/5"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-6 border-t border-ice/15 pt-4 space-y-2">
+            <Link
+              href="/"
+              target="_blank"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm text-ice"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>Lihat Website Publik</span>
+            </Link>
+            <form action={logoutAdminAction}>
+              <button
+                type="submit"
+                className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-4 text-sm text-red-300"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Keluar ({session.email})</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:justify-between lg:bg-midnight lg:p-5 lg:text-white">
+        <div>
+          <div className="px-2 pt-2 pb-6 border-b border-ice/15">
+            <span className="font-serif text-2xl font-semibold text-white">
+              {settings.brand_name}
+            </span>
+            <p className="mt-1 text-xs text-ice/70">Dashboard Pengelola Konten</p>
+          </div>
+
+          <nav className="mt-5 space-y-1">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-accent text-white shadow-sm"
+                      : "text-ice/80 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="space-y-3 border-t border-ice/15 pt-4 text-xs">
+          <div className="px-2 text-ice/70">
+            <p className="font-semibold text-white truncate">{session.email}</p>
+            <p className="mt-0.5">
+              Storage: {storageMode} · Auth: {session.provider}
+            </p>
+          </div>
+          <Link
+            href="/"
+            target="_blank"
+            className="flex min-h-[40px] items-center justify-between rounded-xl border border-ice/20 px-3.5 text-ice hover:bg-white/5"
+          >
+            <span>Lihat Website</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+          <form action={logoutAdminAction}>
+            <button
+              type="submit"
+              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3.5 text-red-300 hover:bg-red-500/10"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Keluar</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        {/* Top Desktop Action Bar */}
+        <div className="mb-6 hidden items-center justify-between lg:flex">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              Panel Admin Amerta
+            </p>
+            <h1 className="font-serif text-3xl font-semibold text-midnight">
+              {TABS.find((t) => t.id === activeTab)?.label}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-deep/20 bg-white px-5 py-2 text-xs font-semibold text-deep hover:bg-surface-soft"
+            >
+              <span>Buka Website</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <button
+              type="button"
+              disabled={publishing}
+              onClick={() =>
+                startPublishTransition(async () => {
+                  const res = await publishAllChangesAction();
+                  handleNotify(res);
+                })
+              }
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-deep px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-midnight disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${publishing ? "animate-spin" : ""}`}
+              />
+              <span>Publish &amp; Revalidasi</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Save/Error Notification Toast */}
+        {notice ? (
+          <div
+            role="status"
+            className={`mb-6 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-xs ${
+              notice.ok
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-red-200 bg-red-50 text-red-900"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{notice.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="text-xs opacity-70 hover:opacity-100"
+            >
+              Tutup
+            </button>
+          </div>
+        ) : null}
+
+        {/* Tab Views */}
+        {activeTab === "overview" ? (
+          <div className="space-y-6">
+            {/* Summary Cards */}
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div className="rounded-2xl border border-ice bg-white p-5">
+                <p className="text-xs font-semibold uppercase text-accent">
+                  Desain Published
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                  {publishedCount}{" "}
+                  <span className="text-sm font-normal text-midnight/55">
+                    / {products.length}
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-2xl border border-ice bg-white p-5">
+                <p className="text-xs font-semibold uppercase text-accent">
+                  Promo Aktif Saat Ini
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                  {activePromoCount}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-ice bg-white p-5">
+                <p className="text-xs font-semibold uppercase text-accent">
+                  Klik CTA WhatsApp
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                  {analytics.wa_clicks}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-ice bg-white p-5">
+                <p className="text-xs font-semibold uppercase text-accent">
+                  Klik See Detail / Demo
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                  {analytics.detail_clicks}{" "}
+                  <span className="text-sm font-normal text-midnight/55">
+                    / {analytics.demo_clicks}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {/* Active 4-card Featured Showcase rule status */}
+            <div className="rounded-2xl border border-ice bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-xl font-semibold text-midnight">
+                    Susunan Otomatis 4 Kartu Katalog Pilihan
+                  </h2>
+                  <p className="text-xs text-midnight/70">
+                    Mode aktif saat ini:{" "}
+                    <strong>
+                      {featured.hasActivePromo
+                        ? "2 Best Seller + 2 Promo"
+                        : "4 Best Seller (Tidak ada promo aktif)"}
+                    </strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("catalog")}
+                  className="text-xs font-semibold text-accent hover:text-deep"
+                >
+                  Atur di Katalog &amp; Promo →
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {featured.items.map((entry) => (
+                  <div
+                    key={entry.product.id}
+                    className="rounded-xl border border-ice bg-surface-soft p-3.5"
+                  >
+                    <span
+                      className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                        entry.badgeType === "promo"
+                          ? "bg-accent text-white"
+                          : "bg-midnight text-ice"
+                      }`}
+                    >
+                      {entry.badgeType === "promo" ? "Promo" : "Best Seller"}
+                    </span>
+                    <p className="mt-2 font-serif text-base font-semibold text-midnight">
+                      {entry.product.nama}
+                    </p>
+                    <p className="text-xs font-semibold text-deep">
+                      {formatRupiah(getEffectivePrice(entry.product))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Analytics & Recent Logs */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="rounded-2xl border border-ice bg-white p-6">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-accent" />
+                  <h2 className="font-serif text-xl font-semibold text-midnight">
+                    Desain Paling Sering Dilihat
+                  </h2>
+                </div>
+                {analytics.top_products.length > 0 ? (
+                  <ul className="mt-4 space-y-2.5 text-sm">
+                    {analytics.top_products.map((tp) => (
+                      <li
+                        key={tp.product_id}
+                        className="flex items-center justify-between rounded-xl bg-surface-soft px-4 py-2.5"
+                      >
+                        <span className="font-medium text-midnight">
+                          {tp.product_name}
+                        </span>
+                        <span className="text-xs font-semibold text-deep">
+                          {tp.count} interaksi
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 text-xs text-midnight/65">
+                    Belum ada interaksi tercatat. Statistik akan bertambah otomatis saat pengunjung membuka detail, demo, atau menekan CTA WhatsApp.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-ice bg-white p-6">
+                <h2 className="font-serif text-xl font-semibold text-midnight">
+                  Riwayat Perubahan Terbaru
+                </h2>
+                <ul className="mt-4 space-y-2.5 text-xs">
+                  {logs.slice(0, 6).map((log) => (
+                    <li
+                      key={log.id}
+                      className="flex items-start justify-between gap-3 border-b border-ice/50 pb-2.5 last:border-0"
+                    >
+                      <div>
+                        <span className="font-semibold text-deep">
+                          [{log.action}]
+                        </span>{" "}
+                        <span className="text-midnight">{log.entity_label}</span>
+                        <p className="mt-0.5 text-[11px] text-midnight/55">
+                          oleh {log.actor_email}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[11px] text-midnight/55">
+                        {new Date(log.created_at).toLocaleDateString("id-ID")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        ) : activeTab === "catalog" ? (
+          <CatalogManagerPanel
+            products={products}
+            settings={settings}
+            onNotify={handleNotify}
+          />
+        ) : activeTab === "faq" ? (
+          <FaqManagerPanel faqs={faqs} onNotify={handleNotify} />
+        ) : activeTab === "reviews" ? (
+          <ReviewManagerPanel reviews={reviews} onNotify={handleNotify} />
+        ) : (
+          <SettingsPanels
+            key={`${activeTab}-${settings.updated_at}`}
+            settings={settings}
+            section={activeTab}
+            onNotify={handleNotify}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
