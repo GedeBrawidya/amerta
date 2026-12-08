@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="crestGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BBE1FA"/>
+      <stop offset="55%" stop-color="#3282B8"/>
+      <stop offset="100%" stop-color="#0F4C75"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="#1B262C" stroke="url(#crestGrad)" stroke-width="2.5"/>
+  <path d="M60 22C66 36 74 44 86 48C74 52 66 60 60 76C54 60 46 52 34 48C46 44 54 36 60 22Z" stroke="#BBE1FA" stroke-width="2" fill="#3282B8" fill-opacity="0.22"/>
+  <path d="M40 82L60 36L80 82" stroke="#F8FBFE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47.5 67H72.5" stroke="#BBE1FA" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="60" cy="92" r="3" fill="#BBE1FA"/>
+</svg>

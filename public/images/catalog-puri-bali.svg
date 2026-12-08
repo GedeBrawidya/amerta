@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <defs>
+    <linearGradient id="baliBg" x1="0" y1="0" x2="800" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7F3FC"/>
+      <stop offset="50%" stop-color="#CFE7F9"/>
+      <stop offset="100%" stop-color="#BBE1FA"/>
+    </linearGradient>
+    <linearGradient id="baliScreen" x1="220" y1="120" x2="580" y2="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F4C75"/>
+      <stop offset="100%" stop-color="#1B262C"/>
+    </linearGradient>
+    <filter id="baliShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="20" flood-color="#0F4C75" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#baliBg)"/>
+  <!-- Sandstone paper corner & sun diagonal -->
+  <path d="M0 0L800 340V0H0Z" fill="#FFFFFF" fill-opacity="0.35"/>
+  <rect x="64" y="64" width="672" height="872" rx="32" stroke="#0F4C75" stroke-opacity="0.12" stroke-width="2"/>
+  <g filter="url(#baliShadow)">
+    <rect x="210" y="110" width="380" height="780" rx="52" fill="#111C24" stroke="#4D89B5" stroke-width="3"/>
+    <rect x="226" y="126" width="348" height="748" rx="40" fill="url(#baliScreen)"/>
+    <!-- Candi Bentar inspired split gate arch -->
+    <path d="M276 410L348 220H372L346 410H276Z" fill="#3282B8" fill-opacity="0.28" stroke="#E5C57E" stroke-width="1.3"/>
+    <path d="M524 410L452 220H428L454 410H524Z" fill="#3282B8" fill-opacity="0.28" stroke="#E5C57E" stroke-width="1.3"/>
+    <circle cx="400" cy="240" r="18" stroke="#E5C57E" stroke-width="1.4"/>
+    <text x="400" y="458" text-anchor="middle" fill="#BBE1FA" font-family="sans-serif" font-size="11" letter-spacing="4">OM SWASTIASTU · PAWIWAHAN</text>
+    <text x="400" y="516" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-size="35">Putu &amp; Mahendra</text>
+    <text x="400" y="556" text-anchor="middle" fill="#E5C57E" font-family="Georgia, serif" font-size="16">Ubud · Gianyar · Bali</text>
+    <line x1="330" y1="586" x2="470" y2="586" stroke="#BBE1FA" stroke-opacity="0.35"/>
+    <text x="400" y="622" text-anchor="middle" fill="#E2F1FC" font-family="sans-serif" font-size="13" letter-spacing="2">08 DESEMBER 2026</text>
+    <rect x="308" y="672" width="184" height="44" rx="22" fill="#3282B8"/>
+    <text x="400" y="699" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="600" letter-spacing="1.4">BUKA UNDANGAN</text>
+    <rect x="352" y="138" width="96" height="17" rx="8.5" fill="#080E13"/>
+  </g>
+  <!-- Frangipani / Kamboja blossoms -->
+  <g transform="translate(645 255)">
+    <ellipse cx="0" cy="-22" rx="13" ry="22" fill="#FFFFFF"/>
+    <ellipse cx="21" cy="-7" rx="13" ry="22" transform="rotate(72 21 -7)" fill="#FFFDF7"/>
+    <ellipse cx="13" cy="18" rx="13" ry="22" transform="rotate(144 13 18)" fill="#FFFFFF"/>
+    <ellipse cx="-13" cy="18" rx="13" ry="22" transform="rotate(216 -13 18)" fill="#FFFDF7"/>
+    <ellipse cx="-21" cy="-7" rx="13" ry="22" transform="rotate(288 -21 -7)" fill="#FFFFFF"/>
+    <circle cx="0" cy="0" r="8" fill="#F2C94C"/>
+  </g>
+</svg>
