@@ -1,0 +1,139 @@
+export type ProductStyle = "luxury" | "clean" | "jawa" | "bali" | "custom";
+
+export const PRODUCT_STYLES: { value: ProductStyle; label: string; group?: string }[] = [
+  { value: "luxury", label: "Luxury" },
+  { value: "clean", label: "Clean" },
+  { value: "jawa", label: "Style Jawa", group: "Daerah" },
+  { value: "bali", label: "Style Bali", group: "Daerah" },
+  { value: "custom", label: "Custom" },
+];
+
+export interface ProductMedia {
+  type: "image" | "video";
+  url: string;
+  alt?: string;
+}
+
+export interface Product {
+  id: string;
+  nama: string;
+  slug: string;
+  gaya: ProductStyle[];
+  harga: number;
+  harga_promo: number | null;
+  promo_aktif: boolean;
+  promo_mulai: string | null;
+  promo_selesai: string | null;
+  label_promo: string | null;
+  featured_promo: boolean;
+  jumlah_terjual: number;
+  override_best_seller: boolean;
+  media: ProductMedia[];
+  deskripsi: string;
+  fitur: string[];
+  link_demo: string;
+  status: "draft" | "published";
+  urutan: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KeunggulanItem {
+  key: string;
+  label: string;
+  value: string;
+  description: string;
+}
+
+export interface SiteSettings {
+  id: string;
+  brand_name: string;
+  logo_url: string | null;
+  footer_logo_url: string | null;
+  favicon_url: string | null;
+  accent_color: string;
+  tagline: string;
+  hero_type: "image" | "video";
+  hero_media_url: string;
+  hero_poster_url: string;
+  hero_headline: string;
+  hero_subheadline: string;
+  hero_scroll_label: string;
+  whatsapp_number: string;
+  cta_navbar_text: string;
+  cta_footer_text: string;
+  cta_modal_text: string;
+  wa_template_general: string;
+  wa_template_product: string;
+  keunggulan_items: KeunggulanItem[];
+  footer_cta_title: string;
+  instagram_url: string;
+  email: string;
+  service_hours: string;
+  copyright_text: string;
+  updated_at: string;
+  updated_by: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  nama_pasangan: string;
+  kota: string;
+  tanggal_acara: string;
+  rating: number;
+  teks: string;
+  foto_url: string | null;
+  urutan: number;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface FaqItem {
+  id: string;
+  urutan: number;
+  pertanyaan: string;
+  jawaban: string;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface AdminLogItem {
+  id: string;
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_label: string;
+  created_at: string;
+}
+
+export interface AnalyticsCounts {
+  wa_clicks: number;
+  detail_clicks: number;
+  demo_clicks: number;
+  filter_uses: number;
+  top_products: { product_id: string; product_name: string; count: number }[];
+}
+
+export interface FeaturedProductEntry {
+  product: Product;
+  badgeType: "promo" | "best-seller";
+}
+
+export type PriceSortOption = "popular" | "asc" | "desc";
+
+export interface CatalogFilterState {
+  styles: ProductStyle[];
+  priceSort: PriceSortOption;
+}
+
+export interface PublicSiteBundle {
+  settings: SiteSettings;
+  products: Product[];
+  featured: {
+    items: FeaturedProductEntry[];
+    hasActivePromo: boolean;
+  };
+  reviews: ReviewItem[];
+  faqs: FaqItem[];
+  referenceTime: string;
+}

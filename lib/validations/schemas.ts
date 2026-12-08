@@ -1,0 +1,165 @@
+import { z } from "zod";
+import { isValidMediaPathOrUrl } from "../media";
+
+export const productStyleSchema = z.enum([
+  "luxury",
+  "clean",
+  "jawa",
+  "bali",
+  "custom",
+]);
+
+export const mediaUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "URL media wajib diisi")
+  .refine(isValidMediaPathOrUrl, "URL harus diawali / atau https://");
+
+export const productMediaSchema = z.object({
+  type: z.enum(["image", "video"]),
+  url: mediaUrlSchema,
+  alt: z.string().trim().optional(),
+});
+
+export const productFormSchema = z
+  .object({
+    id: z.string().optional(),
+    nama: z.string().trim().min(2, "Nama desain minimal 2 karakter").max(120),
+    slug: z
+      .string()
+      .trim()
+      .min(2, "Slug minimal 2 karakter")
+      .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung"),
+    gaya: z
+      .array(productStyleSchema)
+      .min(1, "Pilih minimal satu gaya desain"),
+    harga: z.coerce.number().int().min(1000, "Harga minimal Rp1.000"),
+    promo_aktif: z.boolean().default(false),
+    harga_promo: z.coerce.number().int().nullable().optional(),
+    promo_mulai: z.string().nullable().optional(),
+    promo_selesai: z.string().nullable().optional(),
+    label_promo: z.string().trim().max(40).nullable().optional(),
+    featured_promo: z.boolean().default(false),
+    jumlah_terjual: z.coerce.number().int().min(0).default(0),
+    override_best_seller: z.boolean().default(false),
+    media: z
+      .array(productMediaSchema)
+      .min(1, "Minimal 1 gambar atau video harus ditambahkan"),
+    deskripsi: z.string().trim().min(10, "Deskripsi minimal 10 karakter"),
+    fitur: z.array(z.string().trim().min(1)).min(1, "Tambahkan minimal 1 fitur"),
+    link_demo: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val.startsWith("/") || /^https?:\/\//i.test(val),
+        "Link demo harus valid"
+      ),
+    status: z.enum(["draft", "published"]).default("published"),
+    urutan: z.coerce.number().int().min(0).default(0),
+  })
+  .superRefine((data, ctx) => {
+    if (data.promo_aktif) {
+      if (!data.harga_promo || data.harga_promo <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["harga_promo"],
+          message: "Harga promo wajib diisi saat promo aktif",
+        });
+      } else if (data.harga_promo >= data.harga) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["harga_promo"],
+          message: "Harga promo harus lebih rendah dari harga normal",
+        });
+      }
+    }
+    if (data.promo_mulai && data.promo_selesai) {
+      if (new Date(data.promo_selesai) <= new Date(data.promo_mulai)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["promo_selesai"],
+          message: "Tanggal selesai promo harus setelah tanggal mulai",
+        });
+      }
+    }
+  });
+
+export const brandSettingsSchema = z.object({
+  brand_name: z.string().trim().min(2).max(60),
+  logo_url: z.string().trim().nullable().optional(),
+  footer_logo_url: z.string().trim().nullable().optional(),
+  favicon_url: z.string().trim().nullable().optional(),
+  accent_color: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Gunakan format warna hex (#RRGGBB)"),
+});
+
+export const heroSettingsSchema = z.object({
+  hero_type: z.enum(["image", "video"]),
+  hero_media_url: mediaUrlSchema,
+  hero_poster_url: mediaUrlSchema,
+  hero_headline: z.string().trim().min(5).max(180),
+  hero_subheadline: z.string().trim().min(5).max(300),
+  hero_scroll_label: z.string().trim().min(2).max(50),
+});
+
+export const ctaSettingsSchema = z.object({
+  whatsapp_number: z
+    .string()
+    .trim()
+    .min(8, "Nomor WhatsApp tidak valid")
+    .max(20),
+  cta_navbar_text: z.string().trim().min(2).max(40),
+  cta_footer_text: z.string().trim().min(2).max(50),
+  cta_modal_text: z.string().trim().min(2).max(30),
+  wa_template_general: z.string().trim().min(5).max(300),
+  wa_template_product: z.string().trim().min(5).max(300),
+});
+
+export const keunggulanSchema = z.object({
+  keunggulan_items: z
+    .array(
+      z.object({
+        key: z.string().trim().min(1),
+        label: z.string().trim().min(2).max(40),
+        value: z.string().trim().min(2).max(80),
+        description: z.string().trim().min(4).max(160),
+      })
+    )
+    .length(4),
+});
+
+export const footerSettingsSchema = z.object({
+  tagline: z.string().trim().min(5).max(200),
+  footer_cta_title: z.string().trim().min(5).max(160),
+  instagram_url: z.string().trim().min(5).max(200),
+  email: z.string().trim().email("Format email tidak valid"),
+  service_hours: z.string().trim().min(3).max(100),
+  copyright_text: z.string().trim().min(2).max(100),
+});
+
+export const faqFormSchema = z.object({
+  id: z.string().optional(),
+  urutan: z.coerce.number().int().min(1),
+  pertanyaan: z.string().trim().min(5, "Pertanyaan minimal 5 karakter").max(250),
+  jawaban: z.string().trim().min(10, "Jawaban minimal 10 karakter").max(1500),
+  is_published: z.boolean().default(true),
+});
+
+export const reviewFormSchema = z.object({
+  id: z.string().optional(),
+  nama_pasangan: z.string().trim().min(3, "Nama pasangan minimal 3 karakter").max(100),
+  kota: z.string().trim().min(2, "Kota wajib diisi").max(60),
+  tanggal_acara: z.string().trim().min(3, "Tanggal acara wajib diisi").max(60),
+  rating: z.coerce.number().int().min(1).max(5),
+  teks: z.string().trim().min(10, "Teks review minimal 10 karakter").max(600),
+  foto_url: z.string().trim().nullable().optional(),
+  urutan: z.coerce.number().int().min(0).default(0),
+  is_published: z.boolean().default(true),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Email tidak valid"),
+  password: z.string().min(6, "Password minimal 6 karakter"),
+});

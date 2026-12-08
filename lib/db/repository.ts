@@ -1,0 +1,746 @@
+import { asc, desc, eq } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
+import { selectFeaturedCatalog } from "../catalog-logic";
+import type {
+  AdminLogItem,
+  AnalyticsCounts,
+  FaqItem,
+  Product,
+  PublicSiteBundle,
+  ReviewItem,
+  SiteSettings,
+} from "../types";
+import { getDb } from "./client";
+import { mutateLocalStore, readLocalStore } from "./local-store";
+import {
+  adminLogs,
+  analyticsEvents,
+  faqs,
+  products,
+  reviews,
+  siteSettings,
+} from "./schema";
+import {
+  DEFAULT_FAQS,
+  DEFAULT_PRODUCTS,
+  DEFAULT_REVIEWS,
+  DEFAULT_SITE_SETTINGS,
+} from "./seed-data";
+
+export const PUBLIC_CACHE_TAG = "amerta-public";
+
+function mapDbSettings(
+  row: typeof siteSettings.$inferSelect | undefined
+): SiteSettings {
+  if (!row) return structuredClone(DEFAULT_SITE_SETTINGS);
+  return {
+    id: row.id,
+    brand_name: row.brandName,
+    logo_url: row.logoUrl,
+    footer_logo_url: row.footerLogoUrl,
+    favicon_url: row.faviconUrl,
+    accent_color: row.accentColor,
+    tagline: row.tagline,
+    hero_type: row.heroType === "video" ? "video" : "image",
+    hero_media_url: row.heroMediaUrl,
+    hero_poster_url: row.heroPosterUrl,
+    hero_headline: row.heroHeadline,
+    hero_subheadline: row.heroSubheadline,
+    hero_scroll_label: row.heroScrollLabel,
+    whatsapp_number: row.whatsappNumber,
+    cta_navbar_text: row.ctaNavbarText,
+    cta_footer_text: row.ctaFooterText,
+    cta_modal_text: row.ctaModalText,
+    wa_template_general: row.waTemplateGeneral,
+    wa_template_product: row.waTemplateProduct,
+    keunggulan_items: row.keunggulanItems,
+    footer_cta_title: row.footerCtaTitle,
+    instagram_url: row.instagramUrl,
+    email: row.email,
+    service_hours: row.serviceHours,
+    copyright_text: row.copyrightText,
+    updated_at: row.updatedAt.toISOString(),
+    updated_by: row.updatedBy,
+  };
+}
+
+function mapDbProduct(row: typeof products.$inferSelect): Product {
+  return {
+    id: row.id,
+    nama: row.nama,
+    slug: row.slug,
+    gaya: row.gaya,
+    harga: row.harga,
+    harga_promo: row.hargaPromo,
+    promo_aktif: row.promoAktif,
+    promo_mulai: row.promoMulai ? row.promoMulai.toISOString() : null,
+    promo_selesai: row.promoSelesai ? row.promoSelesai.toISOString() : null,
+    label_promo: row.labelPromo,
+    featured_promo: row.featuredPromo,
+    jumlah_terjual: row.jumlahTerjual,
+    override_best_seller: row.overrideBestSeller,
+    media: row.media,
+    deskripsi: row.deskripsi,
+    fitur: row.fitur,
+    link_demo: row.linkDemo,
+    status: row.status === "draft" ? "draft" : "published",
+    urutan: row.urutan,
+    created_at: row.createdAt.toISOString(),
+    updated_at: row.updatedAt.toISOString(),
+  };
+}
+
+function mapDbReview(row: typeof reviews.$inferSelect): ReviewItem {
+  return {
+    id: row.id,
+    nama_pasangan: row.namaPasangan,
+    kota: row.kota,
+    tanggal_acara: row.tanggalAcara,
+    rating: row.rating,
+    teks: row.teks,
+    foto_url: row.fotoUrl,
+    urutan: row.urutan,
+    is_published: row.isPublished,
+    created_at: row.createdAt.toISOString(),
+  };
+}
+
+function mapDbFaq(row: typeof faqs.$inferSelect): FaqItem {
+  return {
+    id: row.id,
+    urutan: row.urutan,
+    pertanyaan: row.pertanyaan,
+    jawaban: row.jawaban,
+    is_published: row.isPublished,
+    created_at: row.createdAt.toISOString(),
+  };
+}
+
+function mapDbLog(row: typeof adminLogs.$inferSelect): AdminLogItem {
+  return {
+    id: row.id,
+    actor_email: row.actorEmail,
+    action: row.action,
+    entity_type: row.entityType,
+    entity_label: row.entityLabel,
+    created_at: row.createdAt.toISOString(),
+  };
+}
+
+export async function getRawDataBundle() {
+  const db = getDb();
+  if (!db) {
+    const store = await readLocalStore();
+    return {
+      settings: store.settings,
+      products: [...store.products].sort((a, b) => a.urutan - b.urutan),
+      reviews: [...store.reviews].sort((a, b) => a.urutan - b.urutan),
+      faqs: [...store.faqs].sort((a, b) => a.urutan - b.urutan),
+    };
+  }
+
+  const [settingsRows, productRows, reviewRows, faqRows] = await Promise.all([
+    db.select().from(siteSettings).where(eq(siteSettings.id, "default")).limit(1),
+    db.select().from(products).orderBy(asc(products.urutan)),
+    db.select().from(reviews).orderBy(asc(reviews.urutan)),
+    db.select().from(faqs).orderBy(asc(faqs.urutan)),
+  ]);
+
+  const settings = mapDbSettings(settingsRows[0]);
+  const mappedProducts =
+    productRows.length > 0
+      ? productRows.map(mapDbProduct)
+      : structuredClone(DEFAULT_PRODUCTS);
+  const mappedReviews =
+    reviewRows.length > 0
+      ? reviewRows.map(mapDbReview)
+      : structuredClone(DEFAULT_REVIEWS);
+  const mappedFaqs =
+    faqRows.length > 0 ? faqRows.map(mapDbFaq) : structuredClone(DEFAULT_FAQS);
+
+  return {
+    settings,
+    products: mappedProducts,
+    reviews: mappedReviews,
+    faqs: mappedFaqs,
+  };
+}
+
+/**
+ * Cached public site payload using Next.js 16 `'use cache'` + `cacheTag('amerta-public')`.
+ * Revalidates automatically every few minutes (for scheduled promo start/end) AND immediately when admin publishes.
+ */
+export async function getPublicSiteBundle(): Promise<PublicSiteBundle> {
+  "use cache";
+  cacheTag(PUBLIC_CACHE_TAG);
+  cacheLife("minutes");
+
+  const raw = await getRawDataBundle();
+  const now = new Date();
+  const publishedProducts = raw.products.filter((p) => p.status === "published");
+  const featured = selectFeaturedCatalog(publishedProducts, now);
+
+  return {
+    settings: raw.settings,
+    products: publishedProducts,
+    featured,
+    reviews: raw.reviews.filter((r) => r.is_published),
+    faqs: raw.faqs.filter((f) => f.is_published),
+    referenceTime: now.toISOString(),
+  };
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  "use cache";
+  cacheTag(PUBLIC_CACHE_TAG);
+  cacheLife("minutes");
+
+  const raw = await getRawDataBundle();
+  return raw.products.find((p) => p.slug === slug) ?? null;
+}
+
+export async function getAdminLogs(limit = 20): Promise<AdminLogItem[]> {
+  const db = getDb();
+  if (!db) {
+    const store = await readLocalStore();
+    return [...store.logs]
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
+      .slice(0, limit);
+  }
+  const rows = await db
+    .select()
+    .from(adminLogs)
+    .orderBy(desc(adminLogs.createdAt))
+    .limit(limit);
+  return rows.map(mapDbLog);
+}
+
+export async function recordAdminLog(entry: {
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_label: string;
+}): Promise<void> {
+  const id = `log-${crypto.randomUUID()}`;
+  const db = getDb();
+  if (!db) {
+    await mutateLocalStore((store) => {
+      store.logs.unshift({
+        id,
+        ...entry,
+        created_at: new Date().toISOString(),
+      });
+      store.logs = store.logs.slice(0, 60);
+    });
+    return;
+  }
+
+  await db.insert(adminLogs).values({
+    id,
+    actorEmail: entry.actor_email,
+    action: entry.action,
+    entityType: entry.entity_type,
+    entityLabel: entry.entity_label,
+  });
+}
+
+export async function updateSiteSettings(
+  partial: Partial<SiteSettings>,
+  actorEmail: string
+): Promise<SiteSettings> {
+  const db = getDb();
+  const now = new Date();
+
+  if (!db) {
+    const updated = await mutateLocalStore((store) => {
+      store.settings = {
+        ...store.settings,
+        ...partial,
+        id: "default",
+        updated_at: now.toISOString(),
+        updated_by: actorEmail,
+      };
+      return store.settings;
+    });
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "UPDATE",
+      entity_type: "settings",
+      entity_label: `Pengaturan situs (${Object.keys(partial).slice(0, 3).join(", ")})`,
+    });
+    return updated;
+  }
+
+  const current = (await getRawDataBundle()).settings;
+  const merged: SiteSettings = {
+    ...current,
+    ...partial,
+    id: "default",
+    updated_at: now.toISOString(),
+    updated_by: actorEmail,
+  };
+
+  await db
+    .insert(siteSettings)
+    .values({
+      id: "default",
+      brandName: merged.brand_name,
+      logoUrl: merged.logo_url,
+      footerLogoUrl: merged.footer_logo_url,
+      faviconUrl: merged.favicon_url,
+      accentColor: merged.accent_color,
+      tagline: merged.tagline,
+      heroType: merged.hero_type,
+      heroMediaUrl: merged.hero_media_url,
+      heroPosterUrl: merged.hero_poster_url,
+      heroHeadline: merged.hero_headline,
+      heroSubheadline: merged.hero_subheadline,
+      heroScrollLabel: merged.hero_scroll_label,
+      whatsappNumber: merged.whatsapp_number,
+      ctaNavbarText: merged.cta_navbar_text,
+      ctaFooterText: merged.cta_footer_text,
+      ctaModalText: merged.cta_modal_text,
+      waTemplateGeneral: merged.wa_template_general,
+      waTemplateProduct: merged.wa_template_product,
+      keunggulanItems: merged.keunggulan_items,
+      footerCtaTitle: merged.footer_cta_title,
+      instagramUrl: merged.instagram_url,
+      email: merged.email,
+      serviceHours: merged.service_hours,
+      copyrightText: merged.copyright_text,
+      updatedAt: now,
+      updatedBy: actorEmail,
+    })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: {
+        brandName: merged.brand_name,
+        logoUrl: merged.logo_url,
+        footerLogoUrl: merged.footer_logo_url,
+        faviconUrl: merged.favicon_url,
+        accentColor: merged.accent_color,
+        tagline: merged.tagline,
+        heroType: merged.hero_type,
+        heroMediaUrl: merged.hero_media_url,
+        heroPosterUrl: merged.hero_poster_url,
+        heroHeadline: merged.hero_headline,
+        heroSubheadline: merged.hero_subheadline,
+        heroScrollLabel: merged.hero_scroll_label,
+        whatsappNumber: merged.whatsapp_number,
+        ctaNavbarText: merged.cta_navbar_text,
+        ctaFooterText: merged.cta_footer_text,
+        ctaModalText: merged.cta_modal_text,
+        waTemplateGeneral: merged.wa_template_general,
+        waTemplateProduct: merged.wa_template_product,
+        keunggulanItems: merged.keunggulan_items,
+        footerCtaTitle: merged.footer_cta_title,
+        instagramUrl: merged.instagram_url,
+        email: merged.email,
+        serviceHours: merged.service_hours,
+        copyrightText: merged.copyright_text,
+        updatedAt: now,
+        updatedBy: actorEmail,
+      },
+    });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "UPDATE",
+    entity_type: "settings",
+    entity_label: `Pengaturan situs (${Object.keys(partial).slice(0, 3).join(", ")})`,
+  });
+
+  return merged;
+}
+
+export async function saveProductRecord(
+  input: Omit<Product, "id" | "created_at" | "updated_at"> & { id?: string },
+  actorEmail: string
+): Promise<Product> {
+  const db = getDb();
+  const now = new Date();
+  const id = input.id || `prod-${crypto.randomUUID()}`;
+
+  if (!db) {
+    const saved = await mutateLocalStore((store) => {
+      const idx = store.products.findIndex((p) => p.id === id);
+      const record: Product = {
+        ...input,
+        id,
+        created_at: idx >= 0 ? store.products[idx].created_at : now.toISOString(),
+        updated_at: now.toISOString(),
+      };
+      if (idx >= 0) {
+        store.products[idx] = record;
+      } else {
+        store.products.push(record);
+      }
+      return record;
+    });
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: input.id ? "UPDATE" : "CREATE",
+      entity_type: "product",
+      entity_label: saved.nama,
+    });
+    return saved;
+  }
+
+  await db
+    .insert(products)
+    .values({
+      id,
+      nama: input.nama,
+      slug: input.slug,
+      gaya: input.gaya,
+      harga: input.harga,
+      hargaPromo: input.harga_promo,
+      promoAktif: input.promo_aktif,
+      promoMulai: input.promo_mulai ? new Date(input.promo_mulai) : null,
+      promoSelesai: input.promo_selesai ? new Date(input.promo_selesai) : null,
+      labelPromo: input.label_promo,
+      featuredPromo: input.featured_promo,
+      jumlahTerjual: input.jumlah_terjual,
+      overrideBestSeller: input.override_best_seller,
+      media: input.media,
+      deskripsi: input.deskripsi,
+      fitur: input.fitur,
+      linkDemo: input.link_demo,
+      status: input.status,
+      urutan: input.urutan,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: products.id,
+      set: {
+        nama: input.nama,
+        slug: input.slug,
+        gaya: input.gaya,
+        harga: input.harga,
+        hargaPromo: input.harga_promo,
+        promoAktif: input.promo_aktif,
+        promoMulai: input.promo_mulai ? new Date(input.promo_mulai) : null,
+        promoSelesai: input.promo_selesai ? new Date(input.promo_selesai) : null,
+        labelPromo: input.label_promo,
+        featuredPromo: input.featured_promo,
+        jumlahTerjual: input.jumlah_terjual,
+        overrideBestSeller: input.override_best_seller,
+        media: input.media,
+        deskripsi: input.deskripsi,
+        fitur: input.fitur,
+        linkDemo: input.link_demo,
+        status: input.status,
+        urutan: input.urutan,
+        updatedAt: now,
+      },
+    });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: input.id ? "UPDATE" : "CREATE",
+    entity_type: "product",
+    entity_label: input.nama,
+  });
+
+  return {
+    ...input,
+    id,
+    created_at: now.toISOString(),
+    updated_at: now.toISOString(),
+  };
+}
+
+export async function deleteProductRecord(
+  id: string,
+  actorEmail: string
+): Promise<void> {
+  const db = getDb();
+  let label = id;
+
+  if (!db) {
+    await mutateLocalStore((store) => {
+      const target = store.products.find((p) => p.id === id);
+      if (target) label = target.nama;
+      store.products = store.products.filter((p) => p.id !== id);
+    });
+  } else {
+    const found = await db
+      .select({ nama: products.nama })
+      .from(products)
+      .where(eq(products.id, id))
+      .limit(1);
+    if (found[0]) label = found[0].nama;
+    await db.delete(products).where(eq(products.id, id));
+  }
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "DELETE",
+    entity_type: "product",
+    entity_label: label,
+  });
+}
+
+export async function saveFaqRecord(
+  input: Omit<FaqItem, "id" | "created_at"> & { id?: string },
+  actorEmail: string
+): Promise<FaqItem> {
+  const db = getDb();
+  const now = new Date();
+  const id = input.id || `faq-${crypto.randomUUID()}`;
+
+  if (!db) {
+    const saved = await mutateLocalStore((store) => {
+      const idx = store.faqs.findIndex((f) => f.id === id);
+      const record: FaqItem = {
+        ...input,
+        id,
+        created_at: idx >= 0 ? store.faqs[idx].created_at : now.toISOString(),
+      };
+      if (idx >= 0) store.faqs[idx] = record;
+      else store.faqs.push(record);
+      return record;
+    });
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: input.id ? "UPDATE" : "CREATE",
+      entity_type: "faq",
+      entity_label: saved.pertanyaan.slice(0, 60),
+    });
+    return saved;
+  }
+
+  await db
+    .insert(faqs)
+    .values({
+      id,
+      urutan: input.urutan,
+      pertanyaan: input.pertanyaan,
+      jawaban: input.jawaban,
+      isPublished: input.is_published,
+      createdAt: now,
+    })
+    .onConflictDoUpdate({
+      target: faqs.id,
+      set: {
+        urutan: input.urutan,
+        pertanyaan: input.pertanyaan,
+        jawaban: input.jawaban,
+        isPublished: input.is_published,
+      },
+    });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: input.id ? "UPDATE" : "CREATE",
+    entity_type: "faq",
+    entity_label: input.pertanyaan.slice(0, 60),
+  });
+
+  return {
+    ...input,
+    id,
+    created_at: now.toISOString(),
+  };
+}
+
+export async function deleteFaqRecord(
+  id: string,
+  actorEmail: string
+): Promise<void> {
+  const db = getDb();
+  if (!db) {
+    await mutateLocalStore((store) => {
+      store.faqs = store.faqs.filter((f) => f.id !== id);
+    });
+  } else {
+    await db.delete(faqs).where(eq(faqs.id, id));
+  }
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "DELETE",
+    entity_type: "faq",
+    entity_label: id,
+  });
+}
+
+export async function saveReviewRecord(
+  input: Omit<ReviewItem, "id" | "created_at"> & { id?: string },
+  actorEmail: string
+): Promise<ReviewItem> {
+  const db = getDb();
+  const now = new Date();
+  const id = input.id || `rev-${crypto.randomUUID()}`;
+
+  if (!db) {
+    const saved = await mutateLocalStore((store) => {
+      const idx = store.reviews.findIndex((r) => r.id === id);
+      const record: ReviewItem = {
+        ...input,
+        id,
+        created_at: idx >= 0 ? store.reviews[idx].created_at : now.toISOString(),
+      };
+      if (idx >= 0) store.reviews[idx] = record;
+      else store.reviews.push(record);
+      return record;
+    });
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: input.id ? "UPDATE" : "CREATE",
+      entity_type: "review",
+      entity_label: saved.nama_pasangan,
+    });
+    return saved;
+  }
+
+  await db
+    .insert(reviews)
+    .values({
+      id,
+      namaPasangan: input.nama_pasangan,
+      kota: input.kota,
+      tanggalAcara: input.tanggal_acara,
+      rating: input.rating,
+      teks: input.teks,
+      fotoUrl: input.foto_url,
+      urutan: input.urutan,
+      isPublished: input.is_published,
+      createdAt: now,
+    })
+    .onConflictDoUpdate({
+      target: reviews.id,
+      set: {
+        namaPasangan: input.nama_pasangan,
+        kota: input.kota,
+        tanggalAcara: input.tanggal_acara,
+        rating: input.rating,
+        teks: input.teks,
+        fotoUrl: input.foto_url,
+        urutan: input.urutan,
+        isPublished: input.is_published,
+      },
+    });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: input.id ? "UPDATE" : "CREATE",
+    entity_type: "review",
+    entity_label: input.nama_pasangan,
+  });
+
+  return {
+    ...input,
+    id,
+    created_at: now.toISOString(),
+  };
+}
+
+export async function deleteReviewRecord(
+  id: string,
+  actorEmail: string
+): Promise<void> {
+  const db = getDb();
+  if (!db) {
+    await mutateLocalStore((store) => {
+      store.reviews = store.reviews.filter((r) => r.id !== id);
+    });
+  } else {
+    await db.delete(reviews).where(eq(reviews.id, id));
+  }
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "DELETE",
+    entity_type: "review",
+    entity_label: id,
+  });
+}
+
+export async function recordAnalyticsEvent(input: {
+  event_name: string;
+  product_id?: string | null;
+  product_name?: string | null;
+  metadata?: Record<string, string | number | boolean>;
+}): Promise<void> {
+  const id = `evt-${crypto.randomUUID()}`;
+  const db = getDb();
+  if (!db) {
+    await mutateLocalStore((store) => {
+      store.analytics.push({
+        id,
+        event_name: input.event_name,
+        product_id: input.product_id ?? null,
+        product_name: input.product_name ?? null,
+        created_at: new Date().toISOString(),
+      });
+      if (store.analytics.length > 2000) {
+        store.analytics = store.analytics.slice(-1500);
+      }
+    });
+    return;
+  }
+
+  await db.insert(analyticsEvents).values({
+    id,
+    eventName: input.event_name,
+    productId: input.product_id ?? null,
+    productName: input.product_name ?? null,
+    metadata: input.metadata ?? {},
+  });
+}
+
+export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
+  const db = getDb();
+  let rows: { event_name: string; product_id: string | null; product_name: string | null }[] = [];
+
+  if (!db) {
+    const store = await readLocalStore();
+    rows = store.analytics;
+  } else {
+    const dbRows = await db
+      .select({
+        event_name: analyticsEvents.eventName,
+        product_id: analyticsEvents.productId,
+        product_name: analyticsEvents.productName,
+      })
+      .from(analyticsEvents)
+      .orderBy(desc(analyticsEvents.createdAt))
+      .limit(2000);
+    rows = dbRows;
+  }
+
+  let wa_clicks = 0;
+  let detail_clicks = 0;
+  let demo_clicks = 0;
+  let filter_uses = 0;
+  const productMap = new Map<string, { product_id: string; product_name: string; count: number }>();
+
+  for (const row of rows) {
+    if (row.event_name === "cta_whatsapp") wa_clicks++;
+    if (row.event_name === "see_detail") detail_clicks++;
+    if (row.event_name === "view_demo") demo_clicks++;
+    if (row.event_name === "catalog_filter") filter_uses++;
+
+    if (row.product_id && row.product_name) {
+      const existing = productMap.get(row.product_id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        productMap.set(row.product_id, {
+          product_id: row.product_id,
+          product_name: row.product_name,
+          count: 1,
+        });
+      }
+    }
+  }
+
+  const top_products = [...productMap.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  return { wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+}
