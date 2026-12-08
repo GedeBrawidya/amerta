@@ -19,6 +19,7 @@ async function main() {
       faqs: structuredClone(DEFAULT_FAQS),
       logs: structuredClone(DEFAULT_LOGS),
       analytics: [],
+      client_submissions: [],
     });
     console.log("Local store data/amerta-store.json seeded successfully.");
     return;

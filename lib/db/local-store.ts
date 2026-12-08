@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type {
   AdminLogItem,
+  ClientSubmission,
   FaqItem,
   Product,
   ReviewItem,
@@ -28,6 +29,7 @@ export interface LocalStoreData {
     product_name: string | null;
     created_at: string;
   }[];
+  client_submissions: ClientSubmission[];
 }
 
 const STORE_FILE_PATH = path.join(process.cwd(), "data", "amerta-store.json");
@@ -40,6 +42,7 @@ function createInitialStore(): LocalStoreData {
     faqs: structuredClone(DEFAULT_FAQS),
     logs: structuredClone(DEFAULT_LOGS),
     analytics: [],
+    client_submissions: [],
   };
 }
 
@@ -56,6 +59,7 @@ export async function readLocalStore(): Promise<LocalStoreData> {
       faqs: parsed.faqs ?? structuredClone(DEFAULT_FAQS),
       logs: parsed.logs ?? structuredClone(DEFAULT_LOGS),
       analytics: parsed.analytics ?? [],
+      client_submissions: parsed.client_submissions ?? [],
     };
   } catch {
     const initial = createInitialStore();

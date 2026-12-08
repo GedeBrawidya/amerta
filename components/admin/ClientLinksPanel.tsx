@@ -1,0 +1,493 @@
+"use client";
+
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  ExternalLink,
+  ImageIcon,
+  Link2,
+  MessageCircle,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
+import Image from "next/image";
+import { useState, useTransition } from "react";
+import {
+  createClientLinkAction,
+  deleteClientLinkAction,
+  saveClientPublishedUrlAction,
+  type ActionResult,
+} from "@/app/admin/actions";
+import { slugifyDesignName } from "@/lib/catalog-logic";
+import type { ClientSubmission, Product } from "@/lib/types";
+
+interface ClientLinksPanelProps {
+  submissions: ClientSubmission[];
+  products: Product[];
+  onNotify: (res: ActionResult) => void;
+}
+
+export function ClientLinksPanel({
+  submissions,
+  products,
+  onNotify,
+}: ClientLinksPanelProps) {
+  const [clientLabel, setClientLabel] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState(
+    products[0]?.id ?? ""
+  );
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
+  const [pending, startTransition] = useTransition();
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const product = products.find((p) => p.id === selectedProductId);
+    if (!product) return;
+
+    startTransition(async () => {
+      const res = await createClientLinkAction({
+        client_label: clientLabel,
+        product_id: product.id,
+        product_name: product.nama,
+      });
+      onNotify(res);
+      if (res.ok) {
+        setClientLabel("");
+      }
+    });
+  };
+
+  const handleCopyLink = async (id: string, token: string) => {
+    const url = `${window.location.origin}/client/${token}`;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedId(id);
+    window.setTimeout(() => {
+      setCopiedId((curr) => (curr === id ? null : curr));
+    }, 2000);
+  };
+
+  const handleDelete = (id: string) => {
+    startTransition(async () => {
+      const res = await deleteClientLinkAction(id);
+      onNotify(res);
+    });
+  };
+
+  const handleSavePublishedUrl = (item: ClientSubmission) => {
+    const draftSlug =
+      slugDrafts[item.id] ??
+      (item.published_url || item.client_slug || slugifyDesignName(item.client_label));
+    startTransition(async () => {
+      const res = await saveClientPublishedUrlAction({
+        id: item.id,
+        client_slug: draftSlug,
+      });
+      onNotify(res);
+    });
+  };
+
+  const getFullPublishedUrl = (item: ClientSubmission) => {
+    if (!item.published_url) return "";
+    if (item.published_url.startsWith("http")) return item.published_url;
+    if (typeof window !== "undefined") {
+      return `${window.location.origin}${item.published_url}`;
+    }
+    return item.published_url;
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Create Client Link Card */}
+      <form
+        onSubmit={handleCreate}
+        className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs"
+      >
+        <div className="flex items-center gap-2">
+          <Link2 className="h-4 w-4 text-accent" />
+          <h2 className="font-serif text-xl font-semibold text-midnight">
+            Buat Link Pengisian Data &amp; Foto Klien
+          </h2>
+        </div>
+        <p className="mt-1 text-xs text-slate-500">
+          Pilih template yang dipesan klien, lalu bagikan URL unik agar klien bisa langsung upload foto dan mengisi kata-kata undangan.
+        </p>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+          <div className="md:col-span-5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              Nama Pasangan / Klien
+            </label>
+            <input
+              type="text"
+              required
+              value={clientLabel}
+              onChange={(e) => setClientLabel(e.target.value)}
+              placeholder="Contoh: Nadia & Raka"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="md:col-span-4">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              Template Undangan
+            </label>
+            <select
+              value={selectedProductId}
+              onChange={(e) => setSelectedProductId(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+            >
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <button
+              type="submit"
+              disabled={pending || !selectedProductId}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-deep px-5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-midnight disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{pending ? "Membuat..." : "Buat Link"}</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {/* Existing Client Links List */}
+      <div className="space-y-3">
+        {submissions.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+            Belum ada link klien. Buat link di atas untuk dibagikan ke klien.
+          </div>
+        ) : (
+          submissions.map((item) => {
+            const expanded = expandedId === item.id;
+            const isSubmitted = item.status === "submitted";
+
+            return (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs"
+              >
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-serif text-lg font-semibold text-midnight">
+                        {item.client_label}
+                      </h3>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          isSubmitted
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {isSubmitted ? "Sudah Mengisi" : "Menunggu Klien"}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-deep">
+                        Template: {item.product_name}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono text-xs text-slate-500">
+                      /client/{item.token} · {item.photos.length}/
+                      {item.max_photos ?? 20} foto · Perbaikan{" "}
+                      {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}x · Aktif{" "}
+                      {item.active_months ?? 4} bln
+                      {item.published_url ? (
+                        <span className="ml-2 font-semibold text-emerald-700">
+                          · Jadi: {item.published_url}
+                          {item.expires_at
+                            ? ` (s/d ${new Date(item.expires_at).toLocaleDateString("id-ID")})`
+                            : ""}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyLink(item.id, item.token)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-slate-50"
+                    >
+                      {copiedId === item.id ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copy Link</span>
+                        </>
+                      )}
+                    </button>
+
+                    <a
+                      href={`/client/${item.token}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-deep hover:bg-slate-50"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Buka</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedId(expanded ? null : item.id)
+                      }
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-slate-100 px-3.5 text-xs font-semibold text-midnight hover:bg-slate-200"
+                    >
+                      <span>Detail</span>
+                      {expanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => handleDelete(item.id)}
+                      aria-label={`Hapus ${item.client_label}`}
+                      className="inline-flex min-h-[38px] items-center rounded-full border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {expanded ? (
+                  <div className="mt-5 border-t border-slate-100 pt-5 text-sm">
+                    {!isSubmitted ? (
+                      <p className="text-xs text-slate-500">
+                        Klien belum mengisi form. Bagikan link `/client/{item.token}` kepada klien.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                        <div className="space-y-3 lg:col-span-7">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="rounded-xl bg-slate-50 p-3">
+                              <p className="text-[11px] font-semibold uppercase text-slate-400">
+                                Mempelai Pria
+                              </p>
+                              <p className="mt-0.5 font-medium text-midnight">
+                                {item.groom_name || "-"}
+                              </p>
+                              {item.groom_parents ? (
+                                <p className="mt-1 text-xs text-slate-500">
+                                  Ortu: {item.groom_parents}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="rounded-xl bg-slate-50 p-3">
+                              <p className="text-[11px] font-semibold uppercase text-slate-400">
+                                Mempelai Wanita
+                              </p>
+                              <p className="mt-0.5 font-medium text-midnight">
+                                {item.bride_name || "-"}
+                              </p>
+                              {item.bride_parents ? (
+                                <p className="mt-1 text-xs text-slate-500">
+                                  Ortu: {item.bride_parents}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl bg-slate-50 p-3 space-y-2 text-xs">
+                            <p>
+                              <strong>Akad:</strong> {item.akad_info || "-"}
+                            </p>
+                            <p>
+                              <strong>Resepsi:</strong> {item.resepsi_info || "-"}
+                            </p>
+                            <p>
+                              <strong>Google Maps:</strong>{" "}
+                              {item.maps_url ? (
+                                <a
+                                  href={item.maps_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-accent underline"
+                                >
+                                  {item.maps_url}
+                                </a>
+                              ) : (
+                                "-"
+                              )}
+                            </p>
+                            <p>
+                              <strong>Musik:</strong> {item.music_note || "-"}
+                            </p>
+                            <p>
+                              <strong>WA Pengantin (Konfirmasi Gift):</strong>{" "}
+                              {item.whatsapp_number || "-"}
+                            </p>
+                          </div>
+
+                          <div className="rounded-xl bg-slate-50 p-3 space-y-2 text-xs">
+                            <p>
+                              <strong>Kata Pembuka / Quote:</strong>{" "}
+                              {item.opening_quote || "-"}
+                            </p>
+                            <p>
+                              <strong>Love Story:</strong> {item.love_story || "-"}
+                            </p>
+                            <p>
+                              <strong>Catatan Tambahan:</strong>{" "}
+                              {item.extra_notes || "-"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-5">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
+                            <ImageIcon className="h-3.5 w-3.5" />
+                            <span>Foto Terupload ({item.photos.length})</span>
+                          </div>
+                          {item.photos.length > 0 ? (
+                            <div className="mt-3 grid grid-cols-3 gap-2">
+                              {item.photos.map((photo, idx) => (
+                                <a
+                                  key={`${photo.url}-${idx}`}
+                                  href={photo.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
+                                >
+                                  <Image
+                                    src={photo.url}
+                                    alt={
+                                      photo.caption ||
+                                      `Foto ${item.client_label} ${idx + 1}`
+                                    }
+                                    fill
+                                    sizes="120px"
+                                    className="object-cover"
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-xs text-slate-400">
+                              Belum ada foto diunggah.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Developer Final URL Builder (/nama-client) */}
+                    <div className="mt-5 rounded-2xl border border-ice bg-slate-50/80 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-deep">
+                        URL Undangan Jadi (`/nama-client`)
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Setelah data klien selesai diinput ke web, isi slug atau URL jadi di bawah ini agar link undangan aktif dan bisa dikirim ke klien.
+                      </p>
+
+                      <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                        <input
+                          type="text"
+                          value={
+                            slugDrafts[item.id] ??
+                            (item.published_url ||
+                              item.client_slug ||
+                              slugifyDesignName(item.client_label))
+                          }
+                          onChange={(e) =>
+                            setSlugDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Contoh: nadia-raka atau https://..."
+                          className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-xs focus:border-accent focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => handleSavePublishedUrl(item)}
+                          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-deep px-4 text-xs font-semibold text-white hover:bg-midnight disabled:opacity-50"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          <span>Simpan URL Jadi</span>
+                        </button>
+                      </div>
+
+                      {item.published_url ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <a
+                            href={item.published_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            <span>Buka {item.published_url}</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const full = getFullPublishedUrl(item);
+                              await navigator.clipboard
+                                .writeText(full)
+                                .catch(() => {});
+                              setCopiedId(`final-${item.id}`);
+                              window.setTimeout(() => {
+                                setCopiedId((c) =>
+                                  c === `final-${item.id}` ? null : c
+                                );
+                              }, 2000);
+                            }}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-slate-50"
+                          >
+                            {copiedId === `final-${item.id}` ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                <span>URL Jadi Tersalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                <span>Copy URL Jadi</span>
+                              </>
+                            )}
+                          </button>
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(
+                              `Halo ${item.client_label}, undangan digital Amerta kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-accent px-3.5 text-xs font-semibold text-white hover:bg-deep"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            <span>Kirim ke Klien (WA)</span>
+                          </a>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

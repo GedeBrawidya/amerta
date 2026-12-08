@@ -4,6 +4,8 @@ import { selectFeaturedCatalog } from "../catalog-logic";
 import type {
   AdminLogItem,
   AnalyticsCounts,
+  ClientPhotoItem,
+  ClientSubmission,
   FaqItem,
   Product,
   PublicSiteBundle,
@@ -743,4 +745,187 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
     .slice(0, 5);
 
   return { wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+}
+
+export async function getClientSubmissions(): Promise<ClientSubmission[]> {
+  const store = await readLocalStore();
+  return [...store.client_submissions].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+}
+
+export async function getClientSubmissionByToken(
+  token: string
+): Promise<ClientSubmission | null> {
+  const store = await readLocalStore();
+  return store.client_submissions.find((c) => c.token === token) ?? null;
+}
+
+export async function getClientSubmissionBySlug(
+  slug: string
+): Promise<ClientSubmission | null> {
+  const store = await readLocalStore();
+  return (
+    store.client_submissions.find(
+      (c) => c.client_slug && c.client_slug === slug
+    ) ?? null
+  );
+}
+
+export async function createClientSubmissionLink(
+  input: {
+    client_label: string;
+    product_id: string;
+    product_name: string;
+    max_photos: number;
+    revisions_allowed: number;
+    active_months: number;
+  },
+  actorEmail: string
+): Promise<ClientSubmission> {
+  const now = new Date().toISOString();
+  const token = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const record: ClientSubmission = {
+    id: `cli-${crypto.randomUUID()}`,
+    token,
+    client_label: input.client_label.trim(),
+    product_id: input.product_id,
+    product_name: input.product_name,
+    max_photos: input.max_photos,
+    revisions_allowed: input.revisions_allowed,
+    revisions_used: 0,
+    active_months: input.active_months,
+    expires_at: null,
+    client_slug: "",
+    published_url: "",
+    status: "pending",
+    groom_name: "",
+    bride_name: "",
+    groom_parents: "",
+    bride_parents: "",
+    akad_info: "",
+    resepsi_info: "",
+    maps_url: "",
+    opening_quote: "",
+    love_story: "",
+    music_note: "",
+    extra_notes: "",
+    whatsapp_number: "",
+    photos: [],
+    created_at: now,
+    submitted_at: null,
+  };
+
+  await mutateLocalStore((store) => {
+    store.client_submissions.unshift(record);
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "CREATE",
+    entity_type: "client_link",
+    entity_label: `${record.client_label} (${record.product_name})`,
+  });
+
+  return record;
+}
+
+export async function submitClientDataByToken(
+  token: string,
+  payload: {
+    groom_name: string;
+    bride_name: string;
+    groom_parents: string;
+    bride_parents: string;
+    akad_info: string;
+    resepsi_info: string;
+    maps_url: string;
+    opening_quote: string;
+    love_story: string;
+    music_note: string;
+    extra_notes: string;
+    whatsapp_number?: string;
+    photos: ClientPhotoItem[];
+  }
+): Promise<{ submission: ClientSubmission | null; limitReached?: boolean }> {
+  const now = new Date().toISOString();
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return { submission: null };
+    const existing = store.client_submissions[idx];
+    const revisionsAllowed = existing.revisions_allowed ?? 1;
+    const revisionsUsed = existing.revisions_used ?? 0;
+    const isResubmission = existing.status === "submitted";
+
+    if (isResubmission && revisionsUsed >= revisionsAllowed) {
+      return { submission: existing, limitReached: true };
+    }
+
+    const updated: ClientSubmission = {
+      ...existing,
+      ...payload,
+      photos: payload.photos.slice(0, existing.max_photos ?? 20),
+      status: "submitted",
+      revisions_used: isResubmission ? revisionsUsed + 1 : 0,
+      submitted_at: now,
+    };
+    store.client_submissions[idx] = updated;
+    return { submission: updated };
+  });
+}
+
+export async function setClientPublishedUrlRecord(
+  id: string,
+  input: { client_slug: string; published_url: string },
+  actorEmail: string
+): Promise<ClientSubmission | null> {
+  const updated = await mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.id === id);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const months = existing.active_months || 4;
+    const expiry = new Date();
+    expiry.setMonth(expiry.getMonth() + months);
+
+    const next: ClientSubmission = {
+      ...existing,
+      client_slug: input.client_slug,
+      published_url: input.published_url,
+      expires_at: existing.expires_at ?? expiry.toISOString(),
+    };
+    store.client_submissions[idx] = next;
+    return next;
+  });
+
+  if (updated) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "UPDATE",
+      entity_type: "client_link",
+      entity_label: `Aktifkan URL ${updated.published_url || updated.client_slug} untuk ${updated.client_label}`,
+    });
+  }
+
+  return updated;
+}
+
+export async function deleteClientSubmissionRecord(
+  id: string,
+  actorEmail: string
+): Promise<void> {
+  const removed = await mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.id === id);
+    if (idx < 0) return null;
+    const [target] = store.client_submissions.splice(idx, 1);
+    return target;
+  });
+
+  if (removed) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "DELETE",
+      entity_type: "client_link",
+      entity_label: removed.client_label,
+    });
+  }
 }

@@ -37,6 +37,7 @@ async function main() {
       faqs: payload.faqs,
       logs: payload.logs ?? [],
       analytics: [],
+      client_submissions: [],
     });
     console.log(`Restored backup into local store from ${filePath}`);
     return;

@@ -85,7 +85,7 @@ export const productFormSchema = z
   });
 
 export const brandSettingsSchema = z.object({
-  brand_name: z.string().trim().min(2).max(60),
+  brand_name: z.string().trim().max(60),
   logo_url: z.string().trim().nullable().optional(),
   footer_logo_url: z.string().trim().nullable().optional(),
   favicon_url: z.string().trim().nullable().optional(),

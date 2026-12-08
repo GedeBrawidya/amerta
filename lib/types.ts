@@ -126,6 +126,42 @@ export interface CatalogFilterState {
   priceSort: PriceSortOption;
 }
 
+export interface ClientPhotoItem {
+  url: string;
+  caption?: string;
+}
+
+export interface ClientSubmission {
+  id: string;
+  token: string;
+  client_label: string;
+  product_id: string;
+  product_name: string;
+  max_photos: number;
+  revisions_allowed: number;
+  revisions_used: number;
+  active_months: number;
+  expires_at: string | null;
+  client_slug: string;
+  published_url: string;
+  status: "pending" | "submitted";
+  groom_name: string;
+  bride_name: string;
+  groom_parents: string;
+  bride_parents: string;
+  akad_info: string;
+  resepsi_info: string;
+  maps_url: string;
+  opening_quote: string;
+  love_story: string;
+  music_note: string;
+  extra_notes: string;
+  whatsapp_number?: string;
+  photos: ClientPhotoItem[];
+  created_at: string;
+  submitted_at: string | null;
+}
+
 export interface PublicSiteBundle {
   settings: SiteSettings;
   products: Product[];
