@@ -1,26 +1,255 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Official Amerta Palette */
+  --amerta-midnight: #1B262C;
+  --amerta-deep: #0F4C75;
+  --amerta-accent: #3282B8;
+  --amerta-ice: #BBE1FA;
+
+  /* Architectural Paper & Ink Tokens derived from Amerta Palette */
+  --amerta-paper: #F4F7FA;
+  --amerta-paper-alt: #EBF2F8;
+  --amerta-ink-secondary: #546876;
+  --amerta-hairline: #D9E4EE;
+  --amerta-hairline-dark: rgba(187, 225, 250, 0.2);
+
+  /* Strict Corner Radii */
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-pill: 9999px;
+
+  /* Fluid Section Rhythm */
+  --section-pad-y: clamp(4.5rem, 8.5vw, 8rem);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-midnight: var(--amerta-midnight);
+  --color-deep: var(--amerta-deep);
+  --color-accent: var(--amerta-accent);
+  --color-ice: var(--amerta-ice);
+  --color-paper: var(--amerta-paper);
+  --color-paper-alt: var(--amerta-paper-alt);
+  --color-ink-muted: var(--amerta-ink-secondary);
+  --color-hairline: var(--amerta-hairline);
+
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--amerta-paper);
+  color: var(--amerta-midnight);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+/* Editorial Container (1520px cinematic max width) */
+.amerta-container {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+/* Fluid Editorial Display Scale (refined wedding atelier hierarchy) */
+.text-editorial-hero {
+  font-family: var(--font-serif);
+  font-size: clamp(2.65rem, 5.4vw, 5.25rem);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+}
+
+.text-editorial-display {
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3.3vw, 3.1rem);
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: -0.024em;
+}
+
+.text-editorial-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+
+.text-editorial-kpi {
+  font-size: clamp(3rem, 5.2vw, 4.75rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-watermark-display {
+  font-size: clamp(4.75rem, 12.5vw, 13rem);
+  font-weight: 500;
+  line-height: 0.92;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Technical Mono Micro-Labels */
+.micro-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.tag-pill {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: var(--radius-sm);
+}
+
+/* Signature Stacked Paper 3D Shadow Formula (adapted to Amerta Ice/Midnight palette) */
+.shadow-paper-3d {
+  box-shadow:
+    1px 1px 0 #dce8f2,
+    2px 2px 0 #c7d9e8,
+    3px 3px 0 #b2c9dd,
+    4px 4px 0 #9db9d1,
+    0 22px 44px -12px rgba(27, 38, 44, 0.24),
+    0 8px 18px -6px rgba(27, 38, 44, 0.14);
+}
+
+.shadow-paper-dark {
+  box-shadow:
+    1px 1px 0 rgba(187, 225, 250, 0.34),
+    2px 2px 0 rgba(50, 130, 184, 0.34),
+    3px 3px 0 rgba(15, 76, 117, 0.45),
+    4px 4px 0 rgba(27, 38, 44, 0.65),
+    0 22px 44px -12px rgba(9, 15, 19, 0.55),
+    0 8px 18px -6px rgba(9, 15, 19, 0.35);
+}
+
+/* Tactile Pinned Paper Curl (curled bottom corners lifting off the surface) */
+.pinned-paper-frame {
+  position: relative;
+}
+
+.pinned-paper-frame::before,
+.pinned-paper-frame::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  width: 44%;
+  height: 16px;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(11, 19, 25, 0.42);
+  filter: blur(7px);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.pinned-paper-frame::before {
+  left: 8px;
+  transform: rotate(-3.2deg);
+}
+
+.pinned-paper-frame::after {
+  right: 8px;
+  transform: rotate(3.2deg);
+}
+
+.group:hover .pinned-paper-frame::before {
+  transform: rotate(-4.5deg) translateY(2px);
+}
+
+.group:hover .pinned-paper-frame::after {
+  transform: rotate(4.5deg) translateY(2px);
+}
+
+/* Line reveal mask */
+.line-mask {
+  overflow: hidden;
+  display: block;
+}
+
+/* Seamless opposing vertical marquee lanes with instant pause on hover */
+@keyframes amerta-marquee-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes amerta-marquee-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.amerta-marquee-up {
+  animation: amerta-marquee-up 26s linear infinite;
+  will-change: transform;
+}
+
+.amerta-marquee-down {
+  animation: amerta-marquee-down 28s linear infinite;
+  will-change: transform;
+}
+
+.amerta-marquee-col:hover .amerta-marquee-up,
+.amerta-marquee-col:hover .amerta-marquee-down {
+  animation-play-state: paused;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
