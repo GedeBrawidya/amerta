@@ -1,0 +1,205 @@
+"use client";
+
+import { ArrowUp, Clock, Mail, MessageCircle } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { trackAmertaEvent } from "@/lib/analytics";
+import type { SiteSettings } from "@/lib/types";
+import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+import { useSmoothScroll } from "./SmoothScrollProvider";
+
+interface FooterSectionProps {
+  settings: SiteSettings;
+}
+
+export function FooterSection({ settings }: FooterSectionProps) {
+  const { scrollToTop } = useSmoothScroll();
+  const waUrl = getGeneralWhatsAppUrl(settings);
+  const logoSrc = settings.footer_logo_url || settings.logo_url;
+
+  return (
+    <footer
+      data-header-theme="dark"
+      className="relative overflow-hidden bg-midnight text-white"
+    >
+      {/* Seamless vertical opacity gradient: 0% at top (blends with #1B262C) -> 50% mid -> 100% solid #0F4C75 at bottom */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,76,117,0)_0%,rgba(15,76,117,0.50)_50%,rgba(15,76,117,1)_100%)]"
+      />
+
+      <div className="amerta-container relative z-10 pt-20 pb-10">
+        {/* Upper Asymmetric Conversion Block (1.15fr : 1fr) */}
+        <div className="grid grid-cols-1 gap-8 border-b border-ice/20 pb-14 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <span className="micro-label text-ice/80">
+              {`${settings.brand_name} STUDIO`}
+            </span>
+            <h2 className="mt-4 text-editorial-display text-white">
+              {settings.footer_cta_title}
+            </h2>
+          </div>
+
+          <div className="flex flex-col items-start lg:col-span-5 lg:items-end lg:text-right">
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackAmertaEvent("cta_whatsapp", { source: "footer_hero_cta" })
+              }
+              className="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full bg-accent px-8 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-ice hover:text-midnight active:scale-[0.98]"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>{settings.cta_footer_text}</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Middle Columns */}
+        <div className="grid grid-cols-1 gap-10 border-b border-ice/20 py-12 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-4">
+            <Link href="/" className="inline-flex items-center gap-3">
+              {logoSrc ? (
+                <div className="relative h-9 w-9 overflow-hidden rounded-[2px] border border-ice/25 bg-midnight/75">
+                  <Image
+                    src={logoSrc}
+                    alt={settings.brand_name}
+                    fill
+                    sizes="36px"
+                    className="object-contain p-1"
+                  />
+                </div>
+              ) : null}
+              <span className="font-serif text-2xl font-medium tracking-tight text-white">
+                {settings.brand_name}
+              </span>
+            </Link>
+            <p className="max-w-xs text-sm leading-relaxed text-ice/75">
+              {settings.tagline}
+            </p>
+          </div>
+
+          <div className="lg:col-span-2">
+            <h3 className="micro-label text-ice/75">Navigasi</h3>
+            <ul className="mt-4 space-y-2.5 text-sm text-white/85">
+              <li>
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
+                >
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/product"
+                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
+                >
+                  Product
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#faq"
+                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
+                >
+                  FAQ
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#review"
+                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
+                >
+                  Review
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-3">
+            <h3 className="micro-label text-ice/75">Kontak</h3>
+            <ul className="mt-4 space-y-3 text-sm text-white/85">
+              <li>
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAmertaEvent("cta_whatsapp", { source: "footer_contact" })
+                  }
+                  className="inline-flex items-center gap-2.5 hover:text-ice transition-colors"
+                >
+                  <MessageCircle className="h-4 w-4 text-ice" aria-hidden="true" />
+                  <span>+{settings.whatsapp_number}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={settings.instagram_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 hover:text-ice transition-colors"
+                >
+                  <svg
+                    className="h-4 w-4 text-ice"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                  <span>Instagram</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${settings.email}`}
+                  className="inline-flex items-center gap-2.5 hover:text-ice transition-colors"
+                >
+                  <Mail className="h-4 w-4 text-ice" aria-hidden="true" />
+                  <span>{settings.email}</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="flex flex-col justify-between gap-6 lg:col-span-3 lg:items-end lg:text-right">
+            <div>
+              <h3 className="micro-label text-ice/75">Jam Layanan</h3>
+              <p className="mt-4 inline-flex items-start gap-2 text-sm text-white/85">
+                <Clock
+                  className="mt-0.5 h-4 w-4 shrink-0 text-ice"
+                  aria-hidden="true"
+                />
+                <span>{settings.service_hours}</span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-[2px] border border-ice/35 bg-white/5 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ice transition-colors hover:bg-ice hover:text-midnight"
+            >
+              <span>Kembali ke Atas</span>
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Copyright Hairline */}
+        <div className="mt-7 flex flex-col items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-wider text-ice/65 sm:flex-row">
+          <p>{settings.copyright_text}</p>
+          <p>RP69K · 10 MENIT · 4 BULAN · EDIT SEPUASNYA</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

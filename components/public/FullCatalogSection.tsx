@@ -1,0 +1,509 @@
+"use client";
+
+import {
+  Check,
+  MessageCircle,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useMemo, useRef, useState } from "react";
+import { trackAmertaEvent } from "@/lib/analytics";
+import { filterAndSortProducts, getStyleLabel } from "@/lib/catalog-logic";
+import {
+  PRODUCT_STYLES,
+  type PriceSortOption,
+  type Product,
+  type ProductStyle,
+  type SiteSettings,
+} from "@/lib/types";
+import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+import { CatalogCard } from "./CatalogCard";
+import { ProductDetailModal } from "./ProductDetailModal";
+import { useSmoothScroll } from "./SmoothScrollProvider";
+
+interface FullCatalogSectionProps {
+  products: Product[];
+  settings: SiteSettings;
+  referenceTime: string;
+  isStandalonePage?: boolean;
+}
+
+const PRICE_OPTIONS: { value: PriceSortOption; label: string }[] = [
+  { value: "popular", label: "Paling Diminati" },
+  { value: "asc", label: "Termurah → Termahal" },
+  { value: "desc", label: "Termahal → Termurah" },
+];
+
+export function FullCatalogSection({
+  products,
+  settings,
+  referenceTime,
+  isStandalonePage = false,
+}: FullCatalogSectionProps) {
+  const [selectedStyles, setSelectedStyles] = useState<ProductStyle[]>([]);
+  const [priceSort, setPriceSort] = useState<PriceSortOption>("popular");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [selectedModal, setSelectedModal] = useState<{
+    product: Product;
+    layoutId: string;
+  } | null>(null);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const { setLocked } = useSmoothScroll();
+
+  const filteredProducts = useMemo(
+    () =>
+      filterAndSortProducts(
+        products,
+        {
+          styles: selectedStyles,
+          priceSort,
+        },
+        referenceTime
+      ),
+    [products, selectedStyles, priceSort, referenceTime]
+  );
+
+  const toggleStyle = (style: ProductStyle) => {
+    setSelectedStyles((prev) => {
+      const next = prev.includes(style)
+        ? prev.filter((s) => s !== style)
+        : [...prev, style];
+      trackAmertaEvent("catalog_filter", {
+        styles: next.join(","),
+        price_sort: priceSort,
+      });
+      return next;
+    });
+  };
+
+  const handlePriceSortChange = (nextSort: PriceSortOption) => {
+    setPriceSort(nextSort);
+    trackAmertaEvent("catalog_filter", {
+      styles: selectedStyles.join(","),
+      price_sort: nextSort,
+    });
+  };
+
+  const resetFilters = () => {
+    setSelectedStyles([]);
+    setPriceSort("popular");
+  };
+
+  const hasActiveFilters = selectedStyles.length > 0 || priceSort !== "popular";
+  const waUrl = getGeneralWhatsAppUrl(settings);
+
+  const openModal = (
+    product: Product,
+    layoutId: string,
+    triggerEl: HTMLElement | null
+  ) => {
+    lastTriggerRef.current = triggerEl;
+    trackAmertaEvent("see_detail", {
+      source: isStandalonePage ? "product_page" : "full_catalog",
+      product_id: product.id,
+      product_name: product.nama,
+    });
+    setSelectedModal({ product, layoutId });
+  };
+
+  const closeModal = () => {
+    setSelectedModal(null);
+    window.setTimeout(
+      () => lastTriggerRef.current?.focus({ preventScroll: true }),
+      50
+    );
+  };
+
+  const openMobileSheet = () => {
+    setLocked(true);
+    setSheetOpen(true);
+  };
+
+  const closeMobileSheet = () => {
+    setLocked(false);
+    setSheetOpen(false);
+  };
+
+  return (
+    <section
+      id="full-catalog"
+      data-header-theme="light"
+      className={`bg-paper text-midnight ${
+        isStandalonePage
+          ? "pt-28 pb-20 sm:pt-32 sm:pb-24"
+          : "py-[var(--section-pad-y)]"
+      }`}
+    >
+      <div className="amerta-container">
+        {/* Top Hairline Header */}
+        <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-7 md:flex-row md:items-end">
+          <div>
+            <span className="micro-label text-accent">
+              KOLEKSI LENGKAP
+            </span>
+            <h2 className="mt-3 text-editorial-display text-midnight">
+              Temukan{" "}
+              <span className="font-serif italic text-deep">gaya</span>{" "}
+              pernikahanmu.
+            </h2>
+          </div>
+
+          <div className="flex items-baseline gap-2 font-mono text-xs uppercase tracking-wider text-ink-muted tabular-nums">
+            <span>MENAMPILKAN</span>
+            <strong className="text-lg font-normal text-midnight">
+              {String(filteredProducts.length).padStart(2, "0")}
+            </strong>
+            <span>/ {String(products.length).padStart(2, "0")} DESAIN</span>
+          </div>
+        </div>
+
+        {/* Mobile Quick Chips + Bottom Sheet Filter Trigger */}
+        <div className="mt-6 space-y-3 md:hidden">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openMobileSheet}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[2px] border border-midnight/25 bg-white px-3.5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-midnight active:scale-95"
+            >
+              <SlidersHorizontal
+                className="h-3.5 w-3.5 text-accent"
+                aria-hidden="true"
+              />
+              <span>Filter</span>
+              {hasActiveFilters ? (
+                <span className="flex h-4 w-4 items-center justify-center rounded-[2px] bg-accent text-[10px] text-white">
+                  {selectedStyles.length + (priceSort !== "popular" ? 1 : 0)}
+                </span>
+              ) : null}
+            </button>
+
+            <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-1">
+              {PRODUCT_STYLES.map((style) => {
+                const active = selectedStyles.includes(style.value);
+                return (
+                  <button
+                    key={style.value}
+                    type="button"
+                    onClick={() => toggleStyle(style.value)}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-accent bg-accent text-white"
+                        : "border-hairline bg-white text-midnight"
+                    }`}
+                  >
+                    {style.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {hasActiveFilters ? (
+            <div className="flex items-center justify-between border-b border-hairline pb-3 text-xs">
+              <span className="font-mono text-ink-muted uppercase">
+                {PRICE_OPTIONS.find((o) => o.value === priceSort)?.label}
+              </span>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 font-mono text-xs uppercase text-accent"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Asymmetric Body: 260px Sticky Filter Sidebar (Desktop) | Catalog Grid */}
+        <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-[240px_1fr] lg:grid-cols-[260px_1fr] lg:gap-12">
+          {/* Desktop Sticky Sidebar Filter */}
+          <aside className="hidden md:block">
+            <div className="sticky top-28 space-y-7">
+              {/* Price Sort */}
+              <div>
+                <p className="micro-label text-ink-muted mb-3">
+                  Urutan Harga
+                </p>
+                <div className="space-y-1.5 border-t border-hairline pt-3">
+                  {PRICE_OPTIONS.map((opt) => {
+                    const active = priceSort === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => handlePriceSortChange(opt.value)}
+                        className={`flex min-h-[38px] w-full items-center justify-between border-b border-hairline/60 py-2 text-left text-sm transition-colors ${
+                          active
+                            ? "font-semibold text-deep"
+                            : "text-ink-muted hover:text-midnight"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span
+                          className={`h-2 w-2 rounded-[2px] ${
+                            active ? "bg-accent" : "bg-transparent"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Multi-select Style */}
+              <div>
+                <p className="micro-label text-ink-muted mb-3">
+                  Gaya Desain (Multi-Select)
+                </p>
+                <div className="flex flex-wrap gap-2 border-t border-hairline pt-3">
+                  {PRODUCT_STYLES.map((style) => {
+                    const active = selectedStyles.includes(style.value);
+                    return (
+                      <button
+                        key={style.value}
+                        type="button"
+                        onClick={() => toggleStyle(style.value)}
+                        aria-pressed={active}
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                          active
+                            ? "border-accent bg-accent text-white"
+                            : "border-hairline bg-white text-midnight hover:border-deep/40"
+                        }`}
+                      >
+                        {active ? (
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                        ) : null}
+                        <span>
+                          {style.group
+                            ? `${style.group}: ${style.label}`
+                            : style.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Active Filter Chips & Reset */}
+              {hasActiveFilters ? (
+                <div className="border-t border-hairline pt-4 space-y-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedStyles.map((style) => (
+                      <button
+                        key={style}
+                        type="button"
+                        onClick={() => toggleStyle(style)}
+                        className="tag-pill inline-flex items-center gap-1 bg-ice/60 px-2 py-1 text-deep hover:bg-ice"
+                      >
+                        <span>{getStyleLabel(style)}</span>
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-accent hover:text-deep"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Reset Semua Filter</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </aside>
+
+          {/* Main Grid / Empty State */}
+          <div>
+            {filteredProducts.length > 0 ? (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredProducts.map((product, idx) => (
+                  <CatalogCard
+                    key={product.id}
+                    index={idx}
+                    product={product}
+                    surface="light"
+                    referenceTime={referenceTime}
+                    layoutScope={isStandalonePage ? "product-page" : "full"}
+                    onSelect={openModal}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="border-y border-hairline py-16 text-center">
+                <p className="micro-label text-accent">0 HASIL</p>
+                <p className="mt-3 text-editorial-title text-midnight">
+                  Belum ada desain yang cocok
+                </p>
+                <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+                  Reset kombinasi filter atau konsultasikan desain custom eksklusif bersama tim {settings.brand_name}.
+                </p>
+                <div className="mt-7 flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-midnight/25 bg-white px-6 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-midnight hover:bg-midnight hover:text-white"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Reset Filter</span>
+                  </button>
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAmertaEvent("cta_whatsapp", {
+                        source: "catalog_empty_custom",
+                      })
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Pesan Desain Custom</span>
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Filter Bottom Sheet */}
+      <AnimatePresence>
+        {sheetOpen ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeMobileSheet}
+            className="fixed inset-0 z-50 flex items-end bg-midnight/70 backdrop-blur-xs md:hidden"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filter katalog mobile"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full rounded-t-[6px] border-t border-hairline bg-paper px-5 pt-4 pb-7 shadow-2xl"
+            >
+              <div className="mx-auto mb-4 h-1 w-12 bg-hairline" />
+              <div className="flex items-center justify-between border-b border-hairline pb-3">
+                <h3 className="text-xl font-normal tracking-tight text-midnight">
+                  Filter &amp; Urutan
+                </h3>
+                <button
+                  type="button"
+                  onClick={closeMobileSheet}
+                  aria-label="Tutup filter"
+                  className="flex h-10 w-10 items-center justify-center rounded-[2px] border border-hairline bg-white text-midnight"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-5">
+                <div>
+                  <p className="micro-label text-accent">
+                    Urutkan Harga
+                  </p>
+                  <div className="mt-2.5 grid grid-cols-1 gap-2">
+                    {PRICE_OPTIONS.map((opt) => {
+                      const active = priceSort === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => handlePriceSortChange(opt.value)}
+                          className={`flex min-h-[44px] items-center justify-between rounded-[2px] border px-4 py-2.5 text-sm ${
+                            active
+                              ? "border-accent bg-ice/35 text-deep font-semibold"
+                              : "border-hairline bg-white text-midnight"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {active ? (
+                            <Check
+                              className="h-4 w-4 text-accent"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="micro-label text-accent">
+                    Gaya Desain (Pilih Banyak)
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {PRODUCT_STYLES.map((style) => {
+                      const active = selectedStyles.includes(style.value);
+                      return (
+                        <button
+                          key={style.value}
+                          type="button"
+                          onClick={() => toggleStyle(style.value)}
+                          className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium ${
+                            active
+                              ? "border-accent bg-accent text-white"
+                              : "border-hairline bg-white text-midnight"
+                          }`}
+                        >
+                          {active ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : null}
+                          <span>
+                            {style.group
+                              ? `${style.group}: ${style.label}`
+                              : style.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-7 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFilters();
+                    closeMobileSheet();
+                  }}
+                  className="min-h-[48px] flex-1 rounded-[2px] border border-midnight/25 bg-white font-mono text-xs uppercase tracking-wider text-midnight"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={closeMobileSheet}
+                  className="min-h-[48px] flex-1 rounded-full bg-accent text-sm font-semibold text-white"
+                >
+                  Terapkan ({filteredProducts.length})
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <ProductDetailModal
+        product={selectedModal?.product ?? null}
+        layoutId={selectedModal?.layoutId ?? null}
+        settings={settings}
+        referenceTime={referenceTime}
+        onClose={closeModal}
+      />
+    </section>
+  );
+}
