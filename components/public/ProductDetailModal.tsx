@@ -129,7 +129,7 @@ export function ProductDetailModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-paper shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:max-w-5xl sm:rounded-[6px] sm:border sm:border-ice/30 lg:grid lg:grid-cols-12"
+            className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-paper shadow-2xl sm:h-[90dvh] sm:max-h-[760px] sm:max-w-5xl sm:rounded-[6px] sm:border sm:border-ice/30 lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]"
           >
           {/* Sharp 2px Close Button */}
           <button
@@ -143,8 +143,8 @@ export function ProductDetailModal({
           </button>
 
           {/* Left Column (Desktop) / Top (Mobile): Media Gallery / Video Embed */}
-          <div className="flex flex-col bg-midnight lg:col-span-6 lg:border-r lg:border-hairline">
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-midnight sm:aspect-[16/11] lg:flex-1 lg:aspect-auto lg:min-h-[440px]">
+          <div className="flex shrink-0 flex-col bg-midnight lg:col-span-6 lg:min-h-0 lg:border-r lg:border-hairline">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-midnight sm:aspect-[16/11] lg:flex-1 lg:aspect-auto lg:min-h-[440px]">
               {activeMedia?.type === "video" && parsedVideo ? (
                 parsedVideo.kind === "mp4" || parsedVideo.kind === "gdrive" ? (
                   <video
@@ -220,8 +220,11 @@ export function ProductDetailModal({
           </div>
 
           {/* Right Column (Desktop) / Scrollable Body (Mobile) */}
-          <div className="flex flex-1 flex-col overflow-hidden bg-paper lg:col-span-6">
-            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-paper lg:col-span-6">
+            <div
+              data-lenis-prevent
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8 sm:py-8"
+            >
               <p className="micro-label text-accent pr-10">
                 {`DETAIL KATALOG · ${product.slug}`}
               </p>
@@ -296,7 +299,7 @@ export function ProductDetailModal({
               </div>
 
               <div className="mt-6 border-t border-hairline pt-4 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
-                AKTIF 4 BULAN · JADI 10 MENIT · EDIT SEPUASNYA
+                AKTIF SESUAI PAKET · JADI 10 MENIT · REVISI CEPAT
               </div>
             </div>
 

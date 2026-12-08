@@ -16,6 +16,31 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
   const [openId, setOpenId] = useState<string | null>(faqs[0]?.id ?? null);
   const waUrl = getGeneralWhatsAppUrl(settings);
 
+  const contactPrompt = (
+    <div className="border-t border-hairline pt-6 space-y-3">
+      <p className="font-serif text-2xl font-medium text-midnight">
+        Masih ada pertanyaan?
+      </p>
+      <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
+        Tanyakan langsung kebutuhan acara atau permintaan tema custom dengan tim kami.
+      </p>
+      <div className="pt-1">
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() =>
+            trackAmertaEvent("cta_whatsapp", { source: "faq_bottom" })
+          }
+          className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          <span>Chat Kami</span>
+        </a>
+      </div>
+    </div>
+  );
+
   return (
     <section
       id="faq"
@@ -23,7 +48,7 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
       className="bg-paper-alt py-[var(--section-pad-y)] text-midnight"
     >
       <div className="amerta-container">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-14">
           {/* Left Sticky Column (34%) */}
           <div className="lg:col-span-4">
             <div className="lg:sticky lg:top-28 space-y-6">
@@ -38,28 +63,7 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
                 </h2>
               </div>
 
-              <div className="border-t border-hairline pt-6 space-y-3">
-                <p className="font-serif text-2xl font-medium text-midnight">
-                  Masih ada pertanyaan?
-                </p>
-                <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
-                  Tanyakan langsung kebutuhan acara atau permintaan tema custom dengan tim kami.
-                </p>
-                <div className="pt-1">
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() =>
-                      trackAmertaEvent("cta_whatsapp", { source: "faq_bottom" })
-                    }
-                    className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Chat Kami</span>
-                  </a>
-                </div>
-              </div>
+              <div className="hidden lg:block">{contactPrompt}</div>
             </div>
           </div>
 
@@ -82,8 +86,8 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
                       aria-controls={`faq-panel-${item.id}`}
                       className="group grid min-h-[68px] w-full grid-cols-[52px_1fr_auto] items-center gap-3 py-5 text-left sm:grid-cols-[88px_1fr_auto] sm:gap-5 focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      <span className="font-mono text-xs font-medium tracking-[0.1em] text-accent">
-                        [{numberLabel}]
+                      <span className="font-serif text-lg font-medium italic tracking-[0.04em] text-accent tabular-nums sm:text-xl">
+                        {numberLabel}
                       </span>
 
                       <span className="text-base font-normal tracking-tight text-midnight transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-1.5 sm:text-xl">
@@ -128,6 +132,8 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
                 );
               })}
             </div>
+
+            <div className="mt-10 lg:hidden">{contactPrompt}</div>
           </div>
         </div>
       </div>

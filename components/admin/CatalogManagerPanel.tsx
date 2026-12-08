@@ -1,29 +1,25 @@
 "use client";
 
 import {
+  ArrowLeft,
   Check,
-  Copy,
   Eye,
   EyeOff,
+  Lock,
   Pencil,
-  Plus,
   Search,
-  Sparkles,
   Tag,
-  Trash2,
-  X,
 } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState, useTransition } from "react";
 import {
-  deleteProductAction,
-  duplicateProductAction,
   saveProductAction,
   toggleProductStatusAction,
   type ActionResult,
 } from "@/app/admin/actions";
 import {
   getEffectivePrice,
+  getPackageTierLabel,
   getStyleLabel,
   isProductPromoActive,
   slugifyDesignName,
@@ -76,30 +72,6 @@ function toLocalDateTimeInput(iso: string | null): string {
   )}:${pad(d.getMinutes())}`;
 }
 
-function createEmptyDraft(nextOrder: number): ProductDraftForm {
-  return {
-    nama: "",
-    slug: "",
-    gaya: ["clean"],
-    harga: 69000,
-    promo_aktif: false,
-    harga_promo: "",
-    promo_mulai: "",
-    promo_selesai: "",
-    label_promo: "Promo Spesial",
-    featured_promo: false,
-    jumlah_terjual: 0,
-    override_best_seller: false,
-    media: [{ type: "image", url: "/images/catalog-ivory-clean.jpg", alt: "" }],
-    deskripsi: "",
-    fiturText:
-      "RSVP & Ucapan Doa\nMusik Latar Autoplay\nGaleri Foto Prewedding\nIntegrasi Google Maps",
-    link_demo: "/demo/clara-ivory",
-    status: "published",
-    urutan: nextOrder,
-  };
-}
-
 function productToDraft(p: Product): ProductDraftForm {
   return {
     id: p.id,
@@ -133,11 +105,13 @@ export function CatalogManagerPanel({
 }: CatalogManagerPanelProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+  const [packageFilter, setPackageFilter] = useState<
+    "all" | "Amerta Classic" | "Amerta Premium" | "Amerta Custom"
+  >("all");
   const [styleFilter, setStyleFilter] = useState<"all" | ProductStyle>("all");
   const [sortBy, setSortBy] = useState<"urutan" | "terlaris" | "harga">("urutan");
   const [draft, setDraft] = useState<ProductDraftForm | null>(null);
   const [previewMode, setPreviewMode] = useState<"card" | "modal">("card");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const filtered = useMemo(() => {
@@ -145,6 +119,12 @@ export function CatalogManagerPanel({
     return [...products]
       .filter((p) => {
         if (statusFilter !== "all" && p.status !== statusFilter) return false;
+        if (
+          packageFilter !== "all" &&
+          getPackageTierLabel(p.gaya) !== packageFilter
+        ) {
+          return false;
+        }
         if (styleFilter !== "all" && !p.gaya.includes(styleFilter)) return false;
         if (q && !p.nama.toLowerCase().includes(q) && !p.slug.toLowerCase().includes(q)) {
           return false;
@@ -156,7 +136,7 @@ export function CatalogManagerPanel({
         if (sortBy === "harga") return getEffectivePrice(a) - getEffectivePrice(b);
         return a.urutan - b.urutan;
       });
-  }, [products, search, statusFilter, styleFilter, sortBy]);
+  }, [products, search, statusFilter, packageFilter, styleFilter, sortBy]);
 
   const handleSaveDraft = (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,28 +187,22 @@ export function CatalogManagerPanel({
 
   return (
     <div className="space-y-6">
-      {/* Header & Add button */}
+      {!draft ? (
+        <>
+          {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-serif text-2xl font-semibold text-midnight">
             Manajemen Katalog &amp; Promo
           </h2>
           <p className="text-sm text-midnight/70">
-            Kelola desain undangan, atur Best Seller, dan aktifkan promo terjadwal.
+            Atur harga, promo terjadwal, deskripsi, dan status tampil template undangan. Layout template dikelola oleh developer.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setDraft(createEmptyDraft(products.length + 1))}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-deep"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Desain</span>
-        </button>
       </div>
 
       {/* Filters bar */}
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-ice bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-ice bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-midnight/45" />
           <input
@@ -250,6 +224,25 @@ export function CatalogManagerPanel({
           <option value="all">Semua Status</option>
           <option value="published">Published</option>
           <option value="draft">Draft</option>
+        </select>
+
+        <select
+          value={packageFilter}
+          onChange={(e) =>
+            setPackageFilter(
+              e.target.value as
+                | "all"
+                | "Amerta Classic"
+                | "Amerta Premium"
+                | "Amerta Custom"
+            )
+          }
+          className="min-h-[42px] rounded-xl border border-ice bg-surface-soft px-3 text-sm focus:border-accent focus:outline-none"
+        >
+          <option value="all">Semua Paket</option>
+          <option value="Amerta Classic">Amerta Classic</option>
+          <option value="Amerta Premium">Amerta Premium</option>
+          <option value="Amerta Custom">Amerta Custom</option>
         </select>
 
         <select
@@ -309,6 +302,9 @@ export function CatalogManagerPanel({
                     <h3 className="font-serif text-lg font-semibold text-midnight">
                       {item.nama}
                     </h3>
+                    <span className="rounded-full border border-ice bg-surface-soft px-2.5 py-0.5 text-[11px] font-semibold text-midnight">
+                      {getPackageTierLabel(item.gaya)}
+                    </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         item.status === "published"
@@ -325,8 +321,7 @@ export function CatalogManagerPanel({
                       </span>
                     ) : null}
                     {item.override_best_seller ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-midnight px-2.5 py-0.5 text-[11px] font-semibold text-ice">
-                        <Sparkles className="h-3 w-3" />
+                      <span className="inline-flex items-center rounded-full bg-midnight px-2.5 py-0.5 text-[11px] font-semibold text-ice">
                         Best Seller
                       </span>
                     ) : null}
@@ -334,7 +329,10 @@ export function CatalogManagerPanel({
 
                   <p className="mt-1 text-xs text-midnight/65">
                     {item.gaya.map(getStyleLabel).join(", ")} · Terjual{" "}
-                    <strong>{item.jumlah_terjual}</strong>
+                    <strong>{item.jumlah_terjual}</strong> ·{" "}
+                    <span className="font-mono text-[11px] text-midnight/55">
+                      slug: {item.slug}
+                    </span>
                   </p>
 
                   <div className="mt-1.5 flex items-baseline gap-2">
@@ -385,86 +383,45 @@ export function CatalogManagerPanel({
                     </>
                   )}
                 </button>
-
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const res = await duplicateProductAction(item.id);
-                      onNotify(res);
-                    })
-                  }
-                  title="Duplikasi desain"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-ice bg-white px-3 py-2 text-xs font-semibold text-midnight hover:bg-surface-soft"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Duplikat</span>
-                </button>
-
-                {confirmDeleteId === item.id ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() =>
-                        startTransition(async () => {
-                          const res = await deleteProductAction(item.id);
-                          setConfirmDeleteId(null);
-                          onNotify(res);
-                        })
-                      }
-                      className="min-h-[40px] rounded-xl bg-red-600 px-3 py-2 text-xs font-semibold text-white"
-                    >
-                      Ya, Hapus
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(null)}
-                      className="min-h-[40px] rounded-xl border border-ice px-3 py-2 text-xs"
-                    >
-                      Batal
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteId(item.id)}
-                    aria-label={`Hapus ${item.nama}`}
-                    className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
               </div>
             </div>
           );
         })}
       </div>
+        </>
+      ) : null}
 
-      {/* Add / Edit Modal with Live Card & Modal Preview */}
+      {/* Full-Page Add / Edit View with Live Card & Modal Preview */}
       {draft ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-midnight/75 p-2 backdrop-blur-sm sm:p-4">
-          <div className="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-ice px-5 py-4">
-              <h3 className="font-serif text-2xl font-semibold text-midnight">
-                {draft.id ? `Edit Desain: ${draft.nama}` : "Tambah Desain Baru"}
-              </h3>
+        <div className="space-y-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => setDraft(null)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-midnight"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-ice bg-white px-4 py-2 text-xs font-semibold text-midnight shadow-xs transition-colors hover:bg-surface-soft"
               >
-                <X className="h-5 w-5" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Kembali</span>
               </button>
+              <div>
+                <h2 className="font-serif text-2xl font-semibold text-midnight">
+                  Edit Info &amp; Promo: {draft.nama}
+                </h2>
+                <p className="text-xs text-midnight/65">
+                  Atur nama tampilan, harga, promo, deskripsi, dan media pratinjau. Struktur layout &amp; kode template dikelola developer.
+                </p>
+              </div>
             </div>
+          </div>
 
+          <div className="rounded-3xl border border-ice bg-white shadow-sm">
             <form
               onSubmit={handleSaveDraft}
-              className="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12"
+              className="grid grid-cols-1 lg:grid-cols-12"
             >
               {/* Left: Form fields */}
-              <div className="space-y-5 p-5 sm:p-6 lg:col-span-7">
+              <div className="space-y-5 p-5 sm:p-7 lg:col-span-7">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
@@ -490,18 +447,19 @@ export function CatalogManagerPanel({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-                      Slug URL
+                    <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-deep">
+                      <span>Slug URL (ID Template)</span>
+                      <Lock className="h-3 w-3 text-midnight/45" aria-hidden="true" />
                     </label>
                     <input
                       type="text"
-                      required
+                      readOnly
                       value={draft.slug}
-                      onChange={(e) =>
-                        setDraft((d) => (d ? { ...d, slug: e.target.value } : d))
-                      }
-                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm focus:border-accent focus:outline-none"
+                      className="mt-1.5 min-h-[44px] w-full cursor-not-allowed rounded-xl border border-ice bg-surface-soft px-3.5 font-mono text-xs text-midnight/65 focus:outline-none"
                     />
+                    <p className="mt-1 text-[11px] text-midnight/55">
+                      Dikunci sesuai kode template developer (dipakai di rute demo &amp; link klien).
+                    </p>
                   </div>
                 </div>
 
@@ -892,21 +850,19 @@ export function CatalogManagerPanel({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-                      Link Demo Undangan
+                    <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-deep">
+                      <span>Link Demo Undangan</span>
+                      <Lock className="h-3 w-3 text-midnight/45" aria-hidden="true" />
                     </label>
                     <input
                       type="text"
-                      required
+                      readOnly
                       value={draft.link_demo}
-                      onChange={(e) =>
-                        setDraft((d) =>
-                          d ? { ...d, link_demo: e.target.value } : d
-                        )
-                      }
-                      placeholder="/demo/nama-desain atau https://..."
-                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
+                      className="mt-1.5 min-h-[44px] w-full cursor-not-allowed rounded-xl border border-ice bg-surface-soft px-3.5 font-mono text-xs text-midnight/65 focus:outline-none"
                     />
+                    <p className="mt-1 text-[11px] text-midnight/55">
+                      Rute demo bawaan dari developer.
+                    </p>
                   </div>
                 </div>
               </div>

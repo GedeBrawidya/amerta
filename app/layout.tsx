@@ -40,7 +40,8 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublicSiteBundle();
-  const title = `${settings.brand_name} — Jasa Undangan Pernikahan Digital`;
+  const brandName = settings.brand_name?.trim() || "Amerta";
+  const title = `${brandName} — Jasa Undangan Pernikahan Digital`;
   const description = settings.hero_subheadline || settings.tagline;
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -49,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl),
     title: {
       default: title,
-      template: `%s | ${settings.brand_name}`,
+      template: `%s | ${brandName}`,
     },
     description,
     keywords: [
@@ -58,7 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "undangan online",
       "undangan adat jawa",
       "undangan adat bali",
-      settings.brand_name,
+      brandName,
     ],
     icons: settings.favicon_url
       ? {
@@ -69,7 +70,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: "id_ID",
-      siteName: settings.brand_name,
+      siteName: brandName,
       title,
       description,
       images: settings.hero_poster_url
@@ -78,7 +79,7 @@ export async function generateMetadata(): Promise<Metadata> {
               url: settings.hero_poster_url,
               width: 1200,
               height: 630,
-              alt: `${settings.brand_name} Digital Wedding Invitation`,
+              alt: `${brandName} Digital Wedding Invitation`,
             },
           ]
         : undefined,

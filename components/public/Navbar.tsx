@@ -21,13 +21,19 @@ const NAV_LINKS = [
     href: "/",
     index: "01",
     label: "Home",
-    cycles: ["Home", "Beranda", "ホーム", "首页", "홈"],
+    cycles: ["Home", "Beranda", "Griya", "Umah"],
+  },
+  {
+    href: "/catalog",
+    index: "02",
+    label: "Catalog",
+    cycles: ["Catalog", "Katalog", "Koleksi", "Cakepan"],
   },
   {
     href: "/product",
-    index: "02",
+    index: "03",
     label: "Product",
-    cycles: ["Product", "Katalog", "製品", "产品", "제품"],
+    cycles: ["Product", "Produk", "Paketan", "Paket"],
   },
 ];
 
@@ -91,7 +97,7 @@ export function Navbar({ settings }: NavbarProps) {
         (el): el is HTMLSpanElement => el !== null
       );
       if (targets.length === 0) {
-        setLangIndex((prev) => (prev + 1) % 5);
+        setLangIndex((prev) => (prev + 1) % 4);
         return;
       }
 
@@ -102,7 +108,7 @@ export function Navbar({ settings }: NavbarProps) {
         stagger: 0.04,
         ease: "power2.in",
         onComplete: () => {
-          setLangIndex((prev) => (prev + 1) % 5);
+          setLangIndex((prev) => (prev + 1) % 4);
           gsap.fromTo(
             targets,
             { yPercent: 110, opacity: 0 },
@@ -176,12 +182,16 @@ export function Navbar({ settings }: NavbarProps) {
 
   const waUrl = getGeneralWhatsAppUrl(settings);
   const isLightText = headerTheme === "dark";
+  const activeLogoSrc =
+    isLightText && settings.footer_logo_url
+      ? settings.footer_logo_url
+      : settings.logo_url;
 
   return (
     <>
       {/* Floating Transparent Architectural Header (pointer-events pass-through in middle) */}
       <header
-        className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-[76px] bg-transparent transition-colors duration-300 ${
+        className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-[80px] bg-transparent transition-colors duration-300 ${
           isLightText ? "text-white" : "text-midnight"
         }`}
       >
@@ -192,20 +202,23 @@ export function Navbar({ settings }: NavbarProps) {
             onClick={() => setDrawerOpen(false)}
             className="pointer-events-auto inline-flex items-center gap-2.5 rounded-[2px] py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {settings.logo_url ? (
-              <div className="relative h-7 w-7 overflow-hidden rounded-[2px]">
+            {activeLogoSrc ? (
+              <div className="relative h-9 w-24 overflow-hidden rounded-[2px] sm:h-10 sm:w-28">
                 <Image
-                  src={settings.logo_url}
-                  alt={settings.brand_name}
+                  key={activeLogoSrc}
+                  src={activeLogoSrc}
+                  alt={settings.brand_name || "Amerta"}
                   fill
-                  sizes="28px"
-                  className="object-contain"
+                  sizes="112px"
+                  className="object-contain object-left"
                 />
               </div>
             ) : null}
-            <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em]">
-              {settings.brand_name}
-            </span>
+            {settings.brand_name?.trim() ? (
+              <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em]">
+                {settings.brand_name}
+              </span>
+            ) : null}
           </Link>
 
           {/* Right Group: Desktop Nav + Pill WhatsApp CTA + 52x52 Sharp MENU Button */}
@@ -301,20 +314,22 @@ export function Navbar({ settings }: NavbarProps) {
                 onClick={() => setDrawerOpen(false)}
                 className="inline-flex items-center gap-2.5 rounded-[2px] py-1"
               >
-                {settings.logo_url ? (
-                  <div className="relative h-7 w-7 overflow-hidden rounded-[2px]">
+                {settings.footer_logo_url || settings.logo_url ? (
+                  <div className="relative h-9 w-24 overflow-hidden rounded-[2px]">
                     <Image
-                      src={settings.logo_url}
-                      alt={settings.brand_name}
+                      src={settings.footer_logo_url || settings.logo_url || ""}
+                      alt={settings.brand_name || "Amerta"}
                       fill
-                      sizes="28px"
-                      className="object-contain"
+                      sizes="96px"
+                      className="object-contain object-left"
                     />
                   </div>
                 ) : null}
-                <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em] text-white">
-                  {settings.brand_name}
-                </span>
+                {settings.brand_name?.trim() ? (
+                  <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em] text-white">
+                    {settings.brand_name}
+                  </span>
+                ) : null}
               </Link>
 
               <button
@@ -387,7 +402,7 @@ export function Navbar({ settings }: NavbarProps) {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ice/25 pt-4 font-mono text-[11px] uppercase tracking-wider text-white/70">
-                <span>{settings.brand_name} Studio</span>
+                <span>{settings.brand_name?.trim() || "Amerta"} Studio</span>
                 <span>{settings.email}</span>
                 <span>{settings.service_hours}</span>
               </div>

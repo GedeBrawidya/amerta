@@ -74,7 +74,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
           duration: 0.85,
           stagger: 0.12,
           ease: "power3.out",
-          clearProps: "transform",
+          clearProps: "transform,opacity",
         });
       });
 
@@ -162,7 +162,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
           {/* Pill Badge: Amerta */}
           <span className="hero-entrance inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 py-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-white backdrop-blur-xs">
-            {settings.brand_name}
+            {settings.brand_name?.trim() || "AMERTA"}
           </span>
 
           {/* Single-Line Rotating Wedding Display Headline (Left-to-Right Swipe) */}
@@ -172,20 +172,17 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 key={headlineIndex}
                 initial={{
                   opacity: 0,
-                  x: -44,
-                  clipPath: "inset(-10% 100% -15% 0%)",
+                  x: -36,
                 }}
                 animate={{
                   opacity: 1,
                   x: 0,
-                  clipPath: "inset(-10% 0% -15% 0%)",
                 }}
                 exit={{
                   opacity: 0,
-                  x: 44,
-                  clipPath: "inset(-10% 0% -15% 100%)",
+                  x: 36,
                 }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="pb-1 font-serif text-[clamp(2rem,4.9vw,4.65rem)] font-medium leading-[1.28] tracking-[-0.02em] text-white sm:whitespace-nowrap"
               >
                 {ROTATING_HEADLINES[headlineIndex]}
@@ -213,7 +210,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
             </a>
 
             <Link
-              href="/product"
+              href="/catalog"
               className="inline-flex min-h-[44px] min-w-[200px] items-center justify-center rounded-full border border-white/65 bg-transparent px-8 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-xs transition-all duration-200 hover:border-ice hover:bg-ice hover:text-midnight active:scale-[0.98]"
             >
               VIEW CATALOG

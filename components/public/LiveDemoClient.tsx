@@ -67,7 +67,7 @@ export function LiveDemoClient({
           </div>
           <div className="flex items-center gap-2">
             <Link
-              href="/product"
+              href="/catalog"
               className="rounded-full border border-ice/35 px-3 py-1.5 text-xs font-medium text-ice hover:bg-white/10"
             >
               Kembali ke Katalog

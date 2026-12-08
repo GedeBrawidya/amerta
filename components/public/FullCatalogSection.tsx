@@ -2,6 +2,8 @@
 
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   MessageCircle,
   RotateCcw,
   SlidersHorizontal,
@@ -28,6 +30,7 @@ interface FullCatalogSectionProps {
   settings: SiteSettings;
   referenceTime: string;
   isStandalonePage?: boolean;
+  initialStyles?: ProductStyle[];
 }
 
 const PRICE_OPTIONS: { value: PriceSortOption; label: string }[] = [
@@ -36,21 +39,26 @@ const PRICE_OPTIONS: { value: PriceSortOption; label: string }[] = [
   { value: "desc", label: "Termahal → Termurah" },
 ];
 
+const ITEMS_PER_PAGE = 6;
+
 export function FullCatalogSection({
   products,
   settings,
   referenceTime,
   isStandalonePage = false,
+  initialStyles = [],
 }: FullCatalogSectionProps) {
-  const [selectedStyles, setSelectedStyles] = useState<ProductStyle[]>([]);
+  const [selectedStyles, setSelectedStyles] =
+    useState<ProductStyle[]>(initialStyles);
   const [priceSort, setPriceSort] = useState<PriceSortOption>("popular");
+  const [currentPage, setCurrentPage] = useState(1);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedModal, setSelectedModal] = useState<{
     product: Product;
     layoutId: string;
   } | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
-  const { setLocked } = useSmoothScroll();
+  const { setLocked, scrollToId } = useSmoothScroll();
 
   const filteredProducts = useMemo(
     () =>
@@ -65,7 +73,24 @@ export function FullCatalogSection({
     [products, selectedStyles, priceSort, referenceTime]
   );
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredProducts, safePage]);
+
+  const handlePageChange = (page: number) => {
+    const next = Math.max(1, Math.min(totalPages, page));
+    setCurrentPage(next);
+    scrollToId("full-catalog");
+  };
+
   const toggleStyle = (style: ProductStyle) => {
+    setCurrentPage(1);
     setSelectedStyles((prev) => {
       const next = prev.includes(style)
         ? prev.filter((s) => s !== style)
@@ -79,6 +104,7 @@ export function FullCatalogSection({
   };
 
   const handlePriceSortChange = (nextSort: PriceSortOption) => {
+    setCurrentPage(1);
     setPriceSort(nextSort);
     trackAmertaEvent("catalog_filter", {
       styles: selectedStyles.join(","),
@@ -87,6 +113,7 @@ export function FullCatalogSection({
   };
 
   const resetFilters = () => {
+    setCurrentPage(1);
     setSelectedStyles([]);
     setPriceSort("popular");
   };
@@ -159,13 +186,13 @@ export function FullCatalogSection({
           </div>
         </div>
 
-        {/* Mobile Quick Chips + Bottom Sheet Filter Trigger */}
+        {/* Mobile Filter Trigger + Active Filter Chips */}
         <div className="mt-6 space-y-3 md:hidden">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={openMobileSheet}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[2px] border border-midnight/25 bg-white px-3.5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-midnight active:scale-95"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-midnight/25 bg-white px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider text-midnight active:scale-95"
             >
               <SlidersHorizontal
                 className="h-3.5 w-3.5 text-accent"
@@ -173,32 +200,27 @@ export function FullCatalogSection({
               />
               <span>Filter</span>
               {hasActiveFilters ? (
-                <span className="flex h-4 w-4 items-center justify-center rounded-[2px] bg-accent text-[10px] text-white">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] text-white">
                   {selectedStyles.length + (priceSort !== "popular" ? 1 : 0)}
                 </span>
               ) : null}
             </button>
 
-            <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-1">
-              {PRODUCT_STYLES.map((style) => {
-                const active = selectedStyles.includes(style.value);
-                return (
+            {selectedStyles.length > 0 ? (
+              <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-1">
+                {selectedStyles.map((style) => (
                   <button
-                    key={style.value}
+                    key={style}
                     type="button"
-                    onClick={() => toggleStyle(style.value)}
-                    aria-pressed={active}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "border-accent bg-accent text-white"
-                        : "border-hairline bg-white text-midnight"
-                    }`}
+                    onClick={() => toggleStyle(style)}
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-white"
                   >
-                    {style.label}
+                    <span>{getStyleLabel(style)}</span>
+                    <X className="h-3 w-3" aria-hidden="true" />
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           {hasActiveFilters ? (
@@ -320,19 +342,75 @@ export function FullCatalogSection({
           {/* Main Grid / Empty State */}
           <div>
             {filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredProducts.map((product, idx) => (
-                  <CatalogCard
-                    key={product.id}
-                    index={idx}
-                    product={product}
-                    surface="light"
-                    referenceTime={referenceTime}
-                    layoutScope={isStandalonePage ? "product-page" : "full"}
-                    onSelect={openModal}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
+                  {paginatedProducts.map((product, idx) => (
+                    <CatalogCard
+                      key={product.id}
+                      index={idx}
+                      product={product}
+                      surface="light"
+                      referenceTime={referenceTime}
+                      layoutScope={isStandalonePage ? "product-page" : "full"}
+                      compactMobile
+                      onSelect={openModal}
+                    />
+                  ))}
+                </div>
+
+                {totalPages > 1 ? (
+                  <nav
+                    aria-label="Navigasi halaman katalog"
+                    className="mt-10 flex items-center justify-between border-t border-hairline pt-6"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handlePageChange(safePage - 1)}
+                      disabled={safePage <= 1}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 font-mono text-xs uppercase tracking-wider text-midnight transition-colors hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">Prev</span>
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                        (page) => {
+                          const active = page === safePage;
+                          return (
+                            <button
+                              key={page}
+                              type="button"
+                              onClick={() => handlePageChange(page)}
+                              aria-current={active ? "page" : undefined}
+                              className={`flex h-9 w-9 items-center justify-center rounded-full font-mono text-xs transition-colors ${
+                                active
+                                  ? "bg-midnight font-semibold text-white"
+                                  : "border border-hairline bg-white text-midnight hover:border-accent hover:text-accent"
+                              }`}
+                            >
+                              {page}
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handlePageChange(safePage + 1)}
+                      disabled={safePage >= totalPages}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 font-mono text-xs uppercase tracking-wider text-midnight transition-colors hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <span className="hidden sm:inline">Next</span>
+                      <ChevronRight
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </nav>
+                ) : null}
+              </>
             ) : (
               <div className="border-y border-hairline py-16 text-center">
                 <p className="micro-label text-accent">0 HASIL</p>
@@ -340,7 +418,7 @@ export function FullCatalogSection({
                   Belum ada desain yang cocok
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-                  Reset kombinasi filter atau konsultasikan desain custom eksklusif bersama tim {settings.brand_name}.
+                  Reset kombinasi filter atau konsultasikan desain custom eksklusif bersama tim {settings.brand_name?.trim() || "Amerta"}.
                 </p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
                   <button

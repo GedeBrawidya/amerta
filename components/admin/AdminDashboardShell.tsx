@@ -5,15 +5,16 @@ import {
   CheckCircle2,
   ExternalLink,
   HelpCircle,
+  ImageIcon,
   LayoutDashboard,
   LayoutGrid,
+  Link2,
   LogOut,
   Megaphone,
   Menu,
   MessageSquareQuote,
   Palette,
   RefreshCw,
-  Sparkles,
   Tag,
   X,
   Zap,
@@ -30,6 +31,7 @@ import { getEffectivePrice, isProductPromoActive } from "@/lib/catalog-logic";
 import type {
   AdminLogItem,
   AnalyticsCounts,
+  ClientSubmission,
   FaqItem,
   FeaturedProductEntry,
   Product,
@@ -38,12 +40,14 @@ import type {
 } from "@/lib/types";
 import { formatRupiah } from "@/lib/whatsapp";
 import { CatalogManagerPanel } from "./CatalogManagerPanel";
+import { ClientLinksPanel } from "./ClientLinksPanel";
 import { FaqManagerPanel, ReviewManagerPanel } from "./FaqReviewManager";
 import { SettingsPanels } from "./SettingsPanels";
 
 type AdminTab =
   | "overview"
   | "catalog"
+  | "clients"
   | "brand"
   | "hero"
   | "cta"
@@ -61,19 +65,26 @@ interface AdminDashboardShellProps {
   faqs: FaqItem[];
   logs: AdminLogItem[];
   analytics: AnalyticsCounts;
+  clientSubmissions: ClientSubmission[];
   storageMode: string;
 }
 
-const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "overview", label: "Ringkasan", icon: LayoutDashboard },
-  { id: "catalog", label: "Katalog & Promo", icon: Tag },
-  { id: "brand", label: "Brand & Warna", icon: Palette },
-  { id: "hero", label: "Hero", icon: Sparkles },
-  { id: "cta", label: "CTA & WhatsApp", icon: Megaphone },
-  { id: "keunggulan", label: "Keunggulan", icon: Zap },
-  { id: "faq", label: "FAQ", icon: HelpCircle },
-  { id: "reviews", label: "Review Klien", icon: MessageSquareQuote },
-  { id: "footer", label: "Footer & Kontak", icon: LayoutGrid },
+const TABS: {
+  id: AdminTab;
+  label: string;
+  group: "content" | "appearance";
+  icon: typeof LayoutDashboard;
+}[] = [
+  { id: "overview", label: "Ringkasan", group: "content", icon: LayoutDashboard },
+  { id: "catalog", label: "Katalog & Promo", group: "content", icon: Tag },
+  { id: "clients", label: "Link & Data Klien", group: "content", icon: Link2 },
+  { id: "faq", label: "FAQ", group: "content", icon: HelpCircle },
+  { id: "reviews", label: "Review Klien", group: "content", icon: MessageSquareQuote },
+  { id: "brand", label: "Brand & Warna", group: "appearance", icon: Palette },
+  { id: "hero", label: "Hero", group: "appearance", icon: ImageIcon },
+  { id: "cta", label: "CTA & WhatsApp", group: "appearance", icon: Megaphone },
+  { id: "keunggulan", label: "Keunggulan", group: "appearance", icon: Zap },
+  { id: "footer", label: "Footer & Kontak", group: "appearance", icon: LayoutGrid },
 ];
 
 export function AdminDashboardShell({
@@ -85,6 +96,7 @@ export function AdminDashboardShell({
   faqs,
   logs,
   analytics,
+  clientSubmissions,
   storageMode,
 }: AdminDashboardShellProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
@@ -99,13 +111,16 @@ export function AdminDashboardShell({
     }, 5000);
   };
 
+  const brandDisplay = settings.brand_name?.trim() || "Amerta";
   const publishedCount = products.filter((p) => p.status === "published").length;
   const activePromoCount = products.filter((p) => isProductPromoActive(p)).length;
+  const contentTabs = TABS.filter((t) => t.group === "content");
+  const appearanceTabs = TABS.filter((t) => t.group === "appearance");
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-[#F5F7FA] lg:flex-row">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ice bg-midnight px-4 py-3 text-white lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ice/20 bg-midnight px-4 py-3 text-white lg:hidden">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -116,7 +131,7 @@ export function AdminDashboardShell({
             {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <span className="font-serif text-xl font-semibold">
-            {settings.brand_name} Admin
+            {brandDisplay} Admin
           </span>
         </div>
 
@@ -186,37 +201,73 @@ export function AdminDashboardShell({
         </div>
       ) : null}
 
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:justify-between lg:bg-midnight lg:p-5 lg:text-white">
+      {/* Desktop Sticky Sidebar (stays fixed while main content scrolls) */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-y-auto lg:border-r lg:border-ice/15 lg:bg-midnight lg:p-5 lg:text-white">
         <div>
-          <div className="px-2 pt-2 pb-6 border-b border-ice/15">
-            <span className="font-serif text-2xl font-semibold text-white">
-              {settings.brand_name}
+          <div className="border-b border-ice/15 px-2 pt-1 pb-5">
+            <span className="font-serif text-2xl font-semibold tracking-tight text-white">
+              {brandDisplay}
             </span>
-            <p className="mt-1 text-xs text-ice/70">Dashboard Pengelola Konten</p>
+            <p className="mt-0.5 text-[11px] text-ice/65">
+              Studio Admin Console
+            </p>
           </div>
 
-          <nav className="mt-5 space-y-1">
-            {TABS.map((t) => {
-              const Icon = t.icon;
-              const active = activeTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setActiveTab(t.id)}
-                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-accent text-white shadow-sm"
-                      : "text-ice/80 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <div className="mt-5 space-y-5">
+            <div>
+              <p className="px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ice/50">
+                Konten Utama
+              </p>
+              <nav className="mt-2 space-y-1">
+                {contentTabs.map((t) => {
+                  const Icon = t.icon;
+                  const active = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id)}
+                      className={`flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-accent text-white shadow-sm"
+                          : "text-ice/80 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div>
+              <p className="px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ice/50">
+                Tampilan &amp; Pengaturan
+              </p>
+              <nav className="mt-2 space-y-1">
+                {appearanceTabs.map((t) => {
+                  const Icon = t.icon;
+                  const active = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id)}
+                      className={`flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-accent text-white shadow-sm"
+                          : "text-ice/80 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
         </div>
 
         <div className="space-y-3 border-t border-ice/15 pt-4 text-xs">
@@ -247,14 +298,14 @@ export function AdminDashboardShell({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
-        {/* Top Desktop Action Bar */}
-        <div className="mb-6 hidden items-center justify-between lg:flex">
+      <main className="min-w-0 flex-1">
+        {/* Sticky Desktop Top Action Bar */}
+        <div className="sticky top-0 z-20 hidden items-center justify-between border-b border-slate-200/80 bg-white/90 px-6 py-4 backdrop-blur-md lg:flex lg:px-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              Panel Admin Amerta
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
+              Panel Admin {brandDisplay}
             </p>
-            <h1 className="font-serif text-3xl font-semibold text-midnight">
+            <h1 className="font-serif text-2xl font-semibold text-midnight">
               {TABS.find((t) => t.id === activeTab)?.label}
             </h1>
           </div>
@@ -263,7 +314,7 @@ export function AdminDashboardShell({
             <Link
               href="/"
               target="_blank"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-deep/20 bg-white px-5 py-2 text-xs font-semibold text-deep hover:bg-surface-soft"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-midnight transition-colors hover:bg-slate-50"
             >
               <span>Buka Website</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -277,7 +328,7 @@ export function AdminDashboardShell({
                   handleNotify(res);
                 })
               }
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-deep px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-midnight disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-deep px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-midnight disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${publishing ? "animate-spin" : ""}`}
@@ -286,6 +337,8 @@ export function AdminDashboardShell({
             </button>
           </div>
         </div>
+
+        <div className="p-4 sm:p-6 lg:p-8">
 
         {/* Save/Error Notification Toast */}
         {notice ? (
@@ -316,40 +369,40 @@ export function AdminDashboardShell({
           <div className="space-y-6">
             {/* Summary Cards */}
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl border border-ice bg-white p-5">
-                <p className="text-xs font-semibold uppercase text-accent">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
                   Desain Published
                 </p>
-                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight tabular-nums">
                   {publishedCount}{" "}
-                  <span className="text-sm font-normal text-midnight/55">
+                  <span className="text-sm font-normal text-slate-400">
                     / {products.length}
                   </span>
                 </p>
               </div>
-              <div className="rounded-2xl border border-ice bg-white p-5">
-                <p className="text-xs font-semibold uppercase text-accent">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
                   Promo Aktif Saat Ini
                 </p>
-                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                <p className="mt-2 font-serif text-3xl font-semibold text-deep tabular-nums">
                   {activePromoCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-ice bg-white p-5">
-                <p className="text-xs font-semibold uppercase text-accent">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
                   Klik CTA WhatsApp
                 </p>
-                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight tabular-nums">
                   {analytics.wa_clicks}
                 </p>
               </div>
-              <div className="rounded-2xl border border-ice bg-white p-5">
-                <p className="text-xs font-semibold uppercase text-accent">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
                   Klik See Detail / Demo
                 </p>
-                <p className="mt-2 font-serif text-3xl font-semibold text-midnight">
+                <p className="mt-2 font-serif text-3xl font-semibold text-midnight tabular-nums">
                   {analytics.detail_clicks}{" "}
-                  <span className="text-sm font-normal text-midnight/55">
+                  <span className="text-sm font-normal text-slate-400">
                     / {analytics.demo_clicks}
                   </span>
                 </p>
@@ -473,6 +526,12 @@ export function AdminDashboardShell({
             settings={settings}
             onNotify={handleNotify}
           />
+        ) : activeTab === "clients" ? (
+          <ClientLinksPanel
+            submissions={clientSubmissions}
+            products={products}
+            onNotify={handleNotify}
+          />
         ) : activeTab === "faq" ? (
           <FaqManagerPanel faqs={faqs} onNotify={handleNotify} />
         ) : activeTab === "reviews" ? (
@@ -485,6 +544,7 @@ export function AdminDashboardShell({
             onNotify={handleNotify}
           />
         )}
+        </div>
       </main>
     </div>
   );

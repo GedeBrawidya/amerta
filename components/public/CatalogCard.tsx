@@ -125,12 +125,14 @@ export function CatalogCard({
         </div>
 
         {/* Open Architectural Details below pinned paper */}
-        <div className="mt-4">
-          <div className="flex flex-wrap gap-1.5">
-            {product.gaya.slice(0, 3).map((style) => (
+        <div className={compactMobile ? "mt-2.5 sm:mt-4" : "mt-4"}>
+          <div className="flex flex-wrap gap-1 sm:gap-1.5">
+            {product.gaya.slice(0, compactMobile ? 2 : 3).map((style) => (
               <span
                 key={style}
-                className={`tag-pill border px-2 py-0.5 ${
+                className={`tag-pill border px-1.5 py-0.5 sm:px-2 ${
+                  compactMobile ? "text-[9px] sm:text-[10px]" : ""
+                } ${
                   isDark
                     ? "border-ice/25 bg-white/[0.06] text-ice"
                     : "border-hairline bg-paper-alt text-deep"
@@ -142,26 +144,30 @@ export function CatalogCard({
           </div>
 
           <h3
-            className={`mt-2.5 font-serif text-xl font-medium leading-snug tracking-tight sm:text-2xl ${
-              isDark ? "text-white" : "text-midnight"
-            }`}
+            className={`font-serif font-medium leading-snug tracking-tight ${
+              compactMobile
+                ? "mt-1.5 text-base sm:mt-2.5 sm:text-2xl"
+                : "mt-2.5 text-xl sm:text-2xl"
+            } ${isDark ? "text-white" : "text-midnight"}`}
           >
             {product.nama}
           </h3>
 
-          <div className="mt-1 flex flex-wrap items-baseline gap-2.5 tabular-nums">
+          <div className="mt-1 flex flex-wrap items-baseline gap-1.5 sm:gap-2.5 tabular-nums">
             <span
-              className={`text-sm font-semibold sm:text-base ${
-                isDark ? "text-ice" : "text-deep"
-              }`}
+              className={`font-semibold ${
+                compactMobile
+                  ? "text-xs sm:text-base"
+                  : "text-sm sm:text-base"
+              } ${isDark ? "text-ice" : "text-deep"}`}
             >
               {formatRupiah(effectivePrice)}
             </span>
             {promoActive ? (
               <span
-                className={`text-xs line-through ${
-                  isDark ? "text-white/45" : "text-ink-muted"
-                }`}
+                className={`line-through ${
+                  compactMobile ? "text-[10px] sm:text-xs" : "text-xs"
+                } ${isDark ? "text-white/45" : "text-ink-muted"}`}
               >
                 {formatRupiah(product.harga)}
               </span>
@@ -174,7 +180,11 @@ export function CatalogCard({
       <button
         type="button"
         onClick={(e) => onSelect(product, layoutId, e.currentTarget)}
-        className={`mt-4 flex min-h-[44px] w-full items-center justify-between border-t pt-3 font-mono text-xs font-medium uppercase tracking-[0.1em] transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+        className={`flex w-full items-center justify-between border-t font-mono font-medium uppercase tracking-[0.1em] transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+          compactMobile
+            ? "mt-2.5 min-h-[38px] pt-2 text-[10px] sm:mt-4 sm:min-h-[44px] sm:pt-3 sm:text-xs"
+            : "mt-4 min-h-[44px] pt-3 text-xs"
+        } ${
           isDark
             ? "border-ice/20 text-white/90 hover:border-ice hover:text-ice"
             : "border-hairline text-midnight hover:border-accent hover:text-accent"
@@ -182,7 +192,9 @@ export function CatalogCard({
       >
         <span>See Detail</span>
         <ArrowUpRight
-          className="h-4 w-4 transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:-translate-y-0.5"
+          className={`transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:-translate-y-0.5 ${
+            compactMobile ? "h-3.5 w-3.5 sm:h-4 sm:w-4" : "h-4 w-4"
+          }`}
           aria-hidden="true"
         />
       </button>

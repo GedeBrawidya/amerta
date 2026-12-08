@@ -179,7 +179,7 @@ export function CatalogShowcaseSection({
             <h2 className="mt-2.5 text-editorial-display text-white">
               Katalog{" "}
               <span className="font-serif italic text-ice">Pilihan</span>{" "}
-              {settings.brand_name}
+              {settings.brand_name?.trim() || "Amerta"}
             </h2>
           </div>
 
@@ -387,27 +387,35 @@ export function CatalogShowcaseSection({
           </div>
         </div>
 
-        {/* MOBILE (< 768px): Compact 2-Column Pinned Paper Cards */}
-        <div className="mt-8 grid grid-cols-2 gap-4 md:hidden">
-          {items.map((entry, idx) => (
-            <CatalogCard
-              key={entry.product.id}
-              index={idx}
-              product={entry.product}
-              surface="dark"
-              referenceTime={referenceTime}
-              badgeOverride={entry.badgeType}
-              layoutScope="featured"
-              compactMobile
-              onSelect={handleSelect}
-            />
-          ))}
+        {/* MOBILE (< 768px): Horizontal Swipeable Slider */}
+        <div className="mt-8 md:hidden">
+          <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pt-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {items.map((entry, idx) => (
+              <div
+                key={entry.product.id}
+                className="w-[76vw] max-w-[300px] shrink-0 snap-center"
+              >
+                <CatalogCard
+                  index={idx}
+                  product={entry.product}
+                  surface="dark"
+                  referenceTime={referenceTime}
+                  badgeOverride={entry.badgeType}
+                  layoutScope="featured"
+                  onSelect={handleSelect}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ice/60">
+            Geser ke samping · {items.length} desain pilihan
+          </p>
         </div>
 
         {/* Bottom Editorial Actions */}
         <div className="mt-8 flex flex-wrap items-center justify-end gap-4 border-t border-ice/20 pt-6">
           <Link
-            href="/product"
+            href="/catalog"
             className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-ice hover:text-midnight active:scale-[0.98]"
           >
             <span>Lihat Semua Katalog</span>

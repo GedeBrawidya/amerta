@@ -3,19 +3,45 @@
 import { ArrowUp, Clock, Mail, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { MouseEvent } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
 import type { SiteSettings } from "@/lib/types";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
-import { useSmoothScroll } from "./SmoothScrollProvider";
 
 interface FooterSectionProps {
   settings: SiteSettings;
 }
 
+const FOOTER_NAV_ITEMS = [
+  { href: "/", label: "Home" },
+  { href: "/catalog", label: "Catalog" },
+  { href: "/product", label: "Product" },
+  { href: "/#faq", label: "FAQ" },
+  { href: "/#review", label: "Review" },
+];
+
 export function FooterSection({ settings }: FooterSectionProps) {
-  const { scrollToTop } = useSmoothScroll();
+  const pathname = usePathname();
   const waUrl = getGeneralWhatsAppUrl(settings);
   const logoSrc = settings.footer_logo_url || settings.logo_url;
+
+  const handleBackToTopHome = () => {
+    window.dispatchEvent(new CustomEvent("amerta:back-to-home"));
+  };
+
+  const handleFooterNavClick = (
+    e: MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    const targetPath = href.split("#")[0] || "/";
+    if (targetPath !== pathname) {
+      e.preventDefault();
+      window.dispatchEvent(
+        new CustomEvent("amerta:route-transition", { detail: { href } })
+      );
+    }
+  };
 
   return (
     <footer
@@ -30,10 +56,10 @@ export function FooterSection({ settings }: FooterSectionProps) {
 
       <div className="amerta-container relative z-10 pt-20 pb-10">
         {/* Upper Asymmetric Conversion Block (1.15fr : 1fr) */}
-        <div className="grid grid-cols-1 gap-8 border-b border-ice/20 pb-14 lg:grid-cols-12 lg:items-end">
+        <div className="grid grid-cols-1 gap-8 border-b border-ice/20 pb-14 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <span className="micro-label text-ice/80">
-              {`${settings.brand_name} STUDIO`}
+              {`${(settings.brand_name?.trim() || "AMERTA").toUpperCase()} STUDIO`}
             </span>
             <h2 className="mt-4 text-editorial-display text-white">
               {settings.footer_cta_title}
@@ -61,19 +87,21 @@ export function FooterSection({ settings }: FooterSectionProps) {
           <div className="space-y-4 lg:col-span-4">
             <Link href="/" className="inline-flex items-center gap-3">
               {logoSrc ? (
-                <div className="relative h-9 w-9 overflow-hidden rounded-[2px] border border-ice/25 bg-midnight/75">
+                <div className="relative h-14 w-44 overflow-hidden rounded-[2px] sm:h-16 sm:w-48">
                   <Image
                     src={logoSrc}
-                    alt={settings.brand_name}
+                    alt={settings.brand_name || "Amerta"}
                     fill
-                    sizes="36px"
-                    className="object-contain p-1"
+                    sizes="192px"
+                    className="object-contain object-left"
                   />
                 </div>
               ) : null}
-              <span className="font-serif text-2xl font-medium tracking-tight text-white">
-                {settings.brand_name}
-              </span>
+              {settings.brand_name?.trim() ? (
+                <span className="font-serif text-2xl font-medium tracking-tight text-white">
+                  {settings.brand_name}
+                </span>
+              ) : null}
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-ice/75">
               {settings.tagline}
@@ -83,38 +111,17 @@ export function FooterSection({ settings }: FooterSectionProps) {
           <div className="lg:col-span-2">
             <h3 className="micro-label text-ice/75">Navigasi</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/85">
-              <li>
-                <Link
-                  href="/"
-                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
-                >
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/product"
-                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
-                >
-                  Product
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#faq"
-                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
-                >
-                  FAQ
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#review"
-                  className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
-                >
-                  Review
-                </Link>
-              </li>
+              {FOOTER_NAV_ITEMS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={(e) => handleFooterNavClick(e, item.href)}
+                    className="inline-flex min-h-[34px] items-center hover:text-ice transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -185,7 +192,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
 
             <button
               type="button"
-              onClick={scrollToTop}
+              onClick={handleBackToTopHome}
               className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-[2px] border border-ice/35 bg-white/5 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ice transition-colors hover:bg-ice hover:text-midnight"
             >
               <span>Kembali ke Atas</span>

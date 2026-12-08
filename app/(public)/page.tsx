@@ -2,6 +2,7 @@ import { CatalogShowcaseSection } from "@/components/public/CatalogShowcaseSecti
 import { FaqSection } from "@/components/public/FaqSection";
 import { HeroSection } from "@/components/public/HeroSection";
 import { KeunggulanSection } from "@/components/public/KeunggulanSection";
+import { PackageAddonsSection } from "@/components/public/PackageAddonsSection";
 import { ReviewSliderSection } from "@/components/public/ReviewSliderSection";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 
@@ -19,6 +20,7 @@ export default async function HomePage() {
         settings={settings}
         referenceTime={referenceTime}
       />
+      <PackageAddonsSection settings={settings} />
       <FaqSection faqs={faqs} settings={settings} />
       <ReviewSliderSection reviews={reviews} />
     </>

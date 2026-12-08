@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
-import { FullCatalogSection } from "@/components/public/FullCatalogSection";
+import { PackageAddonsSection } from "@/components/public/PackageAddonsSection";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 
 export const metadata: Metadata = {
-  title: "Katalog Desain Undangan Digital",
+  title: "Produk, Paket & Add-Ons Undangan Digital",
   description:
-    "Jelajahi seluruh koleksi desain undangan pernikahan digital Amerta: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+    "Bandingkan paket undangan pernikahan digital Amerta beserta rincian fitur dan daftar layanan add-ons.",
 };
 
 export default async function ProductPage() {
-  const { settings, products, referenceTime } = await getPublicSiteBundle();
+  const { settings } = await getPublicSiteBundle();
 
-  return (
-    <FullCatalogSection
-      products={products}
-      settings={settings}
-      referenceTime={referenceTime}
-      isStandalonePage
-    />
-  );
+  return <PackageAddonsSection settings={settings} isStandalonePage />;
 }
