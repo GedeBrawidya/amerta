@@ -5,6 +5,7 @@ import {
   createSupabaseServiceClient,
   isSupabaseServiceConfigured,
 } from "../db/supabase-server";
+import { isCloudinaryConfigured, uploadToCloudinary } from "./cloudinary";
 import { isR2Configured, uploadToR2 } from "./r2";
 
 export type UploadFolder =
@@ -47,12 +48,17 @@ export async function uploadImage(
   const storagePath = `${folder}/${filename}`;
   const contentType = "image/webp";
 
-  // 1. Prefer Cloudflare R2 when configured
+  // 1. Prefer Cloudinary when configured
+  if (isCloudinaryConfigured()) {
+    return uploadToCloudinary(folder, filename, webpBuffer);
+  }
+
+  // 2. Fallback to Cloudflare R2 when configured
   if (isR2Configured()) {
     return uploadToR2(storagePath, webpBuffer, contentType);
   }
 
-  // 2. Fallback to Supabase Storage
+  // 3. Fallback to Supabase Storage
   if (isSupabaseServiceConfigured()) {
     const supabase = createSupabaseServiceClient();
     if (supabase) {
@@ -72,7 +78,7 @@ export async function uploadImage(
     }
   }
 
-  // 3. Local / VPS filesystem storage fallback
+  // 4. Local / VPS filesystem storage fallback
   const targetDir = path.join(process.cwd(), "public", "uploads", folder);
   await fs.mkdir(targetDir, { recursive: true });
   await fs.writeFile(path.join(targetDir, filename), webpBuffer);
