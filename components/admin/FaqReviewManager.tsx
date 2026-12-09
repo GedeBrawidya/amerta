@@ -11,7 +11,7 @@ import {
   saveFaqAction,
   saveReviewAction,
   type ActionResult,
-} from "@/app/admin/actions";
+} from "@/app/gerbang-amerta-9x4k/panel/actions";
 import type { FaqItem, ReviewItem } from "@/lib/types";
 import { faqFormSchema, reviewFormSchema } from "@/lib/validations/schemas";
 import { ImageUploadField } from "./ImageUploadField";

@@ -229,7 +229,8 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     tanggal_acara: "14 November 2026",
     rating: 5,
     teks: "Kami butuh undangan cepat untuk akad intim sekaligus resepsi, dan tim Amerta benar-benar menyelesaikannya dalam hitungan menit. Tamu banyak memuji desain Clara Ivory yang bersih dan gampang dibaca orang tua.",
-    foto_url: null,
+    foto_url:
+      "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761888/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_5.jpg",
     urutan: 1,
     is_published: true,
     created_at: "2026-11-16T09:00:00.000Z",
@@ -241,7 +242,8 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     tanggal_acara: "22 Oktober 2026",
     rating: 5,
     teks: "Ornamen Jawa pada tema Kraton Asmara terasa sakral tanpa terlihat kuno. Fitur edit mandirinya sangat membantu waktu ada perubahan jam panggih dua hari sebelum acara.",
-    foto_url: null,
+    foto_url:
+      "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761887/Gemini_Generated_Image_r5cu5gr5cu5gr5cu.jpg",
     urutan: 2,
     is_published: true,
     created_at: "2026-10-25T09:00:00.000Z",
@@ -253,7 +255,8 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     tanggal_acara: "8 September 2026",
     rating: 5,
     teks: "Desain Puri Dewata pas sekali untuk upacara Pawiwahan kami. Link WhatsApp RSVP terkelola rapi, dan undangannya tetap aktif berbulan-bulan sebagai kenangan bersama keluarga.",
-    foto_url: null,
+    foto_url:
+      "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761890/Gemini_Generated_Image_bhrm1bbhrm1bbhrm.jpg",
     urutan: 3,
     is_published: true,
     created_at: "2026-09-12T09:00:00.000Z",
@@ -265,7 +268,8 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     tanggal_acara: "3 Oktober 2026",
     rating: 5,
     teks: "Harga mulai Rp69k tapi kualitas animasi dan detail tipografinya serasa pesan di agensi desain khusus. Sangat responsif waktu dibuka dari HP keluarga besar.",
-    foto_url: null,
+    foto_url:
+      "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761889/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_2.jpg",
     urutan: 4,
     is_published: true,
     created_at: "2026-10-06T09:00:00.000Z",

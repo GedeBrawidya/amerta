@@ -78,7 +78,12 @@ export async function uploadImage(
     }
   }
 
-  // 4. Local / VPS filesystem storage fallback
+  // 4. Local / VPS filesystem storage fallback (not writable on Vercel serverless)
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Storage upload belum aktif di Vercel. Pastikan CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, dan CLOUDINARY_API_SECRET sudah diset lalu redeploy."
+    );
+  }
   const targetDir = path.join(process.cwd(), "public", "uploads", folder);
   await fs.mkdir(targetDir, { recursive: true });
   await fs.writeFile(path.join(targetDir, filename), webpBuffer);

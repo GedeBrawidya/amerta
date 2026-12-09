@@ -12,14 +12,13 @@ interface ReviewSliderSectionProps {
 }
 
 const FALLBACK_COUPLE_PHOTOS = [
-  "/images/hero-amerta.jpg",
-  "/images/catalog-amerta-signature.jpg",
-  "/images/catalog-ivory-clean.jpg",
-  "/images/catalog-kraton-jawa.svg",
-  "/images/catalog-royal-midnight.svg",
-  "/images/catalog-puri-bali.svg",
-  "/images/catalog-senja-minimal.svg",
-  "/images/catalog-bespoke-custom.svg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761888/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_5.jpg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761887/Gemini_Generated_Image_r5cu5gr5cu5gr5cu.jpg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761890/Gemini_Generated_Image_bhrm1bbhrm1bbhrm.jpg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761889/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_2.jpg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761873/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_1.jpg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761871/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_3.jpg",
+  "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761871/Gemini_Generated_Image_r5cu5gr5cu5gr5cu_1.jpg",
 ];
 
 // 4 columns across, each with 3 compact cards of varied heights & alternating drift direction

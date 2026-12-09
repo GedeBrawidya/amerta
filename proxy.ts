@@ -8,10 +8,11 @@ import {
 } from "./lib/auth/token";
 
 const CUSTOM_ADMIN_LOGIN_PATH = "/gerbang-amerta-9x4k";
+const CUSTOM_ADMIN_DASHBOARD_PATH = "/gerbang-amerta-9x4k/panel";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isAdminRoute = pathname.startsWith("/admin");
+  const isAdminRoute = pathname.startsWith(CUSTOM_ADMIN_DASHBOARD_PATH);
   const isLoginRoute = pathname === CUSTOM_ADMIN_LOGIN_PATH;
 
   if (!isAdminRoute && !isLoginRoute) {
@@ -44,20 +45,24 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!authenticated && !isLoginRoute) {
-    const destination = timedOut
-      ? new URL(`${CUSTOM_ADMIN_LOGIN_PATH}?expired=1`, request.url)
-      : new URL("/", request.url);
-    const redirectRes = NextResponse.redirect(destination);
-    redirectRes.headers.set("X-Robots-Tag", "noindex, nofollow");
     if (timedOut) {
+      const redirectRes = NextResponse.redirect(
+        new URL(`${CUSTOM_ADMIN_LOGIN_PATH}?expired=1`, request.url)
+      );
+      redirectRes.headers.set("X-Robots-Tag", "noindex, nofollow");
       redirectRes.cookies.delete(SESSION_COOKIE_NAME);
       redirectRes.cookies.delete(LAST_ACTIVE_COOKIE);
+      return redirectRes;
     }
-    return redirectRes;
+    const notFoundRes = NextResponse.rewrite(new URL("/_not-found", request.url), {
+      status: 404,
+    });
+    notFoundRes.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return notFoundRes;
   }
 
   if (authenticated && isLoginRoute) {
-    const adminUrl = new URL("/admin", request.url);
+    const adminUrl = new URL(CUSTOM_ADMIN_DASHBOARD_PATH, request.url);
     const redirectRes = NextResponse.redirect(adminUrl);
     redirectRes.headers.set("X-Robots-Tag", "noindex, nofollow");
     return redirectRes;
@@ -78,5 +83,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/gerbang-amerta-9x4k"],
+  matcher: ["/gerbang-amerta-9x4k", "/gerbang-amerta-9x4k/panel/:path*"],
 };

@@ -10,7 +10,7 @@ import {
   updateHeroSettingsAction,
   updateKeunggulanAction,
   type ActionResult,
-} from "@/app/admin/actions";
+} from "@/app/gerbang-amerta-9x4k/panel/actions";
 import type { SiteSettings } from "@/lib/types";
 import { ImageUploadField } from "./ImageUploadField";
 
