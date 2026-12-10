@@ -16,7 +16,7 @@ import {
   saveProductAction,
   toggleProductStatusAction,
   type ActionResult,
-} from "@/app/gerbang-amerta-9x4k/panel/actions";
+} from "@/app/gerbang-amerta/panel/actions";
 import {
   getEffectivePrice,
   getPackageTierLabel,

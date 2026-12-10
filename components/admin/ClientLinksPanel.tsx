@@ -20,7 +20,7 @@ import {
   deleteClientLinkAction,
   saveClientPublishedUrlAction,
   type ActionResult,
-} from "@/app/gerbang-amerta-9x4k/panel/actions";
+} from "@/app/gerbang-amerta/panel/actions";
 import { slugifyDesignName } from "@/lib/catalog-logic";
 import type { ClientSubmission, Product } from "@/lib/types";
 

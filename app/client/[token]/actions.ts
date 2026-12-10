@@ -61,7 +61,7 @@ export async function submitClientPortalAction(
   if (submission.client_slug) {
     revalidatePath(`/${submission.client_slug}`);
   }
-  revalidatePath("/gerbang-amerta-9x4k/panel");
+  revalidatePath("/gerbang-amerta/panel");
 
   return {
     ok: true,

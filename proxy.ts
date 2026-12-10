@@ -7,8 +7,8 @@ import {
   verifyAdminToken,
 } from "./lib/auth/token";
 
-const CUSTOM_ADMIN_LOGIN_PATH = "/gerbang-amerta-9x4k";
-const CUSTOM_ADMIN_DASHBOARD_PATH = "/gerbang-amerta-9x4k/panel";
+const CUSTOM_ADMIN_LOGIN_PATH = "/gerbang-amerta";
+const CUSTOM_ADMIN_DASHBOARD_PATH = "/gerbang-amerta/panel";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -83,5 +83,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/gerbang-amerta-9x4k", "/gerbang-amerta-9x4k/panel/:path*"],
+  matcher: ["/gerbang-amerta", "/gerbang-amerta/panel/:path*"],
 };

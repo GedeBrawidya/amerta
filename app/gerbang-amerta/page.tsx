@@ -24,7 +24,7 @@ async function LoginContent({
 }
 
 export default function AdminLoginPage(
-  props: PageProps<"/gerbang-amerta-9x4k">
+  props: PageProps<"/gerbang-amerta">
 ) {
   return (
     <Suspense
