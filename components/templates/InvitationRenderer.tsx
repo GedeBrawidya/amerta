@@ -3,6 +3,7 @@
 import { MotionConfig } from "motion/react";
 import { KratonArchTemplate } from "./AmertaPremium-KratonArch";
 import { KratonStorybookTemplate } from "./AmertaPremium-KratonStorybook";
+import { BalineseHeritageTemplate } from "./AmertaPremium-BalineseHeritage";
 import { AtelierOverlapTemplate } from "./AmertaCustom-AtelierOverlap";
 import { SmoothScrollProvider } from "@/components/public/SmoothScrollProvider";
 import {
@@ -24,8 +25,16 @@ export function InvitationRenderer({
   data,
 }: InvitationRendererProps) {
   let template = <SvaraEditorialTemplate data={data} />;
+  let isBalineseTemplate = false;
 
   if (
+    templateSlug === "royal-balinese-heritage" ||
+    templateSlug === "balinese-heritage" ||
+    productId === "prod-royal-balinese-heritage"
+  ) {
+    template = <BalineseHeritageTemplate data={data} />;
+    isBalineseTemplate = true;
+  } else if (
     templateSlug === "kraton-arch" ||
     templateSlug === "amerta-classic" ||
     productId === "prod-kraton-arch" ||
@@ -49,7 +58,7 @@ export function InvitationRenderer({
 
   return (
     <MotionConfig reducedMotion="user">
-      <SmoothScrollProvider>{template}</SmoothScrollProvider>
+      {isBalineseTemplate ? template : <SmoothScrollProvider>{template}</SmoothScrollProvider>}
     </MotionConfig>
   );
 }

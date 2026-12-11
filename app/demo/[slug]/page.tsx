@@ -11,10 +11,12 @@ export async function generateStaticParams() {
 
 async function DemoContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ to?: string | string[] }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const product = await getProductBySlug(slug);
 
   if (!product) {
@@ -31,11 +33,13 @@ async function DemoContent({
   const videoUrl =
     product.media.find((m) => m.type === "video")?.url ??
     "/videos/hero-amerta.mp4";
+  const guestParam = Array.isArray(query.to) ? query.to[0] : query.to;
+  const guestName = guestParam?.trim() || "Bapak/Ibu/Saudara/i";
 
   const demoData: InvitationData = {
     coupleTitle: "Nadia & Raka",
     monogram: "N & R",
-    guestName: "Tamu Undangan",
+    guestName,
     eventDateLabel: "20 Desember 2026",
     eventLocationLabel: "Jakarta Selatan",
     targetDateIso: "2026-12-20T09:00:00+07:00",
@@ -126,7 +130,7 @@ export default function DemoPage(props: PageProps<"/demo/[slug]">) {
         </div>
       }
     >
-      <DemoContent params={props.params} />
+      <DemoContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

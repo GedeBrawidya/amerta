@@ -113,6 +113,167 @@ export const CLOUDINARY_ASSETS = {
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796881058/ornament-gunungan.png",
 } as const;
 
+export const BALINESE_ASSETS = {
+  bingkaiPatra:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961831/01-bingkai-ukiran-patra-bali.webp",
+  gapura:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961833/02-gapura-candi-bentar.webp",
+  penjor:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961832/03-penjor-bali.webp",
+  bungaKamboja:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961832/04-bunga-kamboja-melati.webp",
+  puraMeru:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961832/05-pura-meru-bali.webp",
+  payungTedung:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961833/06-payung-tedung-bali.webp",
+  canangSari:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961833/08-canang-sari-bali.webp",
+  pengantinBali:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961835/09-pengantin-adat-bali.webp",
+  bingkaiOvalStory:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961836/10-bingkai-oval-our-story.webp",
+  ornamenSudut:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961836/11-ornamen-sudut-patra-bali.webp",
+  cincinKamboja:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961837/12-cincin-bunga-kamboja.webp",
+  medaliMonogram:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961839/13-medali-patra-monogram-tahun.webp",
+  baleBengong:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961839/14-bale-bengong-bali.webp",
+  bgPatternTile:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961822/bg-pattern-bali-tile.svg",
+  sectionDivider:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961822/section-divider-minimal.svg",
+  dotLotus:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961822/timeline-dot-lotus.svg",
+  connectorVertical:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961822/timeline-connector-vertical.svg",
+} as const;
+
+export const BALINESE_WEDDING_DATA = {
+  assets: {
+    ...BALINESE_ASSETS,
+    coupleMain: BALINESE_ASSETS.pengantinBali,
+    groomSolo: BALINESE_ASSETS.pengantinBali,
+    brideSolo: BALINESE_ASSETS.pengantinBali,
+    storyPhotos: [
+      BALINESE_ASSETS.pengantinBali,
+      BALINESE_ASSETS.baleBengong,
+      BALINESE_ASSETS.canangSari,
+      BALINESE_ASSETS.gapura,
+    ],
+    galleryPhotos: Array.from({ length: 8 }, (_, index) => ({
+      id: `bali-gallery-${index + 1}`,
+      url: BALINESE_ASSETS.pengantinBali,
+      alt: `Momen Royal Balinese Heritage ${index + 1}`,
+    })),
+  },
+  couple: {
+    groomShort: "Arya",
+    groomFull: "I Gusti Ngurah Arya Mahendra",
+    groomParents: "Putra pertama dari Bapak I Gusti Made & Ibu Ni Wayan",
+    groomOrigin: "Banjar Ubud Kaja, Gianyar",
+    groomInstagram: "https://instagram.com",
+    brideShort: "Candra",
+    brideFull: "Ni Luh Putu Candra Dewi",
+    brideParents: "Putri kedua dari Bapak I Made & Ibu Ni Ketut",
+    brideOrigin: "Banjar Tegallalang, Gianyar",
+    brideInstagram: "https://instagram.com",
+    monogram: "A & C",
+    hashtag: "AryaCandraPawiwahan",
+  },
+  event: {
+    dateLabel: "Minggu, 20 Desember 2026",
+    locationShort: "Gianyar, Bali",
+    targetDateIso: "2026-12-20T09:00:00+08:00",
+    greeting: "Om Swastyastu",
+    verse:
+      "Sam gacchadhvam sam vadadhvam sam vo manamsi janatam — semoga kita berjalan bersama, berbicara bersama, dan menyatukan pikiran dalam kebaikan.",
+    verseSource: "Rgveda X.85.42",
+    pawiwahan: {
+      id: "pawiwahan",
+      title: "Upacara Pawiwahan",
+      dayDate: "Minggu, 20 Desember 2026",
+      time: "09.00 – 11.00 WITA",
+      venue: "Puri Saren Agung",
+      address: "Jl. Raya Ubud, Ubud, Kabupaten Gianyar, Bali",
+      mapsUrl: "https://maps.google.com/?q=Puri+Saren+Agung+Ubud",
+      calendarStartIso: "20261220T090000",
+      calendarEndIso: "20261220T110000",
+    },
+    resepsi: {
+      id: "resepsi",
+      title: "Resepsi",
+      dayDate: "Minggu, 20 Desember 2026",
+      time: "18.00 – 21.00 WITA",
+      venue: "Bale Bengong Ubud",
+      address: "Jl. Raya Tegallalang, Tegallalang, Kabupaten Gianyar, Bali",
+      mapsUrl: "https://maps.google.com/?q=Tegallalang+Gianyar+Bali",
+      calendarStartIso: "20261220T180000",
+      calendarEndIso: "20261220T210000",
+    },
+  },
+  story: [
+    {
+      year: "2021",
+      title: "Pertemuan Pertama",
+      description:
+        "Sebuah perjumpaan sederhana di Ubud menjadi awal cerita yang tumbuh perlahan, ditemani percakapan dan senja Bali.",
+    },
+    {
+      year: "2023",
+      title: "Menjalin Kasih",
+      description:
+        "Kami belajar menyelaraskan langkah, menjaga kasih, dan merawat harapan melalui hari-hari yang penuh makna.",
+    },
+    {
+      year: "2025",
+      title: "Memadik / Lamaran",
+      description:
+        "Dengan restu keluarga, niat baik disampaikan melalui prosesi memadik yang hangat dan penuh penghormatan.",
+    },
+    {
+      year: "2026",
+      title: "Menuju Pawiwahan",
+      description:
+        "Kini kami bersiap mengikat janji suci dan memulai perjalanan baru dalam tuntunan dharma.",
+    },
+  ],
+  dressCode: {
+    description:
+      "Kebaya Bali, Busana Adat Madya, Endek, atau busana formal bernuansa hangat.",
+    swatches: [
+      { name: "Terracotta", hex: "#9C4A33" },
+      { name: "Antique Gold", hex: "#C89B54" },
+      { name: "Deep Maroon", hex: "#5C1F24" },
+      { name: "Sandstone Cream", hex: "#EFE5D4" },
+    ],
+  },
+  gift: {
+    accounts: [
+      {
+        bank: "Bank Central Asia (BCA)",
+        accountNumber: "1234567890",
+        accountHolder: "Arya Mahendra",
+      },
+    ],
+    shippingRecipient: "Arya & Candra",
+    shippingAddress: "Ubud, Kabupaten Gianyar, Bali",
+    confirmWaNumber: "6281234567890",
+  },
+  closing: {
+    paragraphs: [
+      "Merupakan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir serta memberikan doa restu bagi perjalanan baru kami.",
+      "Atas kehadiran dan doa tulus yang diberikan, kami mengucapkan terima kasih.",
+    ],
+    signOff: "Dengan penuh cinta,",
+  },
+  music: {
+    title: "Rindik & Gamelan Bali",
+    audioUrl: "",
+  },
+} as const;
+
 export const WEDDING_DATA: WeddingDataConfig = {
   assets: { ...CLOUDINARY_ASSETS },
   couple: {

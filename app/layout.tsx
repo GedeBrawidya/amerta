@@ -1,8 +1,11 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import {
+  Allura,
   Bodoni_Moda,
+  Cinzel,
   Cormorant_Garamond,
+  DM_Sans,
   Great_Vibes,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
@@ -17,6 +20,27 @@ const bodoni = Bodoni_Moda({
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-bodoni",
+  display: "swap",
+});
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-cinzel-google",
+  display: "swap",
+});
+
+const allura = Allura({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-allura-google",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-dm-sans-google",
   display: "swap",
 });
 
@@ -121,7 +145,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${bodoni.variable} ${cormorant.variable} ${jakarta.variable} ${jetbrains.variable} ${greatVibes.variable} antialiased`}
+      className={`${bodoni.variable} ${cormorant.variable} ${jakarta.variable} ${jetbrains.variable} ${greatVibes.variable} ${cinzel.variable} ${allura.variable} ${dmSans.variable} antialiased`}
       style={styleVars}
     >
       <body className="min-h-screen flex flex-col bg-paper text-midnight selection:bg-ice selection:text-midnight">

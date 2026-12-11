@@ -38,6 +38,21 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-script: var(--font-great-vibes), "Great Vibes", cursive;
+  --font-cinzel: var(--font-cinzel-google), "Cinzel", Georgia, serif;
+  --font-allura: var(--font-allura-google), "Allura", cursive;
+  --font-dm-sans: var(--font-dm-sans-google), "DM Sans", sans-serif;
+}
+
+.font-cinzel {
+  font-family: var(--font-cinzel);
+}
+
+.font-allura {
+  font-family: var(--font-allura);
+}
+
+.font-dm-sans {
+  font-family: var(--font-dm-sans);
 }
 
 html {
