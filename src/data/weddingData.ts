@@ -2,6 +2,8 @@ export interface WeddingStoryPhase {
   year: string;
   title: string;
   description: string;
+  photo: string;
+  objectPosition: string;
 }
 
 export interface WeddingEventItem {
@@ -21,6 +23,7 @@ export interface WeddingGalleryItem {
   url: string;
   alt: string;
   aspect: "portrait" | "landscape" | "square";
+  objectPosition?: string;
 }
 
 export interface WeddingBankAccount {
@@ -32,6 +35,8 @@ export interface WeddingBankAccount {
 export interface WeddingDressCodeSwatch {
   name: string;
   hex: string;
+  textColor?: string;
+  tip?: string;
 }
 
 export interface WeddingDataConfig {
@@ -70,7 +75,7 @@ export interface WeddingDataConfig {
     akad: WeddingEventItem;
     resepsi: WeddingEventItem;
   };
-  story: WeddingStoryPhase[];
+  story: Omit<WeddingStoryPhase, "photo" | "objectPosition">[];
   gallery: WeddingGalleryItem[];
   dressCode: {
     description: string;
@@ -114,6 +119,17 @@ export const CLOUDINARY_ASSETS = {
 } as const;
 
 export const ASSETS = {
+  // === 4 ASET BARU CLOUDINARY BALI (BACKGROUND WATERCOLOR, CANOPY & FOTO PREWEDDING) ===
+  backBalinese:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972935/back_balinese.jpg",
+  pengantinLandscape:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972939/pengantin_ladncape_bali.jpg",
+  pengantinPortrait:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972946/pengantin_potrait_bali.jpg",
+  jepunAtas:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972949/jepun_atas.png",
+
+  // === 17 ASET ORNAMEN & ARSITEKTUR CLOUDINARY BALI ===
   bingkaiPatra:
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961831/01-bingkai-ukiran-patra-bali.webp",
   gapura:
@@ -155,15 +171,71 @@ export const BALINESE_ASSETS = ASSETS;
 export const BALINESE_WEDDING_DATA = {
   assets: {
     ...BALINESE_ASSETS,
-    coupleMain: BALINESE_ASSETS.pengantinBali,
-    groomSolo: BALINESE_ASSETS.pengantinBali,
-    brideSolo: BALINESE_ASSETS.pengantinBali,
-    storyPhotos: Array.from({ length: 4 }, () => BALINESE_ASSETS.pengantinBali),
-    galleryPhotos: Array.from({ length: 8 }, (_, index) => ({
-      id: `bali-gallery-${index + 1}`,
-      url: BALINESE_ASSETS.pengantinBali,
-      alt: `Momen Royal Balinese Heritage ${index + 1}`,
-    })),
+    coupleMain: BALINESE_ASSETS.pengantinPortrait,
+    coupleAlt: BALINESE_ASSETS.pengantinLandscape,
+    // Jika nanti ada foto solo terpisah, cukup ganti URL di dua baris bawah ini:
+    groomSolo: BALINESE_ASSETS.pengantinPortrait,
+    brideSolo: BALINESE_ASSETS.pengantinPortrait,
+    groomFocalClass: "object-[76%_24%] scale-[1.42]",
+    brideFocalClass: "object-[24%_24%] scale-[1.42]",
+    galleryPhotos: [
+      {
+        id: "bali-gallery-1",
+        url: BALINESE_ASSETS.pengantinPortrait,
+        alt: "Potret Utama Arya dan Candra di Pelataran Pura",
+        aspect: "portrait" as const,
+        objectPosition: "50% 22%",
+      },
+      {
+        id: "bali-gallery-2",
+        url: BALINESE_ASSETS.pengantinLandscape,
+        alt: "Langkah Bersama Arya dan Candra di Taman Air Bali",
+        aspect: "landscape" as const,
+        objectPosition: "50% 35%",
+      },
+      {
+        id: "bali-gallery-3",
+        url: BALINESE_ASSETS.pengantinPortrait,
+        alt: "Detail Busana Payas Madya Mempelai Wanita",
+        aspect: "portrait" as const,
+        objectPosition: "22% 22%",
+      },
+      {
+        id: "bali-gallery-4",
+        url: BALINESE_ASSETS.pengantinPortrait,
+        alt: "Detail Busana Payas Madya Mempelai Pria",
+        aspect: "portrait" as const,
+        objectPosition: "78% 22%",
+      },
+      {
+        id: "bali-gallery-5",
+        url: BALINESE_ASSETS.pengantinLandscape,
+        alt: "Senja Hangat di Pelataran Teratai Bali",
+        aspect: "landscape" as const,
+        objectPosition: "35% 30%",
+      },
+      {
+        id: "bali-gallery-6",
+        url: BALINESE_ASSETS.backBalinese,
+        alt: "Ilustrasi Pelataran Pura dan Penjor Pawiwahan",
+        aspect: "portrait" as const,
+        objectPosition: "50% 80%",
+      },
+      {
+        id: "bali-gallery-7",
+        url: BALINESE_ASSETS.pengantinLandscape,
+        alt: "Kebersamaan Hangat di Taman Air Tirta Gangga",
+        aspect: "landscape" as const,
+        objectPosition: "68% 30%",
+      },
+      {
+        id: "bali-gallery-8",
+        url: BALINESE_ASSETS.pengantinBali,
+        alt: "Ilustrasi Adat Pengantin Bali",
+        aspect: "portrait" as const,
+        objectPosition: "50% 25%",
+      },
+    ],
   },
   couple: {
     groomShort: "Arya",
@@ -215,53 +287,112 @@ export const BALINESE_WEDDING_DATA = {
       year: "2021",
       title: "Pertemuan Pertama",
       description:
-        "Sebuah perjumpaan sederhana di Ubud menjadi awal cerita yang tumbuh perlahan, ditemani percakapan dan senja Bali.",
+        "Sebuah perjumpaan sederhana di Ubud menjadi awal cerita yang tumbuh perlahan, ditemani percakapan hangat dan senja Bali.",
+      photo: BALINESE_ASSETS.pengantinLandscape,
+      objectPosition: "50% 30%",
     },
     {
       year: "2023",
       title: "Menjalin Kasih",
       description:
         "Kami belajar menyelaraskan langkah, menjaga kasih, dan merawat harapan melalui hari-hari yang penuh makna.",
+      photo: BALINESE_ASSETS.pengantinPortrait,
+      objectPosition: "50% 24%",
     },
     {
       year: "2025",
       title: "Memadik / Lamaran",
       description:
-        "Dengan restu keluarga, niat baik disampaikan melalui prosesi memadik yang hangat dan penuh penghormatan.",
+        "Dengan restu keluarga, niat baik disampaikan melalui prosesi memadik yang hangat, khidmat, dan penuh penghormatan.",
+      photo: BALINESE_ASSETS.pengantinLandscape,
+      objectPosition: "42% 35%",
     },
     {
       year: "2026",
       title: "Menuju Pawiwahan",
       description:
-        "Kini kami bersiap mengikat janji suci dan memulai perjalanan baru dalam tuntunan dharma.",
+        "Kini kami bersiap mengikat janji suci dan memulai perjalanan baru dalam tuntunan dharma serta doa restu keluarga.",
+      photo: BALINESE_ASSETS.backBalinese,
+      objectPosition: "50% 78%",
     },
   ],
   dressCode: {
     description:
-      "Kebaya Bali, Busana Adat Madya, Endek, atau busana formal bernuansa hangat.",
+      "Kebaya Bali, Busana Adat Madya, Kain Endek, atau busana formal bernuansa hangat dan klasik.",
     swatches: [
-      { name: "Terracotta", hex: "#9C4A33" },
-      { name: "Antique Gold", hex: "#B88A44" },
-      { name: "Deep Maroon", hex: "#5C1F24" },
-      { name: "Sandstone Cream", hex: "#EFE5D4" },
+      {
+        name: "Deep Maroon",
+        hex: "#5C1F24",
+        textColor: "#FAF5EC",
+        tip: "Cocok untuk kebaya brokat, safari adat, atau sentuhan selendang utama.",
+      },
+      {
+        name: "Terracotta",
+        hex: "#9C4A33",
+        textColor: "#FAF5EC",
+        tip: "Nuansa bata Bali hangat yang selaras dengan suasana pelataran pura.",
+      },
+      {
+        name: "Antique Gold",
+        hex: "#C2954E",
+        textColor: "#2B2420",
+        tip: "Ideal untuk kain songket, aksen endek, bros, atau udeng berdetail emas.",
+      },
+      {
+        name: "Sandstone Cream",
+        hex: "#F2E5D0",
+        textColor: "#3B1D1E",
+        tip: "Pilihan lembut dan cerah untuk kebaya modern, kamen, atau kemeja tenun.",
+      },
     ],
   },
   gift: {
     accounts: [
       {
         bank: "Bank Central Asia (BCA)",
-        accountNumber: "1234567890",
-        accountHolder: "Arya Mahendra",
+        accountNumber: "1234 5678 90",
+        accountHolder: "I Gusti Ngurah Arya Mahendra",
+      },
+      {
+        bank: "Bank Mandiri",
+        accountNumber: "1450 0198 7654 2",
+        accountHolder: "Ni Luh Putu Candra Dewi",
       },
     ],
     shippingRecipient: "Arya & Candra",
-    shippingAddress: "Ubud, Kabupaten Gianyar, Bali",
+    shippingAddress: "Banjar Ubud Kaja, Ubud, Kabupaten Gianyar, Bali 80571",
     confirmWaNumber: "6281234567890",
   },
+  initialGuestbook: [
+    {
+      id: "seed-1",
+      name: "I Made Bagus Pratama",
+      attendance: "Hadir",
+      guests: 2,
+      message:
+        "Rahajeng nyanggra pawiwahan Arya & Candra! Dumogi langgeng riwekasan, setata nemu bagia lan rahayu.",
+    },
+    {
+      id: "seed-2",
+      name: "Ni Komang Ayu Lestari",
+      attendance: "Hadir",
+      guests: 2,
+      message:
+        "Selamat menempuh hidup baru untuk kalian berdua. Semoga selalu dilimpahi keharmonisan dan kebahagiaan!",
+    },
+    {
+      id: "seed-3",
+      name: "Keluarga Besar Tjokorda Rai",
+      attendance: "Hadir",
+      guests: 4,
+      message:
+        "Om Swastyastu. Doa terbaik menyertai langkah baru Arya & Candra. Sampai jumpa di Puri Saren Agung!",
+    },
+  ],
   closing: {
     paragraphs: [
-      "Merupakan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir serta memberikan doa restu bagi perjalanan baru kami.",
-      "Atas kehadiran dan doa tulus yang diberikan, kami mengucapkan terima kasih.",
+      "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir serta memberikan doa restu bagi perjalanan baru kami.",
+      "Atas kehadiran dan doa tulus yang diberikan, kami mengucapkan terima kasih yang sebesar-besarnya.",
     ],
     signOff: "Dengan penuh cinta,",
   },
@@ -314,8 +445,7 @@ export const WEDDING_DATA: WeddingDataConfig = {
       dayDate: "Minggu, 20 Desember 2026",
       time: "11.00 – 14.00 WIB",
       venue: "Taman Sari Royal Pavilion",
-      address:
-        "Jl. Taman Sari No. 12, Patehan, Kraton, Kota Yogyakarta",
+      address: "Jl. Taman Sari No. 12, Patehan, Kraton, Kota Yogyakarta",
       mapsUrl: "https://maps.google.com/?q=Taman+Sari+Yogyakarta",
       calendarStartIso: "20261220T110000",
       calendarEndIso: "20261220T140000",
