@@ -339,6 +339,7 @@ export function AdminDashboardShell({
         </div>
 
         <div className="p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1480px] space-y-6">
 
         {/* Save/Error Notification Toast */}
         {notice ? (
@@ -420,7 +421,7 @@ export function AdminDashboardShell({
                     Mode aktif saat ini:{" "}
                     <strong>
                       {featured.hasActivePromo
-                        ? "2 Best Seller + 2 Promo"
+                        ? "2 Best Seller · 2 Promo"
                         : "4 Best Seller (Tidak ada promo aktif)"}
                     </strong>
                   </p>
@@ -544,6 +545,7 @@ export function AdminDashboardShell({
             onNotify={handleNotify}
           />
         )}
+          </div>
         </div>
       </main>
     </div>

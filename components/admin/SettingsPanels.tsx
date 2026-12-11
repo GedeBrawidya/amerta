@@ -12,6 +12,7 @@ import {
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
 import type { SiteSettings } from "@/lib/types";
+import { isSupportedVideoUrl } from "@/lib/media";
 import { ImageUploadField } from "./ImageUploadField";
 
 interface SettingsPanelProps {
@@ -38,7 +39,7 @@ export function SettingsPanels({
 
   // Hero state
   const [heroType, setHeroType] = useState<"image" | "video">(
-    settings.hero_type
+    isSupportedVideoUrl(settings.hero_media_url) ? "video" : "image"
   );
   const [heroMediaUrl, setHeroMediaUrl] = useState(settings.hero_media_url);
   const [heroPosterUrl, setHeroPosterUrl] = useState(settings.hero_poster_url);
@@ -72,6 +73,36 @@ export function SettingsPanels({
   const [email, setEmail] = useState(settings.email);
   const [serviceHours, setServiceHours] = useState(settings.service_hours);
   const [copyrightText, setCopyrightText] = useState(settings.copyright_text);
+
+  const isBrandDirty =
+    brandName !== settings.brand_name ||
+    logoUrl !== (settings.logo_url ?? "") ||
+    footerLogoUrl !== (settings.footer_logo_url ?? "") ||
+    faviconUrl !== (settings.favicon_url ?? "") ||
+    accentColor !== settings.accent_color;
+  const isHeroDirty =
+    heroType !== settings.hero_type ||
+    heroMediaUrl !== settings.hero_media_url ||
+    heroPosterUrl !== settings.hero_poster_url ||
+    heroHeadline !== settings.hero_headline ||
+    heroSubheadline !== settings.hero_subheadline ||
+    heroScrollLabel !== settings.hero_scroll_label;
+  const isCtaDirty =
+    whatsappNumber !== settings.whatsapp_number ||
+    ctaNavbarText !== settings.cta_navbar_text ||
+    ctaFooterText !== settings.cta_footer_text ||
+    ctaModalText !== settings.cta_modal_text ||
+    waGeneral !== settings.wa_template_general ||
+    waProduct !== settings.wa_template_product;
+  const isKeunggulanDirty =
+    JSON.stringify(keunggulan) !== JSON.stringify(settings.keunggulan_items);
+  const isFooterDirty =
+    tagline !== settings.tagline ||
+    footerCtaTitle !== settings.footer_cta_title ||
+    instagramUrl !== settings.instagram_url ||
+    email !== settings.email ||
+    serviceHours !== settings.service_hours ||
+    copyrightText !== settings.copyright_text;
 
   const handleReset = () => {
     startTransition(async () => {
@@ -176,11 +207,11 @@ export function SettingsPanels({
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || !isBrandDirty}
             className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : "Simpan & Publish"}</span>
+            <span>{pending ? "Menyimpan..." : isBrandDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
           </button>
         </div>
       </form>
@@ -230,12 +261,31 @@ export function SettingsPanels({
           <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
             Tipe Media Hero
           </label>
+          {heroType !== settings.hero_type ? (
+            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+              Tipe tersimpan sebelumnya tidak cocok dengan URL medianya. Form memilih {heroType === "image" ? "Gambar" : "Video"} secara otomatis; simpan untuk memperbaikinya.
+            </p>
+          ) : null}
           <div className="mt-2 flex gap-3">
             {(["image", "video"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
-                onClick={() => setHeroType(t)}
+                aria-pressed={heroType === t}
+                onClick={() => {
+                  if (t === heroType) return;
+                  if (t === "image") {
+                    setHeroType("image");
+                    setHeroMediaUrl(
+                      isSupportedVideoUrl(heroMediaUrl)
+                        ? heroPosterUrl
+                        : heroMediaUrl
+                    );
+                  } else {
+                    setHeroType("video");
+                    if (!isSupportedVideoUrl(heroMediaUrl)) setHeroMediaUrl("");
+                  }
+                }}
                 className={`min-h-[42px] rounded-xl border px-5 text-xs font-semibold uppercase ${
                   heroType === t
                     ? "border-accent bg-accent text-white"
@@ -272,6 +322,11 @@ export function SettingsPanels({
                 placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4"
                 className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
               />
+              {heroMediaUrl && !isSupportedVideoUrl(heroMediaUrl) ? (
+                <p className="mt-1.5 text-xs text-red-700">
+                  URL ini bukan sumber video. Gunakan link YouTube, Vimeo, Google Drive, atau file MP4/WebM/OGG.
+                </p>
+              ) : null}
             </div>
             <ImageUploadField
               label="Gambar Poster Fallback (jika video gagal dimuat)"
@@ -324,11 +379,16 @@ export function SettingsPanels({
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={pending}
+            disabled={
+              pending ||
+              !isHeroDirty ||
+              (heroType === "video" && !isSupportedVideoUrl(heroMediaUrl)) ||
+              (heroType === "image" && !heroMediaUrl.trim())
+            }
             className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : "Simpan & Publish"}</span>
+            <span>{pending ? "Menyimpan..." : isHeroDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
           </button>
         </div>
       </form>
@@ -454,11 +514,11 @@ export function SettingsPanels({
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || !isCtaDirty}
             className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : "Simpan & Publish"}</span>
+            <span>{pending ? "Menyimpan..." : isCtaDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
           </button>
         </div>
       </form>
@@ -506,7 +566,7 @@ export function SettingsPanels({
               className="space-y-3 rounded-2xl border border-ice bg-surface-soft p-4"
             >
               <span className="text-xs font-bold uppercase tracking-wider text-accent">
-                Kartu #{idx + 1}
+                Kartu {idx + 1}
               </span>
               <input
                 type="text"
@@ -556,11 +616,11 @@ export function SettingsPanels({
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || !isKeunggulanDirty}
             className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : "Simpan & Publish"}</span>
+            <span>{pending ? "Menyimpan..." : isKeunggulanDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
           </button>
         </div>
       </form>
@@ -685,11 +745,11 @@ export function SettingsPanels({
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !isFooterDirty}
           className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
-          <span>{pending ? "Menyimpan..." : "Simpan & Publish"}</span>
+          <span>{pending ? "Menyimpan..." : isFooterDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
         </button>
       </div>
     </form>

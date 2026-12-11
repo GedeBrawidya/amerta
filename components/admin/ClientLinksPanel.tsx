@@ -152,7 +152,7 @@ export function ClientLinksPanel({
           <div className="md:col-span-3">
             <button
               type="submit"
-              disabled={pending || !selectedProductId}
+              disabled={pending || !selectedProductId || !clientLabel.trim()}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-deep px-5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-midnight disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
@@ -419,7 +419,16 @@ export function ClientLinksPanel({
                         />
                         <button
                           type="button"
-                          disabled={pending}
+                          disabled={
+                            pending ||
+                            (slugDrafts[item.id] ??
+                              (item.published_url ||
+                                item.client_slug ||
+                                slugifyDesignName(item.client_label))) ===
+                              (item.published_url ||
+                                item.client_slug ||
+                                slugifyDesignName(item.client_label))
+                          }
                           onClick={() => handleSavePublishedUrl(item)}
                           className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-deep px-4 text-xs font-semibold text-white hover:bg-midnight disabled:opacity-50"
                         >

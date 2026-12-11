@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
-import { parseVideoUrl } from "@/lib/media";
+import { isSupportedVideoUrl, parseVideoUrl } from "@/lib/media";
 import type { SiteSettings } from "@/lib/types";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
@@ -34,7 +34,10 @@ export function HeroSection({ settings }: HeroSectionProps) {
   const { scrollToId } = useSmoothScroll();
 
   const parsedVideo = useMemo(() => {
-    if (settings.hero_type !== "video") return null;
+    if (
+      settings.hero_type !== "video" ||
+      !isSupportedVideoUrl(settings.hero_media_url)
+    ) return null;
     return parseVideoUrl(settings.hero_media_url, {
       autoplay: true,
       muted: true,

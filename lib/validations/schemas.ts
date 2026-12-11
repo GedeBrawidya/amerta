@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidMediaPathOrUrl } from "../media";
+import { isSupportedVideoUrl, isValidMediaPathOrUrl } from "../media";
 
 export const productStyleSchema = z.enum([
   "luxury",
@@ -95,14 +95,27 @@ export const brandSettingsSchema = z.object({
     .regex(/^#[0-9A-Fa-f]{6}$/, "Gunakan format warna hex (#RRGGBB)"),
 });
 
-export const heroSettingsSchema = z.object({
-  hero_type: z.enum(["image", "video"]),
-  hero_media_url: mediaUrlSchema,
-  hero_poster_url: mediaUrlSchema,
-  hero_headline: z.string().trim().min(5).max(180),
-  hero_subheadline: z.string().trim().min(5).max(300),
-  hero_scroll_label: z.string().trim().min(2).max(50),
-});
+export const heroSettingsSchema = z
+  .object({
+    hero_type: z.enum(["image", "video"]),
+    hero_media_url: mediaUrlSchema,
+    hero_poster_url: mediaUrlSchema,
+    hero_headline: z.string().trim().min(5).max(180),
+    hero_subheadline: z.string().trim().min(5).max(300),
+    hero_scroll_label: z.string().trim().min(2).max(50),
+  })
+  .superRefine((settings, ctx) => {
+    if (
+      settings.hero_type === "video" &&
+      !isSupportedVideoUrl(settings.hero_media_url)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["hero_media_url"],
+        message: "Masukkan link YouTube, Vimeo, Google Drive, atau file video MP4/WebM/OGG.",
+      });
+    }
+  });
 
 export const ctaSettingsSchema = z.object({
   whatsapp_number: z

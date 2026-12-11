@@ -173,7 +173,7 @@ export function FaqManagerPanel({ faqs, onNotify }: FaqManagerProps) {
             </label>
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || !form.formState.isDirty}
               className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white"
             >
               <Save className="h-3.5 w-3.5" />
@@ -455,7 +455,12 @@ export function ReviewManagerPanel({ reviews, onNotify }: ReviewManagerProps) {
           <ImageUploadField
             label="Foto Pasangan (Opsional)"
             value={watchedFotoUrl ?? ""}
-            onChange={(url) => form.setValue("foto_url", url)}
+            onChange={(url) =>
+              form.setValue("foto_url", url, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
             folder="reviews"
             placeholder="Kosongkan untuk monogram inisial otomatis"
           />
@@ -471,7 +476,7 @@ export function ReviewManagerPanel({ reviews, onNotify }: ReviewManagerProps) {
             </label>
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || !form.formState.isDirty}
               className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white"
             >
               <Save className="h-3.5 w-3.5" />

@@ -5,6 +5,17 @@ export type ParsedVideoEmbed =
   | { kind: "mp4"; src: string }
   | { kind: "iframe"; embedUrl: string };
 
+export function isSupportedVideoUrl(rawUrl: string): boolean {
+  const url = rawUrl.trim();
+  if (!url) return false;
+  return (
+    /\.(mp4|webm|ogg)(\?.*)?$/i.test(url) ||
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)[A-Za-z0-9_-]{6,}/i.test(url) ||
+    /vimeo\.com\/(?:video\/)?\d+/i.test(url) ||
+    /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)[A-Za-z0-9_-]{10,}/i.test(url)
+  );
+}
+
 /**
  * Parses YouTube, Vimeo, MP4, or generic embed URLs into background-safe (hero) or preview-safe (modal) players.
  */

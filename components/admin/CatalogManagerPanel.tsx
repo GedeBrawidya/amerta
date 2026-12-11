@@ -5,11 +5,13 @@ import {
   Check,
   Eye,
   EyeOff,
+  ImagePlus,
   Lock,
   Plus,
   Pencil,
   Search,
   Tag,
+  Video,
 } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState, useTransition } from "react";
@@ -141,8 +143,11 @@ export function CatalogManagerPanel({
   const [styleFilter, setStyleFilter] = useState<"all" | ProductStyle>("all");
   const [sortBy, setSortBy] = useState<"urutan" | "terlaris" | "harga">("urutan");
   const [draft, setDraft] = useState<ProductDraftForm | null>(null);
+  const [initialDraft, setInitialDraft] = useState<ProductDraftForm | null>(null);
   const [previewMode, setPreviewMode] = useState<"card" | "modal">("card");
   const [pending, startTransition] = useTransition();
+  const isDraftDirty =
+    draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -170,7 +175,7 @@ export function CatalogManagerPanel({
 
   const handleSaveDraft = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft) return;
+    if (!draft || !isDraftDirty) return;
 
     const fiturList = draft.fiturText
       .split("\n")
@@ -211,7 +216,10 @@ export function CatalogManagerPanel({
     startTransition(async () => {
       const res = await saveProductAction(payload);
       onNotify(res);
-      if (res.ok) setDraft(null);
+      if (res.ok) {
+        setDraft(null);
+        setInitialDraft(null);
+      }
     });
   };
 
@@ -232,7 +240,11 @@ export function CatalogManagerPanel({
         <button
           type="button"
           disabled={pending}
-          onClick={() => setDraft(createEmptyDraft(products.length + 1))}
+          onClick={() => {
+            const nextDraft = createEmptyDraft(products.length + 1);
+            setInitialDraft(nextDraft);
+            setDraft(nextDraft);
+          }}
           className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-midnight px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -392,7 +404,11 @@ export function CatalogManagerPanel({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => setDraft(productToDraft(item))}
+                  onClick={() => {
+                    const nextDraft = productToDraft(item);
+                    setInitialDraft({ ...nextDraft, link_demo: item.link_demo });
+                    setDraft(nextDraft);
+                  }}
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-ice bg-surface-soft px-3 py-2 text-xs font-semibold text-deep hover:bg-ice/60"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -760,9 +776,10 @@ export function CatalogManagerPanel({
                               : d
                           )
                         }
-                        className="text-xs font-semibold text-accent hover:text-deep"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-ice bg-white px-3 text-[11px] font-semibold text-deep transition-colors hover:border-accent hover:bg-surface-soft"
                       >
-                        + Gambar
+                        <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        Tambah Gambar
                       </button>
                       <button
                         type="button"
@@ -779,9 +796,10 @@ export function CatalogManagerPanel({
                               : d
                           )
                         }
-                        className="text-xs font-semibold text-accent hover:text-deep"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-ice bg-white px-3 text-[11px] font-semibold text-deep transition-colors hover:border-accent hover:bg-surface-soft"
                       >
-                        + Video URL
+                        <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                        Tambah Video
                       </button>
                     </div>
                   </div>
@@ -793,7 +811,7 @@ export function CatalogManagerPanel({
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-deep">
-                          Media #{idx + 1} ({m.type})
+                          Media {idx + 1} · {m.type === "image" ? "Gambar" : "Video"}
                         </span>
                         {draft.media.length > 1 ? (
                           <button
@@ -1048,11 +1066,13 @@ export function CatalogManagerPanel({
                   </button>
                   <button
                     type="submit"
-                    disabled={pending}
-                    className="min-h-[44px] rounded-full bg-accent px-6 py-2 text-sm font-semibold text-white shadow-md hover:bg-deep disabled:opacity-50"
+                    disabled={pending || !isDraftDirty}
+                    className="min-h-[44px] rounded-full bg-accent px-6 py-2 text-sm font-semibold text-white shadow-md transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
                   >
                     {pending
                       ? "Menyimpan..."
+                      : !isDraftDirty
+                        ? "Tidak ada perubahan"
                       : draft.status === "published"
                         ? "Simpan & Publish"
                         : "Simpan Draft"}
