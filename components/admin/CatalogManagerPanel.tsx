@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Plus,
   Pencil,
   Search,
   Tag,
@@ -95,6 +96,29 @@ function productToDraft(p: Product): ProductDraftForm {
     link_demo: p.link_demo,
     status: p.status,
     urutan: p.urutan,
+  };
+}
+
+function createEmptyDraft(nextOrder: number): ProductDraftForm {
+  return {
+    nama: "",
+    slug: "",
+    gaya: ["jawa"],
+    harga: 1000,
+    promo_aktif: false,
+    harga_promo: "",
+    promo_mulai: "",
+    promo_selesai: "",
+    label_promo: "",
+    featured_promo: false,
+    jumlah_terjual: 0,
+    override_best_seller: false,
+    media: [{ type: "image", url: "" }],
+    deskripsi: "",
+    fiturText: "",
+    link_demo: "/demo/",
+    status: "draft",
+    urutan: nextOrder,
   };
 }
 
@@ -199,6 +223,15 @@ export function CatalogManagerPanel({
             Atur harga, promo terjadwal, deskripsi, dan status tampil template undangan. Layout template dikelola oleh developer.
           </p>
         </div>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => setDraft(createEmptyDraft(products.length + 1))}
+          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-midnight px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>Tambah Katalog</span>
+        </button>
       </div>
 
       {/* Filters bar */}
@@ -406,10 +439,14 @@ export function CatalogManagerPanel({
               </button>
               <div>
                 <h2 className="font-serif text-2xl font-semibold text-midnight">
-                  Edit Info &amp; Promo: {draft.nama}
+                  {draft.id
+                    ? `Edit Info & Promo: ${draft.nama}`
+                    : "Tambah Katalog Baru"}
                 </h2>
                 <p className="text-xs text-midnight/65">
-                  Atur nama tampilan, harga, promo, deskripsi, dan media pratinjau. Struktur layout &amp; kode template dikelola developer.
+                  {draft.id
+                    ? "Atur nama tampilan, harga, promo, deskripsi, dan media pratinjau. Struktur layout & kode template dikelola developer."
+                    : "Isi detail produk, harga, media, dan fitur. Katalog baru akan disimpan sebagai draft; struktur layout & kode template dikelola developer."}
                 </p>
               </div>
             </div>
@@ -1007,7 +1044,11 @@ export function CatalogManagerPanel({
                     disabled={pending}
                     className="min-h-[44px] rounded-full bg-accent px-6 py-2 text-sm font-semibold text-white shadow-md hover:bg-deep disabled:opacity-50"
                   >
-                    {pending ? "Menyimpan..." : "Simpan & Publish"}
+                    {pending
+                      ? "Menyimpan..."
+                      : draft.status === "published"
+                        ? "Simpan & Publish"
+                        : "Simpan Draft"}
                   </button>
                 </div>
               </div>
