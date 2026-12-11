@@ -2,6 +2,7 @@
 
 import { MotionConfig } from "motion/react";
 import { KratonArchTemplate } from "./AmertaPremium-KratonArch";
+import { KratonStorybookTemplate } from "./AmertaPremium-KratonStorybook";
 import { AtelierOverlapTemplate } from "./AmertaCustom-AtelierOverlap";
 import { SmoothScrollProvider } from "@/components/public/SmoothScrollProvider";
 import {
@@ -38,6 +39,12 @@ export function InvitationRenderer({
     productId === "prod-amerta-atelier"
   ) {
     template = <AtelierOverlapTemplate data={data} />;
+  } else if (
+    templateSlug === "kraton-storybook" ||
+    templateSlug === "royal-javanese" ||
+    productId === "prod-kraton-storybook"
+  ) {
+    template = <KratonStorybookTemplate data={data} />;
   }
 
   return (

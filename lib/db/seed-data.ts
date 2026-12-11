@@ -218,6 +218,54 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "urutan": 3,
     "created_at": "2026-12-08T10:00:00.000Z",
     "updated_at": "2026-12-08T10:00:00.000Z"
+  },
+  {
+    "id": "prod-kraton-storybook",
+    "nama": "Kraton Storybook",
+    "slug": "kraton-storybook",
+    "gaya": [
+      "jawa"
+    ],
+    "harga": 229000,
+    "harga_promo": 199000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Tema Jawa Baru",
+    "featured_promo": true,
+    "jumlah_terjual": 18,
+    "override_best_seller": false,
+    "media": [
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796881032/couple-main.jpg",
+        "alt": "Preview desain undangan digital Kraton Storybook Royal Javanese Watercolor"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796881032/bg-pendopo.jpg",
+        "alt": "Ilustrasi cat air Pendopo Joglo Kraton Storybook"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796881037/bg-tamansari.jpg",
+        "alt": "Ilustrasi cat air Taman Sari Kraton Storybook"
+      }
+    ],
+    "deskripsi": "Undangan digital interaktif bergaya Royal Javanese Storybook Watercolor (Adat Jawa Keraton) dengan desktop split-screen sinematik, animasi gerbang gebyok pembuka & penutup, ilustrasi cat air Pendopo Joglo & Taman Sari, serta partikel ambient melati dan kupu-kupu.",
+    "fitur": [
+      "Desktop Split-Screen Ken Burns + Mobile Storybook Viewport",
+      "Opening & Closing Gerbang Gebyok Animation",
+      "Watercolor Parallax Pendopo Joglo & Taman Sari",
+      "Ambient Burung, Kupu-kupu & Foreground Melati",
+      "Interactive Timeline Our Story, Countdown & Galeri Lightbox",
+      "RSVP Buku Tamu, Amplop Digital & Gending Jawa Audio"
+    ],
+    "link_demo": "/demo/kraton-storybook",
+    "status": "published",
+    "urutan": 4,
+    "created_at": "2026-12-10T12:50:00.000Z",
+    "updated_at": "2026-12-10T12:50:00.000Z"
   }
 ];
 
