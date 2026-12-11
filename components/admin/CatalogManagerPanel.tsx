@@ -46,14 +46,14 @@ interface ProductDraftForm {
   nama: string;
   slug: string;
   gaya: ProductStyle[];
-  harga: number;
+  harga: string;
   promo_aktif: boolean;
   harga_promo: string;
   promo_mulai: string;
   promo_selesai: string;
   label_promo: string;
   featured_promo: boolean;
-  jumlah_terjual: number;
+  jumlah_terjual: string;
   override_best_seller: boolean;
   media: ProductMedia[];
   deskripsi: string;
@@ -63,14 +63,19 @@ interface ProductDraftForm {
   urutan: number;
 }
 
-function toLocalDateTimeInput(iso: string | null): string {
+function toLocalDateInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function dateInputToIso(date: string, endOfDay = false): string | null {
+  if (!date) return null;
+  const time = endOfDay ? "23:59:59.999" : "00:00:00";
+  const value = new Date(`${date}T${time}`);
+  return Number.isNaN(value.getTime()) ? null : value.toISOString();
 }
 
 function productToDraft(p: Product): ProductDraftForm {
@@ -79,21 +84,22 @@ function productToDraft(p: Product): ProductDraftForm {
     nama: p.nama,
     slug: p.slug,
     gaya: p.gaya,
-    harga: p.harga,
+    harga: String(p.harga),
     promo_aktif: p.promo_aktif,
     harga_promo: p.harga_promo ? String(p.harga_promo) : "",
-    promo_mulai: toLocalDateTimeInput(p.promo_mulai),
-    promo_selesai: toLocalDateTimeInput(p.promo_selesai),
+    promo_mulai: toLocalDateInput(p.promo_mulai),
+    promo_selesai: toLocalDateInput(p.promo_selesai),
     label_promo: p.label_promo ?? "",
     featured_promo: p.featured_promo,
-    jumlah_terjual: p.jumlah_terjual,
+    jumlah_terjual: String(p.jumlah_terjual),
     override_best_seller: p.override_best_seller,
     media: p.media.length
       ? p.media
       : [{ type: "image", url: "/images/catalog-ivory-clean.jpg" }],
     deskripsi: p.deskripsi,
     fiturText: p.fitur.join("\n"),
-    link_demo: p.link_demo,
+    link_demo:
+      p.link_demo === "/demo/" ? `/demo/${p.slug}` : p.link_demo,
     status: p.status,
     urutan: p.urutan,
   };
@@ -104,19 +110,19 @@ function createEmptyDraft(nextOrder: number): ProductDraftForm {
     nama: "",
     slug: "",
     gaya: ["jawa"],
-    harga: 1000,
+    harga: "1000",
     promo_aktif: false,
     harga_promo: "",
     promo_mulai: "",
     promo_selesai: "",
     label_promo: "",
     featured_promo: false,
-    jumlah_terjual: 0,
+    jumlah_terjual: "0",
     override_best_seller: false,
     media: [{ type: "image", url: "" }],
     deskripsi: "",
     fiturText: "",
-    link_demo: "/demo/",
+    link_demo: "",
     status: "draft",
     urutan: nextOrder,
   };
@@ -184,11 +190,11 @@ export function CatalogManagerPanel({
           : null,
       promo_mulai:
         draft.promo_aktif && draft.promo_mulai
-          ? new Date(draft.promo_mulai).toISOString()
+          ? dateInputToIso(draft.promo_mulai)
           : null,
       promo_selesai:
         draft.promo_aktif && draft.promo_selesai
-          ? new Date(draft.promo_selesai).toISOString()
+          ? dateInputToIso(draft.promo_selesai, true)
           : null,
       label_promo: draft.promo_aktif ? draft.label_promo || null : null,
       featured_promo: draft.promo_aktif ? draft.featured_promo : false,
@@ -470,15 +476,20 @@ export function CatalogManagerPanel({
                       value={draft.nama}
                       onChange={(e) => {
                         const nama = e.target.value;
-                        setDraft((d) =>
-                          d
-                            ? {
-                                ...d,
-                                nama,
-                                slug: d.id ? d.slug : slugifyDesignName(nama),
-                              }
-                            : d
-                        );
+                        setDraft((d) => {
+                          if (!d) return d;
+                          const slug = d.id ? d.slug : slugifyDesignName(nama);
+                          return {
+                            ...d,
+                            nama,
+                            slug,
+                            link_demo: d.id
+                              ? d.link_demo
+                              : slug
+                                ? `/demo/${slug}`
+                                : "",
+                          };
+                        });
                       }}
                       className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm focus:border-accent focus:outline-none"
                     />
@@ -550,9 +561,7 @@ export function CatalogManagerPanel({
                       required
                       value={draft.harga}
                       onChange={(e) =>
-                        setDraft((d) =>
-                          d ? { ...d, harga: Number(e.target.value) } : d
-                        )
+                        setDraft((d) => (d ? { ...d, harga: e.target.value } : d))
                       }
                       className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
                     />
@@ -567,9 +576,7 @@ export function CatalogManagerPanel({
                       value={draft.jumlah_terjual}
                       onChange={(e) =>
                         setDraft((d) =>
-                          d
-                            ? { ...d, jumlah_terjual: Number(e.target.value) }
-                            : d
+                          d ? { ...d, jumlah_terjual: e.target.value } : d
                         )
                       }
                       className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
@@ -687,7 +694,7 @@ export function CatalogManagerPanel({
                           Mulai Promo (opsional)
                         </label>
                         <input
-                          type="datetime-local"
+                          type="date"
                           value={draft.promo_mulai}
                           onChange={(e) =>
                             setDraft((d) =>
@@ -702,7 +709,7 @@ export function CatalogManagerPanel({
                           Berakhir Otomatis (opsional)
                         </label>
                         <input
-                          type="datetime-local"
+                          type="date"
                           value={draft.promo_selesai}
                           onChange={(e) =>
                             setDraft((d) =>
