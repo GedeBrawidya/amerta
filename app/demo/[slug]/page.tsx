@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { Suspense } from "react";
 import { InvitationRenderer } from "@/components/templates/InvitationRenderer";
 import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
@@ -125,8 +126,15 @@ export default function DemoPage(props: PageProps<"/demo/[slug]">) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-midnight text-ice">
-          Memuat pratinjau undangan...
+        <div className="flex min-h-screen items-center justify-center bg-midnight">
+          <Image
+            src="/images/amerta-white.png"
+            alt="Amerta"
+            width={180}
+            height={71}
+            priority
+            className="h-auto w-36 object-contain sm:w-44"
+          />
         </div>
       }
     >
