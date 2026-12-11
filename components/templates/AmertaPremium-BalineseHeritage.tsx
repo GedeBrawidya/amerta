@@ -215,7 +215,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isDesktop, setIsDesktop] = useState(false);
   const lightboxTouchStart = useRef<number | null>(null);
-  const originalBodyOverflow = useRef<string | null>(null);
 
   const { scrollYProgress } = useScroll({
     container: isDesktop ? scrollRef : undefined,
@@ -277,7 +276,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
 
   const storyTop = useMemo(() => {
     const count = BALI.story.length;
-    return Array.from({ length: count }, (_, offset) => (storyIndex + offset) % count);
+    return Array.from(
+      { length: count },
+      (_, offset) => (storyIndex + offset) % count
+    );
   }, [storyIndex]);
 
   useEffect(() => {
@@ -333,19 +335,20 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
     };
   }, []);
 
+  // Kunci scroll mutlak saat !opened, lalu buka penuh di mobile & desktop setelah dibuka
   useEffect(() => {
-    if (originalBodyOverflow.current === null) {
-      originalBodyOverflow.current = document.body.style.overflow;
-    }
     if (!opened) {
+      document.documentElement.style.overflow = "hidden";
       document.body.style.overflow = "hidden";
       if (scrollRef.current) scrollRef.current.scrollTop = 0;
       window.scrollTo({ top: 0 });
     } else {
-      document.body.style.overflow = originalBodyOverflow.current ?? "";
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
     }
     return () => {
-      document.body.style.overflow = originalBodyOverflow.current ?? "";
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
     };
   }, [opened]);
 
@@ -451,7 +454,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
       className="bali-theme relative min-h-[100dvh] bg-[#FAF5EC] text-[#3D2820] lg:flex lg:h-screen lg:min-h-0 lg:overflow-hidden"
       style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}
     >
-      {/* ==================== PANEL KIRI DESKTOP (FULL-BLEED HERO) ==================== */}
+      {/* ==================== PANEL KIRI DESKTOP (BERSIH TANPA BUNGA) ==================== */}
       <aside className="relative hidden h-screen flex-1 overflow-hidden border-r-2 border-[#C2954E]/45 bg-[#241612] lg:block">
         <div className="absolute inset-0">
           <AnimatePresence mode="sync">
@@ -483,34 +486,13 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
             />
           </AnimatePresence>
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E110E]/90 via-[#1E110E]/28 to-[#1E110E]/15" />
-
-          {/* FIX: Ranting Jepun membentang penuh w-full dari tepi kiri ke kanan (tidak terpotong) */}
-          <img
-            src={BALI.assets.jepunAtas}
-            alt=""
-            decoding="async"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 w-full object-cover object-top opacity-90"
-          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E110E]/88 via-[#1E110E]/25 to-[#1E110E]/12" />
 
           <img
             src={BALI.assets.bgPatternTile}
             alt=""
             decoding="async"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] mix-blend-screen"
-          />
-
-          <motion.img
-            src={BALI.assets.bungaKamboja}
-            alt=""
-            decoding="async"
-            className="pointer-events-none absolute -bottom-2 inset-x-0 z-20 max-h-28 w-full object-contain object-bottom opacity-85"
-            animate={
-              prefersReducedMotion
-                ? undefined
-                : { y: [0, -4, 0], rotate: [-0.4, 0.4, -0.4] }
-            }
-            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.05] mix-blend-screen"
           />
         </div>
 
@@ -532,7 +514,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
           />
         ))}
 
-        <div className="absolute inset-x-12 bottom-16 z-30 flex max-w-xl flex-col items-start text-[#FAF5EC]">
+        <div className="absolute inset-x-12 bottom-12 z-30 flex max-w-xl flex-col items-start text-[#FAF5EC]">
           <motion.img
             src={BALI.assets.medaliMonogram}
             alt=""
@@ -569,8 +551,8 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
         </div>
       </aside>
 
-      {/* ==================== PANEL KANAN (MOBILE VIEWPORT INTERAKTIF) ==================== */}
-      <section className="relative w-full overflow-hidden bg-[#FAF5EC] lg:h-screen lg:w-[440px] lg:max-w-[460px] lg:shrink-0 lg:shadow-2xl">
+      {/* ==================== PANEL KANAN (MOBILE FULL SCROLL / DESKTOP INNER SCROLL) ==================== */}
+      <section className="relative w-full overflow-x-clip bg-[#FAF5EC] lg:h-screen lg:w-[440px] lg:max-w-[460px] lg:shrink-0 lg:overflow-hidden lg:shadow-2xl">
         {opened ? (
           <motion.div
             className={`${isDesktop ? "absolute" : "fixed"} right-0 top-0 z-[60] h-full w-[2.5px] origin-top bg-[#C2954E]`}
@@ -624,7 +606,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 transition={{ duration: 0.9, ease: EASE_BALI }}
               />
 
-              {/* FIX PENJOR COVER: Digeser keluar ke tepi (-left-24 / -right-24) agar membingkai rapi, TIDAK tabrakan di tengah */}
+              {/* Sepasang Penjor di tepi luar */}
               <motion.div
                 className="pointer-events-none absolute -bottom-2 -left-24 z-15 h-[70%] max-h-[540px] min-h-[360px] sm:-left-20"
                 initial={prefersReducedMotion ? false : { x: -65, opacity: 0 }}
@@ -683,7 +665,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 />
               </motion.div>
 
-              {/* FIX GAPURA COVER: Menapak penuh sampai dasar (-bottom-6) dan lebih lebar & kokoh (w-[122%] h-[62%]) */}
+              {/* Gapura Candi Bentar menapak penuh ke dasar layar */}
               <div className="pointer-events-none absolute -bottom-6 left-1/2 z-20 h-[62%] max-h-[520px] w-[122%] max-w-none -translate-x-1/2">
                 <motion.img
                   src={BALI.assets.gapura}
@@ -724,7 +706,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 />
               </div>
 
-              {/* Bunga Kamboja foreground bawah (object-contain agar tidak terpotong aneh) */}
               <motion.img
                 src={BALI.assets.bungaKamboja}
                 alt=""
@@ -762,7 +743,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 }
               />
 
-              {/* AREA TEKS COVER: Bersih di 45% langit krem atas */}
+              {/* Area Teks Cover di 45% langit krem atas */}
               <motion.div
                 className="relative z-30 flex w-full max-w-[330px] flex-col items-center px-6 pt-11 text-center sm:pt-14"
                 initial={prefersReducedMotion ? false : { y: 16, opacity: 0 }}
@@ -822,13 +803,13 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
           ) : null}
         </AnimatePresence>
 
-        {/* ==================== SCROLL CONTAINER UTAMA ==================== */}
+        {/* ==================== SCROLL CONTAINER (FIX MOBILE: NATIVE WINDOW SCROLL SAAT OPENED) ==================== */}
         <div
           ref={scrollRef}
-          className={`scrollbar-hide relative min-h-[100dvh] bg-[#FAF5EC] overscroll-contain scroll-smooth lg:h-full ${
+          className={`scrollbar-hide relative bg-[#FAF5EC] scroll-smooth ${
             opened
-              ? "overflow-y-auto"
-              : "h-[100dvh] overflow-hidden touch-none lg:overflow-hidden"
+              ? "min-h-[100dvh] lg:h-full lg:overflow-y-auto lg:overscroll-contain"
+              : "h-[100dvh] overflow-hidden touch-none lg:h-full lg:overflow-hidden"
           }`}
         >
           <div
@@ -1100,7 +1081,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               </motion.div>
             </section>
 
-            {/* Profil Mempelai — FIX: Foto terkunci 100% di dalam lubang bingkaiPatra & crop solo presisi */}
+            {/* Profil Mempelai */}
             <section id="bali-couple" className="relative px-6 pb-16 pt-2">
               <p className="text-center font-mono text-[9px] uppercase tracking-[0.28em] text-[#9C4A33]">
                 Mempelai
@@ -1387,7 +1368,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                           }
                         >
                           <div className="relative flex h-full flex-col items-center justify-between overflow-hidden rounded-2xl border border-[#C2954E]/55 bg-[#FFFBF5] p-3.5 shadow-lg">
-                            {/* FIX OVAL STORY: Foto elips vertikal w-[52%] h-[70%] terkunci 100% di dalam bingkaiOvalStory */}
                             <div className="relative flex h-[228px] w-full items-center justify-center">
                               <div className="h-[72%] w-[52%] overflow-hidden rounded-[50%] bg-[#E8D8C3]">
                                 <img
@@ -1541,17 +1521,32 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               </div>
             </section>
 
-            {/* ==================== SCENE 4: RANGKAIAN ACARA & ODOMETER COUNTDOWN ==================== */}
+            {/* ==================== SCENE 4: RANGKAIAN ACARA & COUNTDOWN (CLEAN FRONT-FACING PURA MERU) ==================== */}
             <section
               id="bali-event"
-              className="relative overflow-hidden bg-[#3B1D1E] px-6 pb-28 pt-16 text-[#FAF5EC]"
+              className="relative overflow-hidden bg-[#3B1D1E] px-6 py-16 text-[#FAF5EC]"
             >
               <img
                 src={BALI.assets.bgPatternTile}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06]"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.05]"
+              />
+
+              {/* Satu aset menghadap depan (Pura Meru) dengan ukuran seimbang & opacity lembut — tidak rame */}
+              <motion.img
+                src={BALI.assets.puraMeru}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none absolute left-1/2 top-8 z-0 h-56 w-56 -translate-x-1/2 object-contain opacity-20"
+                initial={
+                  prefersReducedMotion ? false : { y: 18, opacity: 0 }
+                }
+                whileInView={{ y: 0, opacity: 0.2 }}
+                viewport={viewport}
+                transition={{ duration: 0.9, ease: EASE_BALI }}
               />
 
               <div className="relative z-10 text-center">
@@ -1563,11 +1558,12 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   {BALI.event.dateLabel}
                 </p>
 
-                <div className="mt-6 grid grid-cols-4 gap-2">
+                {/* 4 Kotak Countdown Odometer */}
+                <div className="mt-7 grid grid-cols-4 gap-2">
                   {["Hari", "Jam", "Menit", "Detik"].map((label, index) => (
                     <div
                       key={label}
-                      className="overflow-hidden rounded-lg border border-[#C2954E]/45 bg-[#2A1415]/85 py-3 shadow-inner"
+                      className="overflow-hidden rounded-lg border border-[#C2954E]/50 bg-[#2A1415]/85 py-3 shadow-inner backdrop-blur-xs"
                     >
                       <AnimatePresence mode="popLayout">
                         <motion.span
@@ -1592,86 +1588,20 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   ))}
                 </div>
 
-                {/* FIX PANGGUNG BALE BENGONG & PAYUNG TEDUNG: Berdiri menyatu di dalam panggung lengkung ber-lantai emas */}
-                <div className="relative mx-auto my-7 overflow-hidden rounded-t-[130px] rounded-b-2xl border border-[#C2954E]/35 bg-[#2A1415]/70 px-4 pb-3 pt-7 shadow-inner">
-                  <div className="pointer-events-none absolute inset-x-10 bottom-3 h-[1px] bg-[#C2954E]/45" />
-                  <div className="relative flex h-[155px] items-end justify-center">
-                    <motion.div
-                      className="pointer-events-none -mr-3 h-[138px]"
-                      initial={
-                        prefersReducedMotion ? false : { x: -30, opacity: 0 }
-                      }
-                      whileInView={{ x: 0, opacity: 0.92 }}
-                      viewport={viewport}
-                      transition={{ duration: 0.9, ease: EASE_BALI }}
-                    >
-                      <motion.img
-                        src={BALI.assets.payungTedung}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-auto origin-bottom -scale-x-100 object-contain object-bottom"
-                        animate={
-                          prefersReducedMotion
-                            ? undefined
-                            : { rotate: [-1.8, 1.8, -1.8] }
-                        }
-                        transition={{
-                          duration: 5.4,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }}
-                      />
-                    </motion.div>
-
-                    <motion.img
-                      src={BALI.assets.baleBengong}
-                      alt="Bale Bengong Bali"
-                      loading="lazy"
-                      decoding="async"
-                      className="relative z-10 h-[148px] w-auto object-contain object-bottom drop-shadow-lg"
-                      initial={
-                        prefersReducedMotion
-                          ? false
-                          : { y: 28, scale: 0.94, opacity: 0 }
-                      }
-                      whileInView={{ y: 0, scale: 1, opacity: 1 }}
-                      viewport={viewport}
-                      transition={{ duration: 0.95, ease: EASE_BALI }}
-                    />
-
-                    <motion.div
-                      className="pointer-events-none -ml-3 h-[138px]"
-                      initial={
-                        prefersReducedMotion ? false : { x: 30, opacity: 0 }
-                      }
-                      whileInView={{ x: 0, opacity: 0.92 }}
-                      viewport={viewport}
-                      transition={{ duration: 0.9, ease: EASE_BALI }}
-                    >
-                      <motion.img
-                        src={BALI.assets.payungTedung}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-auto origin-bottom object-contain object-bottom"
-                        animate={
-                          prefersReducedMotion
-                            ? undefined
-                            : { rotate: [1.8, -1.8, 1.8] }
-                        }
-                        transition={{
-                          duration: 5.4,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }}
-                      />
-                    </motion.div>
-                  </div>
-                </div>
+                <motion.img
+                  src={BALI.assets.sectionDivider}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="mx-auto my-7 h-4 w-44 object-contain opacity-85"
+                  initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.8, ease: EASE_BALI }}
+                />
 
                 {/* Tab Switcher */}
-                <div className="flex rounded-xl border border-[#C2954E]/50 bg-[#2A1415]/60 p-1">
+                <div className="flex rounded-xl border border-[#C2954E]/50 bg-[#2A1415]/70 p-1">
                   {(["pawiwahan", "resepsi"] as const).map((tab) => (
                     <button
                       key={tab}
@@ -1721,7 +1651,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     animate={{ opacity: 1, rotateY: 0, y: 0 }}
                     exit={{ opacity: 0, rotateY: 8, y: -8 }}
                     transition={{ duration: 0.32 }}
-                    className="mt-4 rounded-2xl border border-[#C2954E]/45 bg-[#2A1415]/75 p-5 text-left shadow-lg"
+                    className="mt-4 rounded-2xl border border-[#C2954E]/45 bg-[#2A1415]/80 p-5 text-left shadow-lg"
                   >
                     <h3 className="font-cinzel text-lg text-[#E6C586]">
                       {currentEvent.title}
@@ -1767,23 +1697,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   </motion.article>
                 </AnimatePresence>
               </div>
-
-              {/* FIX BUNGA BAWAH ACARA: object-contain agar utuh, tidak terpotong aneh */}
-              <motion.img
-                src={BALI.assets.bungaKamboja}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="pointer-events-none absolute -bottom-2 -left-[4%] z-20 max-h-24 w-[108%] max-w-none object-contain object-bottom opacity-95"
-                animate={
-                  prefersReducedMotion ? undefined : { y: [0, -3, 0] }
-                }
-                transition={{
-                  duration: 6,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-              />
             </section>
 
             {/* ==================== SCENE 5: GALERI MOMEN ==================== */}
@@ -2048,18 +1961,15 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 ini.
               </p>
 
-              {/* FIX AMPLOP GIFT: Semua animasi terkunci di dalam container overflow-hidden, tidak pernah menabrak teks di atas! */}
               <motion.div
                 layout
                 className="relative mx-auto mt-7 max-w-[330px] overflow-hidden rounded-2xl border border-[#C2954E]/60 bg-[#3B1D1E] text-[#FAF5EC] shadow-xl"
               >
-                {/* Header Lipatan Amplop Segitiga (menyusut rapi ke atas saat dibuka) */}
                 <motion.div
                   animate={{ height: giftOpen ? 44 : 112 }}
                   transition={{ duration: 0.55, ease: EASE_BALI }}
                   className="relative w-full overflow-hidden bg-[#2E1516]"
                 >
-                  {/* Bentuk V lipatan amplop */}
                   <motion.div
                     className="absolute inset-0 bg-[#5A262B]"
                     style={{
@@ -2071,7 +1981,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     }}
                     transition={{ duration: 0.55, ease: EASE_BALI }}
                   />
-                  {/* Garis emas tipis tepi lipatan V */}
                   <svg
                     viewBox="0 0 330 112"
                     preserveAspectRatio="none"
@@ -2087,7 +1996,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     />
                   </svg>
 
-                  {/* Label elegan saat amplop sudah terbuka */}
                   <motion.p
                     animate={{ opacity: giftOpen ? 1 : 0, y: giftOpen ? 0 : -8 }}
                     transition={{ duration: 0.35 }}
@@ -2097,7 +2005,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   </motion.p>
                 </motion.div>
 
-                {/* Segel Medali Monogram di ujung segitiga saat tertutup */}
                 <AnimatePresence>
                   {!giftOpen ? (
                     <motion.div
@@ -2132,7 +2039,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                         transition={{ duration: 0.5, ease: EASE_BALI }}
                         className="overflow-hidden"
                       >
-                        {/* Lembar Surat Rekening Krem-Emas (seperti kartu ditarik keluar dari amplop) */}
                         <div className="mb-5 space-y-3 rounded-xl border border-[#C2954E]/60 bg-[#FFFBF5] p-4 text-left text-[#3B1D1E] shadow-md">
                           {BALI.gift.accounts.map((account) => (
                             <div
@@ -2312,8 +2218,8 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               </div>
             </section>
 
-            {/* ==================== SCENE 8: PENUTUP (PENJOR TEPI RAPI & TEKS TERBACA JELAS) ==================== */}
-            <footer className="relative flex min-h-[92vh] flex-col items-center justify-between overflow-hidden bg-[#F6E9D8] px-6 pb-28 pt-16 text-center text-[#3D2820]">
+            {/* ==================== SCENE 8: PENUTUP (TEKS DI TENGAH, PENJOR MEMBINGKAI DI DEPAN) ==================== */}
+            <footer className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#F6E9D8] px-6 py-24 text-center text-[#3D2820]">
               <img
                 src={BALI.assets.backBalinese}
                 alt=""
@@ -2330,113 +2236,26 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 className="pointer-events-none absolute inset-x-0 top-0 z-10 w-full object-contain"
               />
 
-              <motion.img
-                src={BALI.assets.puraMeru}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="pointer-events-none absolute bottom-12 left-1/2 z-10 h-[34%] w-[68%] -translate-x-1/2 object-contain object-bottom opacity-20"
-                initial={prefersReducedMotion ? false : { y: 40, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 0.2 }}
-                viewport={viewport}
-                transition={{ duration: 1.0, ease: EASE_BALI }}
-              />
-
-              {/* FIX PENJOR PENUTUP: Digeser ke tepi luar (-left-24 / -right-24) agar tidak tabrakan & tidak menutupi teks */}
-              <motion.div
-                className="pointer-events-none absolute -bottom-2 -left-24 z-15 h-[66%] max-h-[520px] min-h-[340px] sm:-left-20"
-                initial={prefersReducedMotion ? false : { x: -80, opacity: 0 }}
-                whileInView={{ x: 0, opacity: 0.92 }}
-                viewport={viewport}
-                transition={{ duration: 1.1, ease: EASE_BALI }}
-              >
-                <motion.img
-                  src={BALI.assets.penjor}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-auto origin-bottom object-contain object-bottom"
-                  animate={
-                    prefersReducedMotion
-                      ? undefined
-                      : { rotate: [-1.8, 1.8, -1.8] }
-                  }
-                  transition={{
-                    duration: 5.5,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                />
-              </motion.div>
-
-              <motion.div
-                className="pointer-events-none absolute -bottom-2 -right-24 z-15 h-[66%] max-h-[520px] min-h-[340px] sm:-right-20"
-                initial={prefersReducedMotion ? false : { x: 80, opacity: 0 }}
-                whileInView={{ x: 0, opacity: 0.92 }}
-                viewport={viewport}
-                transition={{ duration: 1.1, ease: EASE_BALI }}
-              >
-                <motion.img
-                  src={BALI.assets.penjor}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-auto origin-bottom -scale-x-100 object-contain object-bottom"
-                  animate={
-                    prefersReducedMotion
-                      ? undefined
-                      : { rotate: [1.8, -1.8, 1.8] }
-                  }
-                  transition={{
-                    duration: 5.5,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                />
-              </motion.div>
-
-              {/* Konten Penutup rapi dalam satu kartu krem solid semi-transparan di z-25 */}
-              <div className="relative z-25 mt-4 flex w-full max-w-[330px] flex-col items-center rounded-2xl border border-[#C2954E]/55 bg-[#FFFBF5]/90 px-5 py-6 shadow-md backdrop-blur-sm">
-                {BALI.closing.paragraphs.map((paragraph, index) => (
-                  <motion.p
-                    key={paragraph}
-                    initial={
-                      prefersReducedMotion ? false : { opacity: 0, y: 14 }
-                    }
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={viewport}
-                    transition={{
-                      delay: index * 0.16,
-                      duration: 0.7,
-                      ease: EASE_BALI,
-                    }}
-                    className="mt-2.5 text-xs leading-6 text-[#5B463B] first:mt-0"
-                  >
-                    {paragraph}
-                  </motion.p>
-                ))}
-                <p className="mt-3 font-allura text-2xl text-[#9C4A33]">
-                  {BALI.closing.signOff}
-                </p>
-
+              {/* Konten Penutup TEPAT DI TENGAH (lebar ringkas agar pas di koridor antara 2 penjor) */}
+              <div className="relative z-20 flex w-full max-w-[270px] flex-col items-center rounded-2xl border border-[#C2954E]/55 bg-[#FFFBF5]/92 px-5 py-6 shadow-lg backdrop-blur-sm">
                 <motion.div
                   initial={
                     prefersReducedMotion
                       ? false
-                      : { scale: 0.65, rotate: -14, opacity: 0 }
+                      : { scale: 0.7, rotate: -12, opacity: 0 }
                   }
                   whileInView={{ scale: 1, rotate: 0, opacity: 1 }}
                   viewport={viewport}
-                  transition={{ duration: 0.9, ease: EASE_BALI }}
-                  className="relative mt-4"
+                  transition={{ duration: 0.85, ease: EASE_BALI }}
+                  className="relative mb-3"
                 >
-                  <div className="absolute inset-0 animate-pulse rounded-full ring-2 ring-[#C2954E]/60" />
+                  <div className="absolute inset-0 animate-pulse rounded-full ring-2 ring-[#C2954E]/55" />
                   <motion.img
                     src={BALI.assets.medaliMonogram}
                     alt="Monogram Arya dan Candra"
                     loading="lazy"
                     decoding="async"
-                    className="relative h-20 w-20 object-contain drop-shadow-md"
+                    className="relative h-16 w-16 object-contain drop-shadow-sm"
                     animate={
                       prefersReducedMotion
                         ? undefined
@@ -2450,13 +2269,36 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   />
                 </motion.div>
 
-                <p className="mt-3 font-allura text-3xl text-[#9C4A33]">
+                {BALI.closing.paragraphs.map((paragraph, index) => (
+                  <motion.p
+                    key={paragraph}
+                    initial={
+                      prefersReducedMotion ? false : { opacity: 0, y: 12 }
+                    }
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={viewport}
+                    transition={{
+                      delay: index * 0.14,
+                      duration: 0.7,
+                      ease: EASE_BALI,
+                    }}
+                    className="mt-2 text-[11px] leading-5 text-[#5B463B] first:mt-0"
+                  >
+                    {paragraph}
+                  </motion.p>
+                ))}
+
+                <p className="mt-3 font-allura text-2xl text-[#9C4A33]">
+                  {BALI.closing.signOff}
+                </p>
+
+                <p className="mt-2 font-allura text-2xl text-[#9C4A33]">
                   Om Shanti Shanti Shanti Om
                 </p>
-                <h2 className="mt-1 font-cinzel text-2xl font-semibold text-[#3B1D1E]">
+                <h2 className="mt-1 font-cinzel text-xl font-semibold text-[#3B1D1E]">
                   {title}
                 </h2>
-                <p className="mt-1 font-mono text-[10px] tracking-widest text-[#6B5548]">
+                <p className="mt-1 font-mono text-[9px] tracking-widest text-[#6B5548]">
                   #{BALI.couple.hashtag}
                 </p>
 
@@ -2473,18 +2315,71 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }
                   }}
-                  className="mt-5 rounded-full border border-[#C2954E] bg-[#4A1F23] px-6 py-2.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-[#FAF5EC] shadow transition hover:bg-[#61292E]"
+                  className="mt-5 rounded-full border border-[#C2954E] bg-[#4A1F23] px-5 py-2.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#FAF5EC] shadow transition hover:bg-[#61292E]"
                 >
                   Kembali ke Atas
                 </button>
               </div>
+
+              {/* Sepasang Penjor di LAYER DEPAN (z-30, pointer-events-none) membingkai tepi kiri & kanan */}
+              <motion.div
+                className="pointer-events-none absolute -bottom-2 -left-24 z-30 h-[68%] max-h-[540px] min-h-[360px] sm:-left-20"
+                initial={prefersReducedMotion ? false : { x: -75, opacity: 0 }}
+                whileInView={{ x: 0, opacity: 0.95 }}
+                viewport={viewport}
+                transition={{ duration: 1.1, ease: EASE_BALI }}
+              >
+                <motion.img
+                  src={BALI.assets.penjor}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-auto origin-bottom object-contain object-bottom"
+                  animate={
+                    prefersReducedMotion
+                      ? undefined
+                      : { rotate: [-1.6, 1.6, -1.6] }
+                  }
+                  transition={{
+                    duration: 5.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                />
+              </motion.div>
+
+              <motion.div
+                className="pointer-events-none absolute -bottom-2 -right-24 z-30 h-[68%] max-h-[540px] min-h-[360px] sm:-right-20"
+                initial={prefersReducedMotion ? false : { x: 75, opacity: 0 }}
+                whileInView={{ x: 0, opacity: 0.95 }}
+                viewport={viewport}
+                transition={{ duration: 1.1, ease: EASE_BALI }}
+              >
+                <motion.img
+                  src={BALI.assets.penjor}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-auto origin-bottom -scale-x-100 object-contain object-bottom"
+                  animate={
+                    prefersReducedMotion
+                      ? undefined
+                      : { rotate: [1.6, -1.6, 1.6] }
+                  }
+                  transition={{
+                    duration: 5.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                />
+              </motion.div>
 
               <motion.img
                 src={BALI.assets.bungaKamboja}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none absolute -bottom-2 -left-[4%] z-30 max-h-24 w-[108%] max-w-none object-contain object-bottom"
+                className="pointer-events-none absolute -bottom-2 -left-[4%] z-35 max-h-24 w-[108%] max-w-none object-contain object-bottom"
                 animate={
                   prefersReducedMotion
                     ? undefined
