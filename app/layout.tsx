@@ -1,7 +1,9 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import {
+  Bodoni_Moda,
   Cormorant_Garamond,
+  Great_Vibes,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
 } from "next/font/google";
@@ -9,6 +11,14 @@ import Script from "next/script";
 import type { CSSProperties } from "react";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 import "./globals.css";
+
+const bodoni = Bodoni_Moda({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-bodoni",
+  display: "swap",
+});
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -29,6 +39,13 @@ const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-jetbrains",
+  display: "swap",
+});
+
+const greatVibes = Great_Vibes({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-great-vibes",
   display: "swap",
 });
 
@@ -104,7 +121,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${cormorant.variable} ${jakarta.variable} ${jetbrains.variable} antialiased`}
+      className={`${bodoni.variable} ${cormorant.variable} ${jakarta.variable} ${jetbrains.variable} ${greatVibes.variable} antialiased`}
       style={styleVars}
     >
       <body className="min-h-screen flex flex-col bg-paper text-midnight selection:bg-ice selection:text-midnight">

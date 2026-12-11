@@ -33,9 +33,11 @@
   --color-ink-muted: var(--amerta-ink-secondary);
   --color-hairline: var(--amerta-hairline);
 
+  --font-display: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-script: var(--font-great-vibes), "Great Vibes", cursive;
 }
 
 html {
@@ -233,12 +235,59 @@ body {
   animation-play-state: paused;
 }
 
-.no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
-.no-scrollbar {
+.no-scrollbar,
+.scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@keyframes jawa-sway {
+  0%,
+  100% {
+    transform: rotate(-1deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1deg) translate3d(0, -2px, 0);
+  }
+}
+
+.jawa-sway {
+  animation: jawa-sway 6s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+@keyframes jawa-wing-flap {
+  0%,
+  100% {
+    transform: scaleX(1) rotate(0deg);
+  }
+  50% {
+    transform: scaleX(0.32) rotate(3deg);
+  }
+}
+
+.jawa-wing-flap {
+  animation: jawa-wing-flap 0.36s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+@keyframes jawa-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.jawa-shimmer {
+  animation: jawa-shimmer 3.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

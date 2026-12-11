@@ -46,7 +46,6 @@ export function Navbar({ settings }: NavbarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [langIndex, setLangIndex] = useState(0);
 
-  const linkTextRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const { setLocked } = useSmoothScroll();
 
@@ -93,36 +92,7 @@ export function Navbar({ settings }: NavbarProps) {
     if (prefersReduced) return;
 
     const interval = window.setInterval(() => {
-      const targets = linkTextRefs.current.filter(
-        (el): el is HTMLSpanElement => el !== null
-      );
-      if (targets.length === 0) {
-        setLangIndex((prev) => (prev + 1) % 4);
-        return;
-      }
-
-      gsap.to(targets, {
-        yPercent: -110,
-        opacity: 0,
-        duration: 0.32,
-        stagger: 0.04,
-        ease: "power2.in",
-        onComplete: () => {
-          setLangIndex((prev) => (prev + 1) % 4);
-          gsap.fromTo(
-            targets,
-            { yPercent: 110, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: 0.42,
-              stagger: 0.04,
-              ease: "power3.out",
-              clearProps: "transform",
-            }
-          );
-        },
-      });
+      setLangIndex((prev) => (prev + 1) % 4);
     }, 2800);
 
     return () => window.clearInterval(interval);
@@ -227,7 +197,7 @@ export function Navbar({ settings }: NavbarProps) {
               aria-label="Navigasi utama"
               className="hidden md:flex items-center gap-7"
             >
-              {NAV_LINKS.map((item, idx) => {
+              {NAV_LINKS.map((item) => {
                 const active = pathname === item.href;
                 const displayText =
                   item.cycles[langIndex % item.cycles.length] ?? item.label;
@@ -242,14 +212,21 @@ export function Navbar({ settings }: NavbarProps) {
                         : "font-normal opacity-85 hover:opacity-100"
                     }`}
                   >
-                    <span
-                      ref={(el) => {
-                        linkTextRefs.current[idx] = el;
-                      }}
-                      className="inline-block whitespace-nowrap"
-                    >
-                      {displayText}
-                    </span>
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={`${item.href}-${displayText}`}
+                        initial={{ y: 12, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -12, opacity: 0 }}
+                        transition={{
+                          duration: 0.28,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="inline-block whitespace-nowrap"
+                      >
+                        {displayText}
+                      </motion.span>
+                    </AnimatePresence>
                     {/* Active Indicator Inset (left 12%, right 12%) */}
                     {active ? (
                       <span
