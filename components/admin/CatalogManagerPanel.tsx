@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   ImagePlus,
+  Link2,
   Lock,
   Plus,
   Pencil,
@@ -511,10 +512,34 @@ export function CatalogManagerPanel({
                     />
                   </div>
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-deep">
-                      <span>Slug URL (ID Template)</span>
-                      <Lock className="h-3 w-3 text-midnight/45" aria-hidden="true" />
-                    </label>
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-deep">
+                        <span>Slug URL (ID Template)</span>
+                        <Lock className="h-3 w-3 text-midnight/45" aria-hidden="true" />
+                      </label>
+                      {draft.id ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const slug = slugifyDesignName(draft.nama);
+                            setDraft((current) =>
+                              current
+                                ? {
+                                    ...current,
+                                    slug,
+                                    link_demo: slug ? `/demo/${slug}` : "",
+                                  }
+                                : current,
+                            );
+                          }}
+                          disabled={!draft.nama.trim() || slugifyDesignName(draft.nama) === draft.slug}
+                          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-ice bg-white px-3 text-[11px] font-semibold text-deep transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Update URL dari judul
+                        </button>
+                      ) : null}
+                    </div>
                     <input
                       type="text"
                       readOnly
@@ -522,7 +547,7 @@ export function CatalogManagerPanel({
                       className="mt-1.5 min-h-[44px] w-full cursor-not-allowed rounded-xl border border-ice bg-surface-soft px-3.5 font-mono text-xs text-midnight/65 focus:outline-none"
                     />
                     <p className="mt-1 text-[11px] text-midnight/55">
-                      Dikunci sesuai kode template developer (dipakai di rute demo &amp; link klien).
+                      Klik tombol untuk mengganti slug dan link demo mengikuti judul. URL lama tidak lagi membuka katalog ini setelah disimpan.
                     </p>
                   </div>
                 </div>
