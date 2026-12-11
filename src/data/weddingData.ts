@@ -113,7 +113,7 @@ export const CLOUDINARY_ASSETS = {
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796881058/ornament-gunungan.png",
 } as const;
 
-export const BALINESE_ASSETS = {
+export const ASSETS = {
   bingkaiPatra:
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961831/01-bingkai-ukiran-patra-bali.webp",
   gapura:
@@ -150,18 +150,15 @@ export const BALINESE_ASSETS = {
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796961822/timeline-connector-vertical.svg",
 } as const;
 
+export const BALINESE_ASSETS = ASSETS;
+
 export const BALINESE_WEDDING_DATA = {
   assets: {
     ...BALINESE_ASSETS,
     coupleMain: BALINESE_ASSETS.pengantinBali,
     groomSolo: BALINESE_ASSETS.pengantinBali,
     brideSolo: BALINESE_ASSETS.pengantinBali,
-    storyPhotos: [
-      BALINESE_ASSETS.pengantinBali,
-      BALINESE_ASSETS.baleBengong,
-      BALINESE_ASSETS.canangSari,
-      BALINESE_ASSETS.gapura,
-    ],
+    storyPhotos: Array.from({ length: 4 }, () => BALINESE_ASSETS.pengantinBali),
     galleryPhotos: Array.from({ length: 8 }, (_, index) => ({
       id: `bali-gallery-${index + 1}`,
       url: BALINESE_ASSETS.pengantinBali,
@@ -244,7 +241,7 @@ export const BALINESE_WEDDING_DATA = {
       "Kebaya Bali, Busana Adat Madya, Endek, atau busana formal bernuansa hangat.",
     swatches: [
       { name: "Terracotta", hex: "#9C4A33" },
-      { name: "Antique Gold", hex: "#C89B54" },
+      { name: "Antique Gold", hex: "#B88A44" },
       { name: "Deep Maroon", hex: "#5C1F24" },
       { name: "Sandstone Cream", hex: "#EFE5D4" },
     ],
