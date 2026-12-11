@@ -1932,7 +1932,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               </div>
             </section>
 
-            {/* ==================== SCENE 7: TANDA KASIH (AMPLOP BUKA-TUTUP RAPI) ==================== */}
+            {/* ==================== SCENE 7: TANDA KASIH (AMPLOP SEGEL ROYAL BALI) ==================== */}
             <section id="bali-gift" className="px-6 py-16 text-center">
               <motion.img
                 src={BALI.assets.cincinKamboja}
@@ -1961,85 +1961,158 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 ini.
               </p>
 
+              {/* AMPLOP REALISTIS: Satu badan solid, garis lipatan samping-bawah, flap V berbayangan, segel utuh di atas (z-30) */}
               <motion.div
                 layout
-                className="relative mx-auto mt-7 max-w-[330px] overflow-hidden rounded-2xl border border-[#C2954E]/60 bg-[#3B1D1E] text-[#FAF5EC] shadow-xl"
+                className="relative mx-auto mt-8 max-w-[332px] overflow-hidden rounded-2xl border border-[#C2954E]/65 bg-[#3B1D1E] text-[#FAF5EC] shadow-2xl"
               >
+                {/* Tekstur patra halus di badan amplop */}
+                <img
+                  src={BALI.assets.bgPatternTile}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] mix-blend-screen"
+                />
+
+                {/* Garis lipatan diagonal kiri–kanan khas amplop (terlihat saat tertutup) */}
+                {!giftOpen ? (
+                  <svg
+                    viewBox="0 0 332 240"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+                    aria-hidden="true"
+                  >
+                    {/* Lipatan samping kiri & kanan */}
+                    <polygon
+                      points="0,0 166,118 0,240"
+                      fill="#311718"
+                      fillOpacity="0.6"
+                    />
+                    <polygon
+                      points="332,0 166,118 332,240"
+                      fill="#311718"
+                      fillOpacity="0.6"
+                    />
+                    {/* Garis lipatan bawah */}
+                    <polyline
+                      points="0,240 166,118 332,240"
+                      fill="none"
+                      stroke="#C2954E"
+                      strokeOpacity="0.22"
+                      strokeWidth="1"
+                    />
+                  </svg>
+                ) : null}
+
+                {/* Lipatan Segitiga Atas (Flap V) */}
                 <motion.div
-                  animate={{ height: giftOpen ? 44 : 112 }}
+                  animate={{ height: giftOpen ? 46 : 118 }}
                   transition={{ duration: 0.55, ease: EASE_BALI }}
-                  className="relative w-full overflow-hidden bg-[#2E1516]"
+                  className="relative z-10 w-full overflow-hidden"
                 >
+                  {/* Bayangan halus di bawah tepi flap V */}
                   <motion.div
-                    className="absolute inset-0 bg-[#5A262B]"
+                    className="pointer-events-none absolute inset-0 bg-[#1B0B0C]/60"
                     style={{
-                      clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                      clipPath: "polygon(0 4px, 100% 4px, 50% 100%)",
                     }}
                     animate={{
-                      y: giftOpen ? -56 : 0,
-                      opacity: giftOpen ? 0.45 : 1,
+                      y: giftOpen ? -64 : 0,
+                      opacity: giftOpen ? 0 : 1,
                     }}
                     transition={{ duration: 0.55, ease: EASE_BALI }}
                   />
+
+                  {/* Badan Flap V solid */}
+                  <motion.div
+                    className="absolute inset-0 bg-[#562429]"
+                    style={{
+                      clipPath: "polygon(0 0, 100% 0, 50% 96%)",
+                    }}
+                    animate={{
+                      y: giftOpen ? -64 : 0,
+                      opacity: giftOpen ? 0.35 : 1,
+                    }}
+                    transition={{ duration: 0.55, ease: EASE_BALI }}
+                  />
+
+                  {/* Garis trim emas pada tepi lipatan V */}
                   <svg
-                    viewBox="0 0 330 112"
+                    viewBox="0 0 332 118"
                     preserveAspectRatio="none"
                     className="pointer-events-none absolute inset-0 h-full w-full"
                     aria-hidden="true"
                   >
                     <polyline
-                      points="0,0 165,108 330,0"
+                      points="0,0 166,113 332,0"
                       fill="none"
                       stroke="#C2954E"
-                      strokeOpacity={giftOpen ? "0.25" : "0.65"}
+                      strokeOpacity={giftOpen ? "0.2" : "0.75"}
                       strokeWidth="1.5"
                     />
                   </svg>
 
-                  <motion.p
-                    animate={{ opacity: giftOpen ? 1 : 0, y: giftOpen ? 0 : -8 }}
+                  {/* Header saat amplop sudah dibuka */}
+                  <motion.div
+                    animate={{
+                      opacity: giftOpen ? 1 : 0,
+                      y: giftOpen ? 0 : -8,
+                    }}
                     transition={{ duration: 0.35 }}
-                    className="relative z-10 flex h-full items-center justify-center font-mono text-[9px] uppercase tracking-[0.26em] text-[#E6C586]"
+                    className="relative z-10 flex h-full items-center justify-center border-b border-[#C2954E]/30 bg-[#2E1516]/90"
                   >
-                    Amplop Digital Terbuka
-                  </motion.p>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#E6C586]">
+                      Amplop Digital Terbuka
+                    </span>
+                  </motion.div>
                 </motion.div>
 
+                {/* SEGEL MEDALI UTUH DI ATAS UJUNG V (relative z-30 — TIDAK TERPOTONG & BISA DIKLIK!) */}
                 <AnimatePresence>
                   {!giftOpen ? (
                     <motion.div
                       key="wax-seal"
                       initial={{ scale: 0.75, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.6, opacity: 0, y: -16 }}
+                      exit={{ scale: 0.65, opacity: 0, y: -14 }}
                       transition={{ duration: 0.35, ease: EASE_BALI }}
-                      className="pointer-events-none -mt-8 flex justify-center"
+                      className="relative z-30 -mt-9 flex justify-center"
                     >
-                      <div className="rounded-full bg-[#3B1D1E] p-1 shadow-md ring-1 ring-[#C2954E]/50">
+                      <button
+                        type="button"
+                        onClick={() => setGiftOpen(true)}
+                        aria-label="Ketuk segel untuk membuka amplop"
+                        className="group relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#2B1214] shadow-[0_6px_18px_rgba(0,0,0,0.45)] ring-2 ring-[#C2954E]/75 transition hover:scale-105 active:scale-95"
+                      >
                         <img
                           src={BALI.assets.medaliMonogram}
                           alt="Segel Monogram"
                           loading="lazy"
                           decoding="async"
-                          className="h-14 w-14 object-contain"
+                          className="h-16 w-16 object-contain"
                         />
-                      </div>
+                        <span className="pointer-events-none absolute font-cinzel text-[11px] font-bold tracking-wider text-[#E6C586]">
+                          {BALI.couple.monogram}
+                        </span>
+                      </button>
                     </motion.div>
                   ) : null}
                 </AnimatePresence>
 
-                <div className="px-5 pb-6 pt-4">
+                {/* Konten Bawah Amplop */}
+                <div className="relative z-20 px-5 pb-6 pt-4">
                   <AnimatePresence initial={false}>
                     {giftOpen ? (
                       <motion.div
                         key="gift-letter"
-                        initial={{ opacity: 0, y: 28, height: 0 }}
+                        initial={{ opacity: 0, y: 26, height: 0 }}
                         animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: 18, height: 0 }}
-                        transition={{ duration: 0.5, ease: EASE_BALI }}
+                        exit={{ opacity: 0, y: 16, height: 0 }}
+                        transition={{ duration: 0.48, ease: EASE_BALI }}
                         className="overflow-hidden"
                       >
-                        <div className="mb-5 space-y-3 rounded-xl border border-[#C2954E]/60 bg-[#FFFBF5] p-4 text-left text-[#3B1D1E] shadow-md">
+                        <div className="mb-5 space-y-3 rounded-xl border border-[#C2954E]/65 bg-[#FFFBF5] p-4 text-left text-[#3B1D1E] shadow-md">
                           {BALI.gift.accounts.map((account) => (
                             <div
                               key={account.bank}
@@ -2081,10 +2154,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="mb-4 text-[11px] leading-5 text-[#FAF5EC]/75"
+                        className="mb-4 text-[11px] leading-5 text-[#FAF5EC]/80"
                       >
-                        Ketuk tombol di bawah untuk membuka segel amplop dan
-                        melihat detail tanda kasih.
+                        Ketuk segel atau tombol di bawah untuk membuka amplop
+                        dan melihat detail tanda kasih.
                       </motion.p>
                     )}
                   </AnimatePresence>
@@ -2092,14 +2165,14 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   <button
                     type="button"
                     onClick={() => setGiftOpen((value) => !value)}
-                    className="rounded-full border border-[#C2954E] bg-[#9C4A33] px-6 py-2.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-white shadow transition hover:bg-[#813C2B]"
+                    className="rounded-full border border-[#C2954E] bg-[#9C4A33] px-6 py-2.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-white shadow transition hover:bg-[#813C2B] active:scale-[0.98]"
                   >
                     {giftOpen ? "Tutup Amplop" : "Buka Amplop Tanda Kasih"}
                   </button>
                 </div>
               </motion.div>
             </section>
-
+            
             {/* RSVP & Buku Tamu */}
             <section
               id="bali-rsvp"
