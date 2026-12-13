@@ -9,12 +9,14 @@ import {
   Copy,
   ExternalLink,
   Gift,
+  Heart,
   MapPin,
   Menu,
   Music,
   Pause,
   Radio,
   Send,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -66,15 +68,16 @@ export interface InvitationData {
   giftConfirmWaNumber?: string;
   backHref?: string;
   backLabel?: string;
+  audioUrl?: string; // Opsional: URL file MP3 backsound
 }
 
 const EASE_LUXURY = [0.22, 1, 0.36, 1] as const;
 
 const FADE_UP_VIEWPORT = {
-  initial: { opacity: 0, y: 24 },
+  initial: { opacity: 0, y: 28 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.16 },
-  transition: { duration: 0.75, ease: EASE_LUXURY },
+  transition: { duration: 0.85, ease: EASE_LUXURY },
 };
 
 const NAV_SECTIONS = [
@@ -108,17 +111,34 @@ function CornerOrnament({
         d="M8 112C8 56 56 8 112 8"
         stroke="currentColor"
         strokeWidth="1"
-        strokeOpacity="0.45"
+        strokeOpacity="0.55"
       />
       <path
         d="M22 112C22 64 64 22 112 22"
         stroke="currentColor"
         strokeWidth="0.75"
-        strokeOpacity="0.28"
+        strokeOpacity="0.32"
         strokeDasharray="3 4"
       />
-      <circle cx="112" cy="8" r="2.5" fill="currentColor" fillOpacity="0.45" />
+      <path
+        d="M8 112L24 96"
+        stroke="currentColor"
+        strokeWidth="0.6"
+        strokeOpacity="0.3"
+      />
+      <circle cx="112" cy="8" r="2.5" fill="currentColor" fillOpacity="0.6" />
+      <circle cx="8" cy="112" r="2" fill="currentColor" fillOpacity="0.4" />
     </svg>
+  );
+}
+
+function EditorialDivider({ symbol = "✦" }: { symbol?: string }) {
+  return (
+    <div className="flex items-center justify-center gap-3 py-1">
+      <span className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--gold)]/60" />
+      <span className="text-[10px] text-[var(--gold)]">{symbol}</span>
+      <span className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--gold)]/60" />
+    </div>
   );
 }
 
@@ -126,9 +146,13 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   const [coverOpen, setCoverOpen] = useState(true);
   const [heroOrnamentsReady, setHeroOrnamentsReady] = useState(false);
   const [scrolledPast100, setScrolledPast100] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState("inv-hero");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [copiedGift, setCopiedGift] = useState(false);
+  const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
   const [rsvpName, setRsvpName] = useState(
     data.guestName !== "Tamu Undangan" ? data.guestName : ""
   );
@@ -138,7 +162,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   const [rsvpWish, setRsvpWish] = useState("");
   const [wishPage, setWishPage] = useState(1);
   const [wishes, setWishes] = useState<
-    { id: string; name: string; status: string; message: string }[]
+    { id: string; name: string; status: string; message: string; liked?: boolean }[]
   >([
     {
       id: "w1",
@@ -170,7 +194,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
     seconds: 0,
   });
 
-  const audioCtxRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const { setLocked } = useSmoothScroll();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -178,21 +202,49 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
     damping: 26,
     restDelta: 0.001,
   });
-  const leftPanelScale = useTransform(scrollYProgress, [0, 1], [1, 1.07]);
+  const leftPanelScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
 
-  // Lock page scroll (native + Lenis) while Cover Overlay is active
+  // Lock page scroll while Cover Overlay or Lightbox is active
   useEffect(() => {
-    setLocked(coverOpen);
-    document.documentElement.style.overflow = coverOpen ? "hidden" : "";
+    const shouldLock = coverOpen || lightboxIdx !== null;
+    setLocked(shouldLock);
+    document.documentElement.style.overflow = shouldLock ? "hidden" : "";
     return () => {
       setLocked(false);
       document.documentElement.style.overflow = "";
     };
-  }, [coverOpen, setLocked]);
+  }, [coverOpen, lightboxIdx, setLocked]);
 
-  // Trigger staggered Hero corner ornaments 0.4s after cover starts dissolving
+  // Track active section for Living Left Sticky Panel chapter indicator
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSectionId(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0.05 }
+    );
+
+    NAV_SECTIONS.forEach((sec) => {
+      const el = document.getElementById(sec.id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Open invitation + auto-start music if audioUrl provided
   const handleOpenInvitation = () => {
     setCoverOpen(false);
+    if (audioRef.current && data.audioUrl) {
+      audioRef.current
+        .play()
+        .then(() => setMusicPlaying(true))
+        .catch(() => {});
+    }
     window.setTimeout(() => {
       setHeroOrnamentsReady(true);
     }, 450);
@@ -226,7 +278,19 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   }, [data.targetDateIso]);
 
   const toggleMusic = () => {
-    setMusicPlaying((prev) => !prev);
+    if (audioRef.current && data.audioUrl) {
+      if (musicPlaying) {
+        audioRef.current.pause();
+        setMusicPlaying(false);
+      } else {
+        audioRef.current
+          .play()
+          .then(() => setMusicPlaying(true))
+          .catch(() => setMusicPlaying((p) => !p));
+      }
+    } else {
+      setMusicPlaying((prev) => !prev);
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -255,6 +319,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
     ]);
     setWishPage(1);
     setRsvpWish("");
+    setRsvpSubmitted(true);
+    window.setTimeout(() => setRsvpSubmitted(false), 3500);
+  };
+
+  const toggleLikeWish = (id: string) => {
+    setWishes((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, liked: !w.liked } : w))
+    );
   };
 
   const WISHES_PER_PAGE = 20;
@@ -279,7 +351,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   const handleCopyGift = async () => {
     await navigator.clipboard.writeText(data.bankAccountText).catch(() => {});
     setCopiedGift(true);
-    window.setTimeout(() => setCopiedGift(false), 2000);
+    window.setTimeout(() => setCopiedGift(false), 2200);
   };
 
   const giftConfirmWaUrl = useMemo(() => {
@@ -291,91 +363,156 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
     return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
   }, [data.giftConfirmWaNumber, data.coupleTitle]);
 
-  // 20 gallery photos distributed across sections (excluding left cover, couple portraits, and dress code)
+  // Gallery distribution
   const galleryPool = data.galleryPhotos;
   const heroRightPhoto = galleryPool[0] ?? data.coverPhoto;
   const countdownCoverPhoto = galleryPool[5] ?? data.coverPhoto;
   const topBatch = galleryPool.slice(6, 10);
   const bottomBatch = galleryPool.slice(10, 18);
+  const lightboxPhotos = useMemo(
+    () => [...topBatch, ...bottomBatch],
+    [topBatch, bottomBatch]
+  );
   const closingPhoto = galleryPool[18] ?? data.coverPhoto;
   const giftBannerPhoto = galleryPool[19] ?? data.giftPhoto;
 
+  // Dynamic photo for Left Sticky Panel based on active chapter
+  const activeChapterIdx = Math.max(
+    0,
+    NAV_SECTIONS.findIndex((s) => s.id === activeSectionId)
+  );
+  const activeChapter = NAV_SECTIONS[activeChapterIdx] ?? NAV_SECTIONS[0];
+  const leftShowcasePhoto = useMemo(() => {
+    if (activeSectionId === "inv-story" && galleryPool[1]) return galleryPool[1];
+    if (activeSectionId === "inv-gallery" && galleryPool[6]) return galleryPool[6];
+    if (activeSectionId === "inv-gift" && closingPhoto) return closingPhoto;
+    return data.coverPhoto;
+  }, [activeSectionId, galleryPool, closingPhoto, data.coverPhoto]);
+
+  // Warm Editorial Luxury Palette (harmonizes with warm & cool wedding photography)
   const tokenStyles = {
-    "--bg-base": "#F4F7FA",
+    "--bg-base": "#F8F6F1",
     "--bg-surface": "#FFFFFF",
-    "--text-primary": "#1B262C",
-    "--text-muted": "#51616D",
+    "--text-primary": "#1A242D",
+    "--text-muted": "#5C6873",
     "--accent": "#0F4C75",
     "--accent-soft": "#3282B8",
-    "--border-hairline": "rgba(15, 76, 117, 0.14)",
+    "--gold": "#C4A472",
+    "--border-hairline": "rgba(15, 76, 117, 0.13)",
   } as CSSProperties;
 
   return (
     <div
       style={tokenStyles}
-      className="relative min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]"
+      className="relative min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] selection:bg-[var(--gold)]/25"
     >
-      <audio ref={audioCtxRef} className="hidden" />
+      <audio ref={audioRef} src={data.audioUrl} loop className="hidden" />
 
-      {/* Top Reading Progress Bar */}
+      {/* Top Reading Progress Bar (Gold-to-Accent gradient) */}
       <motion.div
         style={{ scaleX: smoothProgress }}
         aria-hidden="true"
-        className="fixed inset-x-0 top-0 z-40 h-[2px] origin-left bg-[var(--accent-soft)]"
+        className="fixed inset-x-0 top-0 z-40 h-[2.5px] origin-left bg-gradient-to-r from-[var(--gold)] via-[var(--accent-soft)] to-[var(--accent)]"
       />
 
-      {/* A. Fullscreen Cover Overlay (z-50) with 1.25s Cross-Fade Dissolve */}
+      {/* A. Fullscreen Cinematic Cover Overlay (z-50) */}
       <AnimatePresence>
         {coverOpen ? (
           <motion.div
             key="inv-cover-overlay"
             initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, scale: 1.03 }}
             transition={{ duration: 1.25, ease: EASE_LUXURY }}
             className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-midnight px-6 text-center text-white"
           >
-            <Image
-              src={data.coverPhoto}
-              alt={data.coupleTitle}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover opacity-35"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-midnight/75 via-midnight/50 to-deep/85" />
+            {/* Ken Burns Slow Zoom Cover Photo */}
+            <motion.div
+              initial={{ scale: 1 }}
+              animate={{ scale: 1.09 }}
+              transition={{ duration: 18, ease: "linear", repeat: Infinity, repeatType: "reverse" }}
+              className="absolute inset-0"
+            >
+              <Image
+                src={data.coverPhoto}
+                alt={data.coupleTitle}
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover opacity-40"
+              />
+            </motion.div>
+
+            {/* Cinematic Vignette */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-midnight/80 via-midnight/45 to-midnight/90" />
+
+            {/* Subtle Editorial Inner Frame */}
+            <div className="pointer-events-none absolute inset-4 rounded-[4px] border border-[var(--gold)]/25 sm:inset-7" />
 
             <div className="relative z-10 flex max-w-md flex-col items-center">
-              {/* 1. Monogram Frame */}
-              <div className="flex h-20 w-20 items-center justify-center rounded-t-full rounded-b-[4px] border border-ice/45 bg-white/5 font-serif text-2xl tracking-widest text-ice backdrop-blur-xs">
+              {/* 1. Double-Ring Monogram Arch */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, ease: EASE_LUXURY }}
+                className="relative flex h-24 w-20 items-center justify-center rounded-t-full rounded-b-[4px] border border-[var(--gold)]/55 bg-white/5 font-serif text-2xl tracking-widest text-ice backdrop-blur-sm"
+              >
+                <span className="pointer-events-none absolute inset-1 rounded-t-full rounded-b-[2px] border border-white/15" />
                 {data.monogram}
-              </div>
+              </motion.div>
 
               {/* 2. Main Title */}
-              <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.26em] text-ice/80">
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.85, delay: 0.15, ease: EASE_LUXURY }}
+                className="mt-7 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]"
+              >
                 THE WEDDING OF
-              </p>
-              <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-white sm:text-5xl">
+              </motion.p>
+              <motion.h1
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, delay: 0.25, ease: EASE_LUXURY }}
+                className="mt-2 font-serif text-4xl font-medium tracking-tight text-white sm:text-5xl"
+              >
                 {data.coupleTitle}
-              </h1>
+              </motion.h1>
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.9, delay: 0.35 }}
+                className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ice/70"
+              >
+                {data.eventDateLabel}
+              </motion.p>
 
               {/* 3. Guest Greeting Block */}
-              <div className="mt-7 border-y border-ice/25 px-6 py-3.5">
-                <p className="text-xs text-ice/75">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.85, delay: 0.4, ease: EASE_LUXURY }}
+                className="mt-7 border-y border-[var(--gold)]/30 px-7 py-4 backdrop-blur-[2px]"
+              >
+                <p className="text-[11px] tracking-wide text-ice/75">
                   Kepada Yth. Bapak/Ibu/Saudara/i
                 </p>
-                <p className="mt-1 font-serif text-xl font-medium text-white">
+                <p className="mt-1.5 font-serif text-xl font-medium text-white">
                   {data.guestName}
                 </p>
-              </div>
+              </motion.div>
 
-              {/* 4. Capsule CTA Button */}
-              <button
+              {/* 4. Tactile Capsule CTA Button */}
+              <motion.button
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.85, delay: 0.55, ease: EASE_LUXURY }}
                 type="button"
                 onClick={handleOpenInvitation}
-                className="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-full bg-white px-8 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-midnight shadow-lg transition-transform duration-250 hover:scale-[1.02] active:scale-[0.98]"
+                className="group mt-8 inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full bg-white px-8 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-midnight shadow-xl transition-all duration-300 hover:scale-[1.03] hover:bg-[#FAF8F5] active:scale-[0.98]"
               >
-                Buka Undangan
-              </button>
+                <Sparkles className="h-3.5 w-3.5 text-[var(--gold)] transition-transform duration-300 group-hover:rotate-12" />
+                <span>Buka Undangan</span>
+              </motion.button>
             </div>
           </motion.div>
         ) : null}
@@ -383,12 +520,12 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
 
       {/* C. Floating Persistent UI (z-40) */}
       <div className="pointer-events-none fixed inset-0 z-40">
-        {/* Top-right floating capsule menu button */}
+        {/* Top-right floating frosted capsule menu */}
         <div className="pointer-events-auto absolute top-4 right-4 flex items-center gap-2 sm:top-6 sm:right-6">
           {data.backHref ? (
             <Link
               href={data.backHref}
-              className="inline-flex h-10 items-center rounded-full border border-white/30 bg-midnight/85 px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white backdrop-blur-md transition-transform hover:scale-[1.02]"
+              className="inline-flex h-10 items-center rounded-full border border-white/25 bg-midnight/75 px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white shadow-md backdrop-blur-md transition-all hover:bg-midnight"
             >
               {data.backLabel || "Kembali"}
             </Link>
@@ -397,7 +534,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             type="button"
             onClick={() => setDrawerOpen((o) => !o)}
             aria-label="Buka menu undangan"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-white/30 bg-midnight/85 px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white shadow-lg backdrop-blur-md transition-transform hover:scale-[1.02]"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-midnight/75 px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white shadow-md backdrop-blur-md transition-all hover:bg-midnight"
           >
             {drawerOpen ? (
               <X className="h-3.5 w-3.5" />
@@ -408,7 +545,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
           </button>
         </div>
 
-        {/* Fullscreen Editorial Menu Drawer (matches main Navbar animation) */}
+        {/* Fullscreen Editorial Menu Drawer */}
         <AnimatePresence>
           {drawerOpen ? (
             <motion.div
@@ -416,46 +553,56 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="pointer-events-auto fixed inset-0 z-50 flex flex-col justify-between bg-midnight p-6 text-white sm:p-10"
+              transition={{ duration: 0.28 }}
+              className="pointer-events-auto fixed inset-0 z-50 flex flex-col justify-between bg-midnight/95 p-6 text-white backdrop-blur-lg sm:p-10"
             >
-              <div className="flex items-center justify-between border-b border-ice/15 pb-5">
-                <span className="font-serif text-2xl font-medium tracking-tight text-white">
-                  {data.coupleTitle}
-                </span>
+              <div className="flex items-center justify-between border-b border-[var(--gold)]/20 pb-5">
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[var(--gold)]">
+                    NAVIGASI UNDANGAN
+                  </p>
+                  <span className="font-serif text-2xl font-medium tracking-tight text-white">
+                    {data.coupleTitle}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Tutup menu undangan"
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-[2px] bg-accent font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-colors hover:bg-deep"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-colors hover:bg-white/15"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
               <nav className="my-auto flex flex-col gap-3">
-                {NAV_SECTIONS.map((sec, idx) => (
-                  <motion.button
-                    key={sec.id}
-                    type="button"
-                    initial={{ opacity: 0, x: 24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{
-                      delay: 0.04 * idx,
-                      duration: 0.35,
-                      ease: EASE_LUXURY,
-                    }}
-                    onClick={() => scrollToSection(sec.id)}
-                    className="flex items-baseline gap-4 border-b border-ice/10 pb-2.5 text-left transition-colors hover:text-ice"
-                  >
-                    <span className="font-mono text-xs text-accent">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="font-serif text-2xl font-medium sm:text-3xl">
-                      {sec.label}
-                    </span>
-                  </motion.button>
-                ))}
+                {NAV_SECTIONS.map((sec, idx) => {
+                  const isActive = activeSectionId === sec.id;
+                  return (
+                    <motion.button
+                      key={sec.id}
+                      type="button"
+                      initial={{ opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        delay: 0.04 * idx,
+                        duration: 0.35,
+                        ease: EASE_LUXURY,
+                      }}
+                      onClick={() => scrollToSection(sec.id)}
+                      className={`flex items-baseline gap-4 border-b border-ice/10 pb-2.5 text-left transition-colors ${
+                        isActive ? "text-[var(--gold)]" : "hover:text-ice"
+                      }`}
+                    >
+                      <span className="font-mono text-xs text-[var(--gold)]/80">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="font-serif text-2xl font-medium sm:text-3xl">
+                        {sec.label}
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </nav>
 
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ice/60">
@@ -465,7 +612,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
           ) : null}
         </AnimatePresence>
 
-        {/* Bottom-right collapsible Guest Badge + Square Utility Buttons */}
+        {/* Bottom-right collapsible Guest Badge + Animated Music Button */}
         <div className="pointer-events-auto absolute right-4 bottom-4 flex items-center gap-2 sm:right-6 sm:bottom-6">
           <AnimatePresence initial={false}>
             {!scrolledPast100 ? (
@@ -475,7 +622,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 animate={{ opacity: 1, width: "auto" }}
                 exit={{ opacity: 0, width: 0 }}
                 transition={{ duration: 0.28, ease: EASE_LUXURY }}
-                className="overflow-hidden whitespace-nowrap rounded-[4px] border border-white/25 bg-midnight/85 px-3 py-2 text-[11px] text-ice backdrop-blur-md"
+                className="overflow-hidden whitespace-nowrap rounded-full border border-white/25 bg-midnight/80 px-3.5 py-2 text-[11px] text-ice shadow-md backdrop-blur-md"
               >
                 Tamu: <strong className="text-white">{data.guestName}</strong>
               </motion.div>
@@ -486,10 +633,23 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             type="button"
             onClick={toggleMusic}
             aria-label={musicPlaying ? "Matikan musik" : "Putar musik"}
-            className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-white/25 bg-midnight/85 text-white backdrop-blur-md transition-transform hover:scale-[1.04]"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--gold)]/45 bg-midnight/85 text-white shadow-lg backdrop-blur-md transition-transform hover:scale-[1.06]"
           >
             {musicPlaying ? (
-              <Pause className="h-4 w-4 text-ice" />
+              <span className="flex items-end gap-[2px] h-3.5">
+                {[0, 1, 2].map((bar) => (
+                  <motion.span
+                    key={bar}
+                    animate={{ height: ["35%", "100%", "45%"] }}
+                    transition={{
+                      duration: 0.75 + bar * 0.15,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="w-[2px] rounded-full bg-[var(--gold)]"
+                  />
+                ))}
+              </span>
             ) : (
               <Music className="h-4 w-4 text-ice" />
             )}
@@ -499,42 +659,64 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
 
       {/* B. Asymmetric Split-Screen Layout */}
       <div className="flex flex-col lg:flex-row">
-        {/* Left Sticky Panel (~62% Desktop only) */}
-        <aside className="relative hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-[62%] lg:shrink-0 lg:overflow-hidden bg-midnight">
-          <motion.div
-            style={{ scale: leftPanelScale }}
-            className="relative h-full w-full"
-          >
-            <Image
-              src={data.coverPhoto}
-              alt={data.coupleTitle}
-              fill
-              priority
-              sizes="62vw"
-              className="object-cover"
-            />
-          </motion.div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/25 to-transparent" />
+        {/* Left Living Sticky Panel (~62% Desktop only) */}
+        <aside className="relative hidden bg-midnight lg:sticky lg:top-0 lg:block lg:h-screen lg:w-[62%] lg:shrink-0 lg:overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={leftShowcasePhoto}
+              initial={{ opacity: 0.35, scale: 1.04 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0.35 }}
+              transition={{ duration: 1.1, ease: EASE_LUXURY }}
+              style={{ scale: leftPanelScale }}
+              className="relative h-full w-full"
+            >
+              <Image
+                src={leftShowcasePhoto}
+                alt={data.coupleTitle}
+                fill
+                priority
+                sizes="62vw"
+                className="object-cover"
+              />
+            </motion.div>
+          </AnimatePresence>
 
+          {/* Editorial Vignette & Inner Hairline Frame */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/20 to-midnight/30" />
+          <div className="pointer-events-none absolute inset-6 rounded-[4px] border border-white/15" />
+
+          {/* Top-left Live Chapter Indicator */}
+          <div className="absolute top-10 left-12 z-10 flex items-center gap-3 text-white/90">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--gold)]/55 bg-midnight/40 font-serif text-xs tracking-wider text-[var(--gold)] backdrop-blur-sm">
+              {data.monogram}
+            </span>
+            <div className="h-px w-8 bg-white/30" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-ice/90">
+              {String(activeChapterIdx + 1).padStart(2, "0")} · {activeChapter.label}
+            </span>
+          </div>
+
+          {/* Bottom-left Editorial Caption */}
           <div className="absolute bottom-12 left-12 z-10 max-w-lg text-white">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-ice/85">
+            <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
               AMERTA EDITORIAL · {data.eventDateLabel}
             </p>
             <h2 className="mt-2 font-serif text-5xl font-medium tracking-tight text-white">
               {data.coupleTitle}
             </h2>
-            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ice/90">
-              {data.quote3Lines}
+            <p className="mt-3 line-clamp-3 border-l border-[var(--gold)]/50 pl-4 text-sm italic leading-relaxed text-ice/90">
+              &ldquo;{data.quote3Lines}&rdquo;
             </p>
           </div>
         </aside>
 
         {/* Right Scrollable Column (~38% Desktop, 100% Mobile) */}
         <main className="w-full lg:w-[38%] lg:min-w-[420px] lg:border-l lg:border-[var(--border-hairline)]">
-          {/* 1. HERO SECTION (100dvh centered with Cover Backdrop) */}
+          {/* 1. HERO SECTION */}
           <section
             id="inv-hero"
-            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[var(--bg-surface)] px-6 py-20 text-center"
+            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[var(--bg-surface)] px-6 py-24 text-center"
           >
             <Image
               src={heroRightPhoto}
@@ -542,13 +724,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 40vw"
-              className="object-cover opacity-20"
+              className="object-cover opacity-[0.16] saturate-75"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/85 via-white/70 to-white/90"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/90 via-white/75 to-[#FAF8F5]/95"
             />
-            {/* z-10 Corner Ornaments (Staggered Entrance after Cover Dissolve) */}
+
+            {/* Corner Ornaments */}
             <motion.div
               initial={{ opacity: 0, x: -24, y: -24 }}
               animate={
@@ -556,8 +739,8 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   ? { opacity: 1, x: 0, y: 0 }
                   : { opacity: 0, x: -24, y: -24 }
               }
-              transition={{ duration: 0.85, ease: EASE_LUXURY }}
-              className="pointer-events-none absolute top-4 left-4 z-10 text-[var(--accent)]"
+              transition={{ duration: 0.9, ease: EASE_LUXURY }}
+              className="pointer-events-none absolute top-5 left-5 z-10 text-[var(--gold)]"
             >
               <CornerOrnament className="h-24 w-24" />
             </motion.div>
@@ -569,30 +752,34 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   ? { opacity: 1, x: 0, y: 0 }
                   : { opacity: 0, x: 24, y: 24 }
               }
-              transition={{ duration: 0.85, delay: 0.12, ease: EASE_LUXURY }}
-              className="pointer-events-none absolute right-4 bottom-4 z-10 text-[var(--accent)]"
+              transition={{ duration: 0.9, delay: 0.12, ease: EASE_LUXURY }}
+              className="pointer-events-none absolute right-5 bottom-5 z-10 text-[var(--gold)]"
             >
               <CornerOrnament className="h-24 w-24" flip />
             </motion.div>
 
             <div className="relative z-20 mx-auto max-w-sm space-y-5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--accent-soft)]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--gold)]">
                 UNDANGAN PERNIKAHAN
               </p>
               <h2 className="font-serif text-4xl font-medium tracking-tight text-[var(--text-primary)] sm:text-5xl">
                 {data.coupleTitle}
               </h2>
-              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <EditorialDivider />
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 {data.eventDateLabel} · {data.eventLocationLabel}
               </p>
-              <p className="pt-2 text-sm italic leading-relaxed text-[var(--text-muted)]">
+              <p className="pt-2 font-serif text-base italic leading-relaxed text-[var(--text-muted)]">
                 &ldquo;{data.quote3Lines}&rdquo;
               </p>
             </div>
 
-            {/* Capsule Mouse Scroll-Down Indicator */}
-            <div className="absolute bottom-8 left-1/2 z-20 -translate-x-1/2">
-              <div className="flex h-10 w-6 justify-center rounded-full border border-[var(--accent)]/45 p-1.5">
+            {/* Scroll-Down Indicator */}
+            <div className="absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2">
+              <span className="font-mono text-[8px] uppercase tracking-[0.28em] text-[var(--text-muted)]/70">
+                Gulir
+              </span>
+              <div className="flex h-9 w-5 justify-center rounded-full border border-[var(--gold)]/60 p-1">
                 <motion.span
                   animate={{ y: [0, 12, 0] }}
                   transition={{
@@ -600,35 +787,41 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     repeat: Infinity,
                     ease: "easeInOut",
                   }}
-                  className="h-2 w-1 rounded-full bg-[var(--accent)]"
+                  className="h-1.5 w-1 rounded-full bg-[var(--accent)]"
                 />
               </div>
             </div>
           </section>
 
-          {/* 2. PROFIL MEMPELAI (1-Col Center + Arch Frame + Horizontal '&' Divider) */}
+          {/* 2. PROFIL MEMPELAI */}
           <section
             id="inv-couple"
-            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-20 text-center"
+            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-24 text-center"
           >
-            <div className="relative z-20 mx-auto max-w-sm space-y-12">
+            <div className="relative z-20 mx-auto max-w-sm space-y-14">
               <motion.div {...FADE_UP_VIEWPORT}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   MEMPELAI BERBAHAGIA
                 </p>
-                <div className="relative mx-auto mt-6 w-52">
-                  <CornerOrnament className="absolute -top-4 -left-4 z-10 h-16 w-16 text-[var(--accent)]" />
-                  <div className="relative z-20 aspect-[3/4] overflow-hidden rounded-t-full rounded-b-[6px] border border-[var(--border-hairline)] bg-white">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                  Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami:
+                </p>
+
+                {/* Groom Arch Portrait with Double-Ring Editorial Frame */}
+                <div className="relative mx-auto mt-8 w-52">
+                  <CornerOrnament className="absolute -top-5 -left-5 z-10 h-16 w-16 text-[var(--gold)]" />
+                  <div className="pointer-events-none absolute -inset-2 rounded-t-full rounded-b-[10px] border border-[var(--gold)]/35" />
+                  <div className="group relative z-20 aspect-[3/4] overflow-hidden rounded-t-full rounded-b-[6px] border border-[var(--border-hairline)] bg-white shadow-sm">
                     <Image
                       src={data.groomPhoto}
                       alt={data.groomName}
                       fill
                       sizes="208px"
-                      className="object-cover"
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
                 </div>
-                <h3 className="mt-5 font-serif text-2xl font-medium text-[var(--text-primary)]">
+                <h3 className="mt-6 font-serif text-2xl font-medium text-[var(--text-primary)]">
                   {data.groomName}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
@@ -639,7 +832,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     href={data.groomInstagram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-transform hover:scale-[1.02]"
+                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/40 bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] shadow-2xs transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
                   >
                     <AtSign className="h-3 w-3" />
                     <span>Instagram</span>
@@ -647,32 +840,34 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 ) : null}
               </motion.div>
 
-              {/* Horizontal Divider with & in center */}
+              {/* Ornamental '&' Divider */}
               <div className="flex items-center gap-4">
-                <span className="h-px flex-1 bg-[var(--border-hairline)]" />
-                <span className="font-serif text-3xl italic text-[var(--accent)]">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[var(--gold)]/45 to-[var(--gold)]/45" />
+                <span className="font-serif text-4xl italic text-[var(--gold)]">
                   &amp;
                 </span>
-                <span className="h-px flex-1 bg-[var(--border-hairline)]" />
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[var(--gold)]/45 to-[var(--gold)]/45" />
               </div>
 
               <motion.div {...FADE_UP_VIEWPORT}>
+                {/* Bride Arch Portrait */}
                 <div className="relative mx-auto w-52">
                   <CornerOrnament
-                    className="absolute -right-4 -bottom-4 z-10 h-16 w-16 text-[var(--accent)]"
+                    className="absolute -right-5 -bottom-5 z-10 h-16 w-16 text-[var(--gold)]"
                     flip
                   />
-                  <div className="relative z-20 aspect-[3/4] overflow-hidden rounded-t-full rounded-b-[6px] border border-[var(--border-hairline)] bg-white">
+                  <div className="pointer-events-none absolute -inset-2 rounded-t-full rounded-b-[10px] border border-[var(--gold)]/35" />
+                  <div className="group relative z-20 aspect-[3/4] overflow-hidden rounded-t-full rounded-b-[6px] border border-[var(--border-hairline)] bg-white shadow-sm">
                     <Image
                       src={data.bridePhoto}
                       alt={data.brideName}
                       fill
                       sizes="208px"
-                      className="object-cover"
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
                 </div>
-                <h3 className="mt-5 font-serif text-2xl font-medium text-[var(--text-primary)]">
+                <h3 className="mt-6 font-serif text-2xl font-medium text-[var(--text-primary)]">
                   {data.brideName}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
@@ -683,7 +878,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     href={data.brideInstagram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-transform hover:scale-[1.02]"
+                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/40 bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] shadow-2xs transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
                   >
                     <AtSign className="h-3 w-3" />
                     <span>Instagram</span>
@@ -693,22 +888,31 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </div>
           </section>
 
-          {/* 3. LOVE STORY / TIMELINE (4 Borderless Zig-Zag Blocks) */}
+          {/* 3. LOVE STORY / TIMELINE (With Chapter Numbers & Subtle Vertical Thread) */}
           <section
             id="inv-story"
-            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-20"
+            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-24"
           >
-            <div className="relative z-20 mx-auto max-w-sm space-y-8">
+            <div className="relative z-20 mx-auto max-w-sm space-y-10">
               <motion.div {...FADE_UP_VIEWPORT} className="text-center">
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   PERJALANAN KAMI
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
                   Love Story
                 </h3>
+                <div className="mt-3">
+                  <EditorialDivider />
+                </div>
               </motion.div>
 
-              <div className="space-y-7 pt-2">
+              <div className="relative space-y-9 pt-2">
+                {/* Subtle vertical editorial thread */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-4 bottom-4 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[var(--gold)]/30 to-transparent"
+                />
+
                 {data.loveStories.slice(0, 4).map((story, idx) => {
                   const photoFirst = idx % 2 === 0;
                   const storyPhoto =
@@ -719,21 +923,23 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     <motion.div
                       key={`${story.year}-${idx}`}
                       {...FADE_UP_VIEWPORT}
-                      className="grid grid-cols-12 items-center gap-4"
+                      className="relative grid grid-cols-12 items-center gap-4"
                     >
                       <div
                         className={`col-span-5 ${
                           photoFirst ? "order-1" : "order-2"
                         }`}
                       >
-                        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[6px] border border-[var(--border-hairline)]">
-                          <Image
-                            src={storyPhoto}
-                            alt={story.title}
-                            fill
-                            sizes="180px"
-                            className="object-cover"
-                          />
+                        <div className="group relative aspect-[3/4] w-full overflow-hidden rounded-[8px] border border-[var(--border-hairline)] bg-white p-1 shadow-xs">
+                          <div className="relative h-full w-full overflow-hidden rounded-[5px]">
+                            <Image
+                              src={storyPhoto}
+                              alt={story.title}
+                              fill
+                              sizes="180px"
+                              className="object-cover transition-transform duration-700 group-hover:scale-105"
+                            />
+                          </div>
                         </div>
                       </div>
                       <div
@@ -743,10 +949,18 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                             : "order-1 text-right"
                         }`}
                       >
-                        <span className="font-mono text-[11px] font-semibold tracking-widest text-[var(--accent-soft)]">
-                          {story.year}
-                        </span>
-                        <h4 className="mt-1 font-serif text-xl font-medium text-[var(--text-primary)]">
+                        <div
+                          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-widest text-[var(--gold)] ${
+                            photoFirst ? "" : "flex-row-reverse"
+                          }`}
+                        >
+                          <span>{String(idx + 1).padStart(2, "0")}</span>
+                          <span className="h-px w-4 bg-[var(--gold)]/50" />
+                          <span className="text-[var(--accent-soft)]">
+                            {story.year}
+                          </span>
+                        </div>
+                        <h4 className="mt-1.5 font-serif text-xl font-medium text-[var(--text-primary)]">
                           {story.title}
                         </h4>
                         <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
@@ -760,10 +974,10 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </div>
           </section>
 
-          {/* 4. COUNTDOWN / SAVE THE DATE (with 1 Cover Backdrop + Tabular Nums + Pill CTA) */}
+          {/* 4. COUNTDOWN / SAVE THE DATE (Editorial Glass Cards) */}
           <section
             id="inv-countdown"
-            className="relative overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-20 text-center"
+            className="relative overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-24 text-center"
           >
             <Image
               src={countdownCoverPhoto}
@@ -774,13 +988,13 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--bg-base)]/80 via-[var(--bg-base)]/75 to-[var(--bg-base)]/85"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F8F6F1]/85 via-[#F8F6F1]/75 to-[#F8F6F1]/90"
             />
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 mx-auto max-w-sm"
             >
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                 SAVE THE DATE
               </p>
               <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
@@ -796,12 +1010,12 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 ].map((unit) => (
                   <div
                     key={unit.label}
-                    className="flex flex-col items-center justify-center py-2"
+                    className="flex flex-col items-center justify-center rounded-lg border border-[var(--gold)]/30 bg-white/75 py-3.5 shadow-2xs backdrop-blur-sm"
                   >
                     <span className="font-serif text-3xl font-medium text-[var(--text-primary)]">
                       {String(unit.value).padStart(2, "0")}
                     </span>
-                    <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <span className="mt-1 font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
                       {unit.label}
                     </span>
                   </div>
@@ -814,25 +1028,24 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-8 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-white transition-transform hover:scale-[1.02]"
+                className="mt-8 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-white shadow-md transition-all hover:scale-[1.02] hover:bg-midnight"
               >
-                <CalendarPlus className="h-3.5 w-3.5" />
+                <CalendarPlus className="h-3.5 w-3.5 text-[var(--gold)]" />
                 <span>Simpan di Kalender</span>
               </a>
             </motion.div>
           </section>
 
-          {/* 5. DATE & PLACE (Organic Curved Divider + Left/Right Ornaments + 2 Vertical Events) */}
+          {/* 5. DATE & PLACE */}
           <section
             id="inv-events"
-            className="relative overflow-x-hidden bg-[var(--bg-surface)] px-6 pt-12 pb-20 text-center"
+            className="relative overflow-x-hidden bg-[var(--bg-surface)] px-6 pt-12 pb-24 text-center"
           >
-            {/* Organic Curved Top Divider */}
             <svg
               viewBox="0 0 400 28"
               fill="none"
               aria-hidden="true"
-              className="mx-auto mb-10 w-full text-[var(--accent)]/30"
+              className="mx-auto mb-10 w-full text-[var(--gold)]/45"
             >
               <path
                 d="M0 14 Q100 0 200 14 T400 14"
@@ -846,7 +1059,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.8, ease: EASE_LUXURY }}
-              className="pointer-events-none absolute top-24 -left-6 z-10 text-[var(--accent)]/35"
+              className="pointer-events-none absolute top-24 -left-6 z-10 text-[var(--gold)]/35"
             >
               <CornerOrnament className="h-20 w-20" />
             </motion.div>
@@ -855,17 +1068,17 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.8, ease: EASE_LUXURY }}
-              className="pointer-events-none absolute right-0 bottom-12 z-10 text-[var(--accent)]/35"
+              className="pointer-events-none absolute right-0 bottom-12 z-10 text-[var(--gold)]/35"
             >
               <CornerOrnament className="h-20 w-20" flip />
             </motion.div>
 
             <motion.div
               {...FADE_UP_VIEWPORT}
-              className="relative z-20 mx-auto max-w-sm space-y-10"
+              className="relative z-20 mx-auto max-w-sm space-y-8"
             >
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   RANGKAIAN ACARA
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
@@ -873,7 +1086,10 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </h3>
               </div>
 
-              <div className="space-y-4 border-y border-[var(--border-hairline)] py-6">
+              <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
+                <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
+                  BAGIAN I
+                </span>
                 <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
                   {data.akadTitle}
                 </h4>
@@ -884,14 +1100,17 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   href={data.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-transform hover:scale-[1.02]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
                 >
                   <MapPin className="h-3.5 w-3.5" />
                   <span>Lihat Lokasi</span>
                 </a>
               </div>
 
-              <div className="space-y-4 pb-2">
+              <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
+                <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
+                  BAGIAN II
+                </span>
                 <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
                   {data.resepsiTitle}
                 </h4>
@@ -902,7 +1121,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   href={data.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-transform hover:scale-[1.02]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
                 >
                   <MapPin className="h-3.5 w-3.5" />
                   <span>Buka Google Maps</span>
@@ -911,14 +1130,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </motion.div>
           </section>
 
-          {/* 6. DRESS CODE GUIDE (Center + 4 Solid Color Circles + Full-Bleed Bottom Photo) */}
+          {/* 6. DRESS CODE GUIDE */}
           <section className="relative overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] pt-20 pb-0 text-center">
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 mx-auto max-w-sm space-y-6 px-6"
             >
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   DRESS CODE GUIDE
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
@@ -926,15 +1145,15 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </h3>
               </div>
 
-              <div className="flex items-center justify-center gap-4">
+              <div className="flex items-center justify-center gap-5">
                 {data.dressCodeColors.slice(0, 4).map((swatch) => (
                   <div
                     key={swatch.name}
-                    className="flex flex-col items-center gap-1.5"
+                    className="group flex flex-col items-center gap-2"
                   >
                     <span
                       style={{ backgroundColor: swatch.hex }}
-                      className="h-10 w-10 rounded-full border border-white shadow-sm"
+                      className="h-11 w-11 rounded-full border-2 border-white shadow-sm ring-1 ring-[var(--gold)]/30 transition-transform duration-300 group-hover:scale-110"
                     />
                     <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
                       {swatch.name}
@@ -944,8 +1163,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               </div>
             </motion.div>
 
-            {/* Single Full-Bleed Photo (Flush Left, Right, Bottom) */}
-            <div className="relative mt-8 aspect-[4/3] w-full overflow-hidden">
+            <div className="relative mt-9 aspect-[4/3] w-full overflow-hidden">
               <Image
                 src={data.dressCodePhoto}
                 alt="Inspirasi palet busana tamu"
@@ -956,14 +1174,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </div>
           </section>
 
-          {/* 7. LIVE STREAMING (Intentional Left-Align right below Landscape Photo) */}
+          {/* 7. LIVE STREAMING */}
           <section className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-16 text-left">
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 mx-auto max-w-sm space-y-4"
             >
-              <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--accent-soft)]">
-                <Radio className="h-3.5 w-3.5" />
+              <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--gold)]">
+                <Radio className="h-3.5 w-3.5 animate-pulse" />
                 <span>LIVE STREAMING</span>
               </div>
               <h3 className="font-serif text-3xl font-medium text-[var(--text-primary)]">
@@ -976,7 +1194,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 href={data.liveStreamUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2 font-mono text-[11px] uppercase tracking-wider text-white transition-transform hover:scale-[1.02]"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2 font-mono text-[11px] uppercase tracking-wider text-white transition-all hover:scale-[1.02] hover:bg-midnight"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>Tonton Live</span>
@@ -984,16 +1202,16 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </motion.div>
           </section>
 
-          {/* 8. VIDEO HIGHLIGHT (Full-width 16:9 YouTube / Video Edge-to-Edge) */}
+          {/* 8. VIDEO HIGHLIGHT */}
           <section className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-16">
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 space-y-4 text-center"
             >
-              <p className="px-6 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+              <p className="px-6 font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                 VIDEO HIGHLIGHT
               </p>
-              <div className="relative aspect-video w-full overflow-hidden bg-midnight">
+              <div className="relative aspect-video w-full overflow-hidden bg-midnight shadow-sm">
                 {parsedVideo && parsedVideo.kind === "youtube" ? (
                   <iframe
                     src={parsedVideo.embedUrl}
@@ -1023,30 +1241,35 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </motion.div>
           </section>
 
-          {/* 9. GALERI / OUR MOMENT (Editorial Varied Grid: 4 Top + 6 Bottom Staggered Zoom-Fade) */}
+          {/* 9. GALERI / OUR MOMENT (Click to Open Lightbox) */}
           <section
             id="inv-gallery"
-            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-20"
+            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-24"
           >
             <div className="relative z-20 mx-auto max-w-sm space-y-6">
               <motion.div {...FADE_UP_VIEWPORT} className="text-center">
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   OUR MOMENT
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
                   Galeri Foto
                 </h3>
+                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                  Ketuk foto untuk memperbesar
+                </p>
               </motion.div>
 
-              {/* Top Batch (4 photos — Asymmetric Editorial: 1 Wide Hero + 2 Portrait + 1 Wide) */}
+              {/* Top Batch */}
               <div className="grid grid-cols-2 gap-2.5">
                 {topBatch.map((src, idx) => {
                   const isWide = idx === 0 || idx === 3;
                   return (
-                    <motion.div
+                    <motion.button
                       key={`top-${src}-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxIdx(idx)}
                       {...FADE_UP_VIEWPORT}
-                      className={`relative overflow-hidden rounded-[6px] border border-[var(--border-hairline)] ${
+                      className={`group relative overflow-hidden rounded-[8px] border border-[var(--border-hairline)] focus:outline-none ${
                         isWide
                           ? "col-span-2 aspect-[16/10]"
                           : "aspect-[3/4]"
@@ -1057,14 +1280,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                         alt={`Momen ${idx + 1}`}
                         fill
                         sizes={isWide ? "380px" : "190px"}
-                        className="object-cover"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
                       />
-                    </motion.div>
+                    </motion.button>
                   );
                 })}
               </div>
 
-              {/* Bottom Batch (8 photos — Balanced 6-Col Mosaic with Zero Empty Gaps) */}
+              {/* Bottom Batch */}
               {bottomBatch.length > 0 ? (
                 <div className="grid grid-cols-6 gap-2.5">
                   {bottomBatch.map((src, idx) => {
@@ -1080,26 +1303,28 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     ];
                     const spanClass = layoutClasses[idx % layoutClasses.length];
                     return (
-                      <motion.div
+                      <motion.button
                         key={`bot-${src}-${idx}`}
-                        initial={{ opacity: 0, scale: 0.92 }}
+                        type="button"
+                        onClick={() => setLightboxIdx(topBatch.length + idx)}
+                        initial={{ opacity: 0, scale: 0.94 }}
                         whileInView={{ opacity: 1, scale: 1 }}
                         viewport={{ once: true, amount: 0.15 }}
                         transition={{
                           duration: 0.7,
-                          delay: (idx % 6) * 0.09,
+                          delay: (idx % 6) * 0.08,
                           ease: EASE_LUXURY,
                         }}
-                        className={`relative overflow-hidden rounded-[6px] border border-[var(--border-hairline)] ${spanClass}`}
+                        className={`group relative overflow-hidden rounded-[8px] border border-[var(--border-hairline)] focus:outline-none ${spanClass}`}
                       >
                         <Image
                           src={src}
                           alt={`Momen galeri ${idx + 5}`}
                           fill
                           sizes="240px"
-                          className="object-cover"
+                          className="object-cover transition-transform duration-700 group-hover:scale-105"
                         />
-                      </motion.div>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1107,46 +1332,47 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </div>
           </section>
 
-          {/* 11. CLOSING QUOTE (Center 4-line Quote + Full-Width Ornamental Strip) */}
+          {/* 11. CLOSING QUOTE */}
           <section className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] pt-20 pb-0 text-center">
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 mx-auto max-w-sm px-6 pb-16"
             >
-              <div className="relative mx-auto mb-7 aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-[var(--border-hairline)]">
-                <Image
-                  src={closingPhoto}
-                  alt="Momen penutup"
-                  fill
-                  sizes="380px"
-                  className="object-cover"
-                />
+              <div className="relative mx-auto mb-8 aspect-[16/10] w-full overflow-hidden rounded-[10px] border border-[var(--gold)]/30 p-1.5 shadow-xs">
+                <div className="relative h-full w-full overflow-hidden rounded-[6px]">
+                  <Image
+                    src={closingPhoto}
+                    alt="Momen penutup"
+                    fill
+                    sizes="380px"
+                    className="object-cover"
+                  />
+                </div>
               </div>
               <p className="font-serif text-lg italic leading-relaxed text-[var(--text-primary)]">
                 &ldquo;{data.closingQuote}&rdquo;
               </p>
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--accent-soft)]">
+              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--gold)]">
                 — {data.closingQuoteSource}
               </p>
             </motion.div>
 
-            {/* Full-width Horizontal Ornamental Strip */}
-            <div className="flex w-full items-center justify-center border-y border-[var(--border-hairline)] bg-[var(--bg-base)] py-3 font-mono text-[10px] uppercase tracking-[0.35em] text-[var(--accent)]/60">
+            <div className="flex w-full items-center justify-center border-y border-[var(--border-hairline)] bg-[var(--bg-base)] py-3.5 font-mono text-[10px] uppercase tracking-[0.38em] text-[var(--gold)]">
               · &nbsp; {data.monogram} &nbsp; · &nbsp; AMERTA &nbsp; ·
             </div>
           </section>
 
-          {/* 12. RSVP & WISHES (Minimalist 1-Col Form + Vertical Radio Group) */}
+          {/* 12. RSVP & WISHES (Tactile Pills + Confirmation Toast + Likeable Wishes) */}
           <section
             id="inv-rsvp"
-            className="relative overflow-x-hidden bg-[var(--bg-surface)] px-6 py-20"
+            className="relative overflow-x-hidden bg-[var(--bg-surface)] px-6 py-24"
           >
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 mx-auto max-w-sm"
             >
               <div className="text-center">
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   RSVP &amp; WISHES
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
@@ -1154,7 +1380,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </h3>
               </div>
 
-              <form onSubmit={handleRsvpSubmit} className="mt-7 space-y-4">
+              <form onSubmit={handleRsvpSubmit} className="mt-8 space-y-4">
                 <div>
                   <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     Nama Tamu
@@ -1165,7 +1391,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     value={rsvpName}
                     onChange={(e) => setRsvpName(e.target.value)}
                     placeholder="Nama lengkap Anda"
-                    className="mt-1.5 min-h-[44px] w-full rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-base)] px-3.5 text-sm focus:border-[var(--accent)] focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-base)] px-3.5 text-sm transition-colors focus:border-[var(--accent)] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -1173,27 +1399,31 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     Konfirmasi Kehadiran
                   </span>
-                  {[
-                    { value: "hadir", label: "Saya Berkenan Hadir" },
-                    { value: "ragu", label: "Masih Menyesuaikan Jadwal" },
-                    { value: "tidak", label: "Berhalangan Hadir" },
-                  ].map((opt) => (
-                    <label
-                      key={opt.value}
-                      className="flex min-h-[40px] cursor-pointer items-center gap-3 rounded-[4px] border border-[var(--border-hairline)] px-3.5 text-xs"
-                    >
-                      <input
-                        type="radio"
-                        name="rsvp-status"
-                        checked={rsvpStatus === opt.value}
-                        onChange={() =>
-                          setRsvpStatus(opt.value as "hadir" | "ragu" | "tidak")
-                        }
-                        className="accent-[var(--accent)]"
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  ))}
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { value: "hadir", label: "Hadir" },
+                      { value: "ragu", label: "Masih Ragu" },
+                      { value: "tidak", label: "Berhalangan" },
+                    ].map((opt) => {
+                      const active = rsvpStatus === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            setRsvpStatus(opt.value as "hadir" | "ragu" | "tidak")
+                          }
+                          className={`min-h-[40px] rounded-lg border px-2 font-mono text-[10px] uppercase tracking-wider transition-all ${
+                            active
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-xs"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:border-[var(--gold)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
@@ -1205,21 +1435,34 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     value={rsvpWish}
                     onChange={(e) => setRsvpWish(e.target.value)}
                     placeholder="Tuliskan doa terbaik untuk kedua mempelai..."
-                    className="mt-1.5 w-full rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-base)] p-3.5 text-sm focus:border-[var(--accent)] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-base)] p-3.5 text-sm transition-colors focus:border-[var(--accent)] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[4px] bg-[var(--accent)] px-5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-white transition-transform hover:scale-[1.01]"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 font-mono text-xs font-medium uppercase tracking-[0.16em] text-white shadow-sm transition-all hover:scale-[1.01] hover:bg-midnight"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>Kirim Ucapan</span>
                 </button>
+
+                <AnimatePresence>
+                  {rsvpSubmitted ? (
+                    <motion.p
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="rounded-lg border border-[var(--gold)]/40 bg-[var(--bg-base)] px-3.5 py-2.5 text-center text-xs text-[var(--accent)]"
+                    >
+                      Terima kasih atas doa restu &amp; konfirmasi Anda.
+                    </motion.p>
+                  ) : null}
+                </AnimatePresence>
               </form>
 
-              <div className="mt-8 space-y-3 border-t border-[var(--border-hairline)] pt-6">
-                <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="mt-9 space-y-3 border-t border-[var(--border-hairline)] pt-6">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                   <span>Ucapan Tamu ({wishes.length})</span>
                   {totalWishPages > 1 ? (
                     <span>
@@ -1241,24 +1484,40 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                           delay: Math.min(idx * 0.03, 0.25),
                           ease: EASE_LUXURY,
                         }}
-                        className="rounded-lg border border-[var(--border-hairline)] bg-white p-4 text-xs shadow-xs"
+                        className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/55 p-4 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-base)] font-serif text-xs font-semibold text-[var(--accent)]">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--gold)]/35 bg-white font-serif text-xs font-semibold text-[var(--accent)]">
                               {w.name.charAt(0).toUpperCase()}
                             </span>
                             <strong className="font-medium text-[var(--text-primary)]">
                               {w.name}
                             </strong>
                           </div>
-                          <span className="rounded-full bg-[var(--bg-base)] px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--accent-soft)]">
+                          <span className="rounded-full border border-[var(--border-hairline)] bg-white px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--accent-soft)]">
                             {w.status}
                           </span>
                         </div>
                         <p className="mt-2.5 pl-9 leading-relaxed text-[var(--text-muted)]">
                           {w.message}
                         </p>
+                        <div className="mt-2 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => toggleLikeWish(w.id)}
+                            aria-label="Sukai ucapan"
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] transition-colors ${
+                              w.liked
+                                ? "text-rose-500"
+                                : "text-[var(--text-muted)]/60 hover:text-rose-400"
+                            }`}
+                          >
+                            <Heart
+                              className={`h-3 w-3 ${w.liked ? "fill-rose-500" : ""}`}
+                            />
+                          </button>
+                        </div>
                       </motion.div>
                     ))}
                   </AnimatePresence>
@@ -1292,14 +1551,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </motion.div>
           </section>
 
-          {/* 13. WEDDING GIFT (Center + Rounded Landscape Header Photo + 50/50 2-Col CTAs) */}
+          {/* 13. WEDDING GIFT (Luxury Keepsake Digital Card) */}
           <section
             id="inv-gift"
-            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-20 text-center"
+            className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-24 text-center"
           >
             <motion.div
               {...FADE_UP_VIEWPORT}
-              className="relative z-20 mx-auto max-w-sm space-y-5"
+              className="relative z-20 mx-auto max-w-sm space-y-6"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border-hairline)]">
                 <Image
@@ -1312,7 +1571,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               </div>
 
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent-soft)]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   WEDDING GIFT
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
@@ -1321,8 +1580,24 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
                   Doa restu Anda merupakan karunia terindah. Apabila berkenan memberikan tanda kasih, dapat disalurkan melalui rekening berikut:
                 </p>
-                <p className="mt-3 rounded-[4px] border border-[var(--border-hairline)] bg-white px-4 py-2.5 font-mono text-xs font-medium text-[var(--text-primary)]">
+              </div>
+
+              {/* Luxury Editorial Bank Card */}
+              <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-midnight via-[#16364D] to-[#0F4C75] p-5 text-left text-white shadow-lg">
+                <div className="pointer-events-none absolute -top-8 -right-8 h-28 w-28 rounded-full bg-[var(--gold)]/15 blur-xl" />
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.26em] text-[var(--gold)]">
+                    DIGITAL GIFT CARD
+                  </span>
+                  <span className="font-serif text-sm tracking-widest text-white/75">
+                    {data.monogram}
+                  </span>
+                </div>
+                <p className="mt-5 font-mono text-sm tracking-wider text-white">
                   {data.bankAccountText}
+                </p>
+                <p className="mt-2 font-serif text-xs italic text-ice/75">
+                  {data.coupleTitle}
                 </p>
               </div>
 
@@ -1330,11 +1605,11 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 <button
                   type="button"
                   onClick={handleCopyGift}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[4px] border border-[var(--accent)] bg-white px-3 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--accent)]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--accent)] bg-white px-3 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--bg-base)]"
                 >
                   {copiedGift ? (
                     <>
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
                       <span>Tersalin</span>
                     </>
                   ) : (
@@ -1348,37 +1623,114 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   href={giftConfirmWaUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[4px] bg-[var(--accent)] px-3 font-mono text-[10px] font-medium uppercase tracking-wider text-white"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3 font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-all hover:bg-midnight"
                 >
-                  <Gift className="h-3.5 w-3.5" />
+                  <Gift className="h-3.5 w-3.5 text-[var(--gold)]" />
                   <span>Konfirmasi</span>
                 </a>
               </div>
             </motion.div>
           </section>
 
-          {/* 14. CLOSING & FOOTER (Monogram Bookend + Thank-you + Small Credit) */}
-          <footer className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-midnight px-6 py-20 text-center text-white">
+          {/* 14. CLOSING & FOOTER */}
+          <footer className="relative overflow-x-hidden border-t border-[var(--gold)]/20 bg-midnight px-6 py-24 text-center text-white">
             <motion.div
               {...FADE_UP_VIEWPORT}
               className="relative z-20 mx-auto max-w-sm space-y-5"
             >
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-t-full rounded-b-[4px] border border-ice/45 bg-white/5 font-serif text-xl tracking-widest text-ice">
+              <div className="mx-auto flex h-20 w-16 items-center justify-center rounded-t-full rounded-b-[4px] border border-[var(--gold)]/55 bg-white/5 font-serif text-xl tracking-widest text-ice">
                 {data.monogram}
               </div>
               <p className="text-xs leading-relaxed text-ice/80">
                 Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
               </p>
-              <p className="font-serif text-2xl font-medium text-white">
+              <p className="font-serif text-3xl font-medium text-white">
                 {data.coupleTitle}
               </p>
-              <p className="pt-6 font-mono text-[10px] uppercase tracking-[0.22em] text-ice/55">
+              <EditorialDivider />
+              <p className="pt-4 font-mono text-[10px] uppercase tracking-[0.24em] text-ice/55">
                 Crafted by Amerta Digital Atelier
               </p>
             </motion.div>
           </footer>
         </main>
       </div>
+
+      {/* Fullscreen Interactive Gallery Lightbox */}
+      <AnimatePresence>
+        {lightboxIdx !== null && lightboxPhotos[lightboxIdx] ? (
+          <motion.div
+            key="gallery-lightbox"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setLightboxIdx(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-midnight/95 p-4 backdrop-blur-md sm:p-8"
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              aria-label="Tutup galeri"
+              className="absolute top-5 right-5 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((prev) =>
+                  prev === null
+                    ? null
+                    : (prev - 1 + lightboxPhotos.length) % lightboxPhotos.length
+                );
+              }}
+              aria-label="Foto sebelumnya"
+              className="absolute left-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+
+            <motion.div
+              key={lightboxPhotos[lightboxIdx]}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.35, ease: EASE_LUXURY }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative h-[78vh] w-full max-w-3xl overflow-hidden rounded-lg"
+            >
+              <Image
+                src={lightboxPhotos[lightboxIdx]}
+                alt={`Galeri ${lightboxIdx + 1}`}
+                fill
+                sizes="90vw"
+                className="object-contain"
+              />
+            </motion.div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((prev) =>
+                  prev === null ? null : (prev + 1) % lightboxPhotos.length
+                );
+              }}
+              aria-label="Foto berikutnya"
+              className="absolute right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+
+            <span className="absolute bottom-5 left-1/2 -translate-x-1/2 font-mono text-[11px] tracking-[0.25em] text-ice/80">
+              {String(lightboxIdx + 1).padStart(2, "0")} /{" "}
+              {String(lightboxPhotos.length).padStart(2, "0")}
+            </span>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
