@@ -143,6 +143,36 @@ export function TemplateLiveEditor({
   const previewRef = React.useRef<HTMLDivElement | null>(null);
   const tplConfig = useMemo(() => getTemplateFormConfig(templateSlug), [templateSlug]);
 
+  const savedInvData = submission?.invitation_data as
+    | (Partial<InvitationData> & {
+        uploadedCoverUrl?: string;
+        uploadedGroomUrl?: string;
+        uploadedBrideUrl?: string;
+        coverMediaType?: "photo" | "video";
+      })
+    | undefined;
+
+  const [coverMediaType, setCoverMediaType] = useState<"photo" | "video">(
+    savedInvData?.coverMediaType ?? "photo"
+  );
+  const [uploadedCoverUrl, setUploadedCoverUrl] = useState<string>(
+    savedInvData?.uploadedCoverUrl ?? ""
+  );
+  const [uploadedGroomUrl, setUploadedGroomUrl] = useState<string>(
+    savedInvData?.uploadedGroomUrl ?? ""
+  );
+  const [uploadedBrideUrl, setUploadedBrideUrl] = useState<string>(
+    savedInvData?.uploadedBrideUrl ?? ""
+  );
+
+  const coverUsed = coverMediaType === "photo" && uploadedCoverUrl ? 1 : 0;
+  const coupleUsed = (uploadedGroomUrl ? 1 : 0) + (uploadedBrideUrl ? 1 : 0);
+  const storyUsed = data.loveStories.filter((s) =>
+    Boolean((s as { photo?: string }).photo?.trim())
+  ).length;
+  const totalPhotosUsed = coverUsed + coupleUsed + storyUsed + photos.length;
+  const remainingPhotoQuota = Math.max(0, maxPhotos - totalPhotosUsed);
+
   const scrollToKeywords = (targets: string[]) => {
     const container = previewRef.current;
     if (!container) return;
@@ -295,16 +325,91 @@ export function TemplateLiveEditor({
     scrollToField(key, prevVal);
   };
 
+  const uploadSinglePhoto = async (file: File): Promise<string | null> => {
+    if (!submission) return null;
+    const optimized = await compressImageToWebp(file);
+    const fd = new FormData();
+    fd.append("file", optimized);
+    fd.append("token", submission.token);
+    const res = await fetch("/api/client-upload", {
+      method: "POST",
+      body: fd,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.url) {
+      throw new Error(json.error || "Gagal mengunggah foto.");
+    }
+    return json.url as string;
+  };
+
+  const handleSlotUpload = async (
+    slot: "cover" | "groom" | "bride" | { storyIdx: number },
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (mode === "demo" || isLocked || !submission) return;
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const alreadyHasSlotPhoto =
+      slot === "cover"
+        ? Boolean(uploadedCoverUrl)
+        : slot === "groom"
+        ? Boolean(uploadedGroomUrl)
+        : slot === "bride"
+        ? Boolean(uploadedBrideUrl)
+        : Boolean((data.loveStories[slot.storyIdx] as { photo?: string } | undefined)?.photo?.trim());
+
+    if (!alreadyHasSlotPhoto && remainingPhotoQuota <= 0) {
+      setFeedback({
+        type: "error",
+        text: `Kuota foto paket (${maxPhotos} foto) sudah penuh. Hapus foto lain terlebih dahulu.`,
+      });
+      return;
+    }
+
+    setUploading(true);
+    setFeedback(null);
+    try {
+      const url = await uploadSinglePhoto(file);
+      if (!url) return;
+      if (slot === "cover") {
+        setUploadedCoverUrl(url);
+        updateField("coverPhoto", url);
+      } else if (slot === "groom") {
+        setUploadedGroomUrl(url);
+        updateField("groomPhoto", url);
+      } else if (slot === "bride") {
+        setUploadedBrideUrl(url);
+        updateField("bridePhoto", url);
+      } else {
+        const next = [...data.loveStories];
+        next[slot.storyIdx] = {
+          ...next[slot.storyIdx],
+          photo: url,
+        } as (typeof next)[number];
+        updateField("loveStories", next);
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal mengunggah foto.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (mode === "demo" || isLocked || !submission) return;
     const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
     if (files.length === 0) return;
 
-    const remaining = maxPhotos - photos.length;
-    if (remaining <= 0) {
+    if (remainingPhotoQuota <= 0) {
       setFeedback({
         type: "error",
-        text: `Maksimal ${maxPhotos} foto untuk paket ini sudah tercapai.`,
+        text: `Kuota foto paket (${maxPhotos} foto) sudah penuh. Sisa kuota galeri: 0.`,
       });
       return;
     }
@@ -313,19 +418,9 @@ export function TemplateLiveEditor({
     setFeedback(null);
     try {
       const uploaded: ClientPhotoItem[] = [];
-      for (const file of files.slice(0, remaining)) {
-        const optimized = await compressImageToWebp(file);
-        const fd = new FormData();
-        fd.append("file", optimized);
-        fd.append("token", submission.token);
-        const res = await fetch("/api/client-upload", {
-          method: "POST",
-          body: fd,
-        });
-        const json = await res.json();
-        if (res.ok && json.url) {
-          uploaded.push({ url: json.url });
-        }
+      for (const file of files.slice(0, remainingPhotoQuota)) {
+        const url = await uploadSinglePhoto(file);
+        if (url) uploaded.push({ url });
       }
       if (uploaded.length > 0) {
         const nextPhotos = [...photos, ...uploaded];
@@ -333,20 +428,16 @@ export function TemplateLiveEditor({
         const urls = nextPhotos.map((p) => p.url);
         setData((prev) => ({
           ...prev,
-          coverPhoto: urls[0] ?? prev.coverPhoto,
-          groomPhoto: urls[1] ?? prev.groomPhoto,
-          bridePhoto: urls[2] ?? prev.bridePhoto,
           galleryPhotos: urls.length > 0 ? urls : prev.galleryPhotos,
         }));
       }
-    } catch {
+    } catch (err) {
       setFeedback({
         type: "error",
-        text: "Gagal mengunggah foto. Silakan coba lagi.",
+        text: err instanceof Error ? err.message : "Gagal mengunggah foto. Silakan coba lagi.",
       });
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   };
 
@@ -357,13 +448,22 @@ export function TemplateLiveEditor({
     const urls = nextPhotos.map((p) => p.url);
     setData((prev) => ({
       ...prev,
-      coverPhoto: urls[0] ?? initialData.coverPhoto,
       galleryPhotos: urls.length > 0 ? urls : initialData.galleryPhotos,
     }));
   };
 
   const handleSave = async () => {
     if (mode === "demo" || isLocked || !submission) return;
+    if (
+      coverMediaType === "video" &&
+      !/youtu\.be|youtube\.com/i.test(data.videoUrl ?? "")
+    ) {
+      setFeedback({
+        type: "error",
+        text: "Jika Cover/Media menggunakan Video, wajib memasukkan URL YouTube yang valid.",
+      });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -381,7 +481,13 @@ export function TemplateLiveEditor({
         extra_notes: extraNotes || data.bankAccountText,
         whatsapp_number: data.giftConfirmWaNumber,
         photos,
-        invitation_data: data as unknown as Record<string, unknown>,
+        invitation_data: {
+          ...data,
+          coverMediaType,
+          uploadedCoverUrl,
+          uploadedGroomUrl,
+          uploadedBrideUrl,
+        } as unknown as Record<string, unknown>,
       });
       setFeedback({
         type: res.ok ? "success" : "error",
@@ -401,7 +507,7 @@ export function TemplateLiveEditor({
     { id: "mempelai", label: "Mempelai" },
     { id: "acara", label: "Acara" },
     { id: "cerita", label: "Cerita & Hadiah" },
-    { id: "foto", label: `Foto (${photos.length}/${maxPhotos})` },
+    { id: "foto", label: `Foto (${totalPhotosUsed}/${maxPhotos})` },
   ];
 
   return (
@@ -754,21 +860,47 @@ export function TemplateLiveEditor({
                         className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
                         placeholder="Cerita singkat..."
                       />
-                      <input
-                        type="text"
-                        disabled={isLocked}
-                        value={(story as { photo?: string }).photo ?? ""}
-                        onChange={(e) => {
-                          const next = [...data.loveStories];
-                          next[idx] = {
-                            ...next[idx],
-                            photo: e.target.value,
-                          } as (typeof next)[number];
-                          updateField("loveStories", next);
-                        }}
-                        className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
-                        placeholder="URL Foto Love Story (opsional)"
-                      />
+                      {mode === "client" && maxPhotos > 0 && (
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          {(story as { photo?: string }).photo ? (
+                            <div className="flex items-center gap-2">
+                              <img
+                                src={(story as { photo?: string }).photo}
+                                alt={`Story ${idx + 1}`}
+                                className="h-10 w-10 rounded object-cover border border-neutral-200"
+                              />
+                              {!isLocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = [...data.loveStories];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      photo: "",
+                                    } as (typeof next)[number];
+                                    updateField("loveStories", next);
+                                  }}
+                                  className="text-[11px] font-medium text-rose-600 hover:underline"
+                                >
+                                  Hapus Foto
+                                </button>
+                              )}
+                            </div>
+                          ) : !isLocked ? (
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50">
+                              <Upload className="h-3 w-3" />
+                              Upload Foto Story (1 kuota)
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploading || isLocked || remainingPhotoQuota <= 0}
+                                onChange={(e) => handleSlotUpload({ storyIdx: idx }, e)}
+                                className="hidden"
+                              />
+                            </label>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -820,19 +952,10 @@ export function TemplateLiveEditor({
             )}
 
             {activeTab === "foto" && (
-              <div className="space-y-3">
-                {mode === "client" && submission && (
-              <Link
-                href={`/client/${submission.token}/tamu`}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/15 bg-black/5 px-4 py-2 text-xs font-semibold hover:bg-black/10 transition"
-              >
-                <Users className="h-3.5 w-3.5" />
-                Kelola Tamu &amp; Share WA ({submission.guests?.length ?? 0})
-              </Link>
-            )}
-            {mode === "demo" ? (
+              <div className="space-y-4">
+                {mode === "demo" ? (
                   <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
-                    Upload foto dinonaktifkan pada mode demo. Pada dashboard klien asli, Anda dapat mengunggah foto sesuai kuota paket.
+                    Upload foto dinonaktifkan pada mode demo. Pada dashboard klien asli, kuota foto otomatis terbagi untuk Cover/Hero (atau Video YouTube), Foto Mempelai Pria &amp; Wanita, Foto Love Story, dan sisanya untuk Galeri.
                   </p>
                 ) : maxPhotos === 0 ? (
                   <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
@@ -840,47 +963,257 @@ export function TemplateLiveEditor({
                   </p>
                 ) : (
                   <>
-                    {!isLocked && (
-                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-50 p-4 text-center hover:border-sky-500">
-                        <Upload className="h-5 w-5 text-sky-600" />
-                        <span className="mt-1 text-xs font-medium text-neutral-700">
-                          {uploading ? "Mengunggah..." : "Pilih / Upload Foto"}
+                    {/* Live Quota Summary */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+                      <div className="flex items-center justify-between font-semibold text-slate-800">
+                        <span>Kuota Foto Paket</span>
+                        <span>
+                          {totalPhotosUsed} / {maxPhotos} Terpakai
                         </span>
-                        <span className="text-[11px] text-neutral-500">
-                          Maksimal {maxPhotos} foto ({photos.length}/{maxPhotos} terpakai)
+                      </div>
+                      <p className="text-[11px] text-slate-600">
+                        Cover ({coverUsed}) · Mempelai ({coupleUsed}) · Story ({storyUsed}) · Galeri ({photos.length}) ·{" "}
+                        <strong className="text-sky-700">
+                          Sisa Galeri: {remainingPhotoQuota}
+                        </strong>
+                      </p>
+                    </div>
+
+                    {/* 1. Cover / Hero (Foto atau Video YouTube) */}
+                    <div className="rounded-xl border border-neutral-200 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-neutral-800">
+                          1. Cover / Hero (Kiri Desktop)
                         </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          disabled={uploading || isLocked}
-                          onChange={handlePhotoUpload}
-                          className="hidden"
+                        <div className="flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5 text-[11px]">
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => setCoverMediaType("photo")}
+                            className={`rounded-md px-2 py-0.5 font-medium ${
+                              coverMediaType === "photo"
+                                ? "bg-white text-neutral-900 shadow-xs"
+                                : "text-neutral-500"
+                            }`}
+                          >
+                            Foto (1 slot)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => {
+                              setCoverMediaType("video");
+                              if (uploadedCoverUrl) {
+                                setUploadedCoverUrl("");
+                                updateField("coverPhoto", initialData.coverPhoto);
+                              }
+                            }}
+                            className={`rounded-md px-2 py-0.5 font-medium ${
+                              coverMediaType === "video"
+                                ? "bg-white text-neutral-900 shadow-xs"
+                                : "text-neutral-500"
+                            }`}
+                          >
+                            Video YT (0 slot)
+                          </button>
+                        </div>
+                      </div>
+
+                      {coverMediaType === "video" ? (
+                        <FieldInput
+                          label="Link YouTube Wajib (hemat 1 kuota foto)"
+                          value={data.videoUrl ?? ""}
+                          disabled={isLocked}
+                          onChange={(v) => updateField("videoUrl", v)}
+                          placeholder="https://www.youtube.com/watch?v=..."
                         />
-                      </label>
-                    )}
-                    <div className="grid grid-cols-3 gap-2">
-                      {photos.map((p, idx) => (
-                        <div
-                          key={idx}
-                          className="group relative aspect-square overflow-hidden rounded-lg border border-neutral-200"
-                        >
-                          <img
-                            src={p.url}
-                            alt={`Foto ${idx + 1}`}
-                            className="h-full w-full object-cover"
-                          />
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          {uploadedCoverUrl ? (
+                            <div className="relative h-14 w-14 overflow-hidden rounded-lg border border-neutral-200">
+                              <img
+                                src={uploadedCoverUrl}
+                                alt="Cover"
+                                className="h-full w-full object-cover"
+                              />
+                              {!isLocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setUploadedCoverUrl("");
+                                    updateField("coverPhoto", initialData.coverPhoto);
+                                  }}
+                                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          ) : null}
                           {!isLocked && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemovePhoto(idx)}
-                              className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white opacity-0 transition group-hover:opacity-100"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
+                            <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 text-xs font-medium text-neutral-700 hover:border-sky-500">
+                              <Upload className="h-3.5 w-3.5" />
+                              {uploadedCoverUrl ? "Ganti Foto Cover" : "Upload Foto Cover"}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploading || isLocked}
+                                onChange={(e) => handleSlotUpload("cover", e)}
+                                className="hidden"
+                              />
+                            </label>
                           )}
                         </div>
-                      ))}
+                      )}
+                    </div>
+
+                    {/* 2. Foto Mempelai Pria & Wanita */}
+                    <div className="rounded-xl border border-neutral-200 p-3 space-y-2.5">
+                      <span className="block text-xs font-semibold text-neutral-800">
+                        2. Foto Mempelai Pria &amp; Wanita
+                      </span>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {/* Groom */}
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 text-center space-y-1.5">
+                          <p className="text-[11px] font-medium text-neutral-700">
+                            Mempelai Pria
+                          </p>
+                          {uploadedGroomUrl && (
+                            <div className="relative mx-auto h-16 w-16 overflow-hidden rounded-lg border">
+                              <img
+                                src={uploadedGroomUrl}
+                                alt="Mempelai Pria"
+                                className="h-full w-full object-cover"
+                              />
+                              {!isLocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setUploadedGroomUrl("");
+                                    updateField("groomPhoto", initialData.groomPhoto);
+                                  }}
+                                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {!isLocked && (
+                            <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50">
+                              <Upload className="h-3 w-3" />
+                              {uploadedGroomUrl ? "Ganti" : "Upload"}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploading || isLocked}
+                                onChange={(e) => handleSlotUpload("groom", e)}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                        </div>
+
+                        {/* Bride */}
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 text-center space-y-1.5">
+                          <p className="text-[11px] font-medium text-neutral-700">
+                            Mempelai Wanita
+                          </p>
+                          {uploadedBrideUrl && (
+                            <div className="relative mx-auto h-16 w-16 overflow-hidden rounded-lg border">
+                              <img
+                                src={uploadedBrideUrl}
+                                alt="Mempelai Wanita"
+                                className="h-full w-full object-cover"
+                              />
+                              {!isLocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setUploadedBrideUrl("");
+                                    updateField("bridePhoto", initialData.bridePhoto);
+                                  }}
+                                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {!isLocked && (
+                            <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50">
+                              <Upload className="h-3 w-3" />
+                              {uploadedBrideUrl ? "Ganti" : "Upload"}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploading || isLocked}
+                                onChange={(e) => handleSlotUpload("bride", e)}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 3. Galeri Foto (Sisa Kuota) */}
+                    <div className="space-y-2.5">
+                      <span className="block text-xs font-semibold text-neutral-800">
+                        3. Galeri Foto (Sisa Kuota: {remainingPhotoQuota})
+                      </span>
+                      {!isLocked && (
+                        <label
+                          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center ${
+                            remainingPhotoQuota > 0
+                              ? "cursor-pointer border-neutral-300 bg-neutral-50 hover:border-sky-500"
+                              : "cursor-not-allowed border-neutral-200 bg-neutral-100 opacity-60"
+                          }`}
+                        >
+                          <Upload className="h-5 w-5 text-sky-600" />
+                          <span className="mt-1 text-xs font-medium text-neutral-700">
+                            {uploading
+                              ? "Mengunggah..."
+                              : remainingPhotoQuota > 0
+                              ? "Pilih / Upload Foto Galeri"
+                              : "Kuota Foto Penuh"}
+                          </span>
+                          <span className="text-[11px] text-neutral-500">
+                            Sisa kuota untuk galeri: {remainingPhotoQuota} foto
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            disabled={uploading || isLocked || remainingPhotoQuota <= 0}
+                            onChange={handlePhotoUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                      <div className="grid grid-cols-3 gap-2">
+                        {photos.map((p, idx) => (
+                          <div
+                            key={idx}
+                            className="group relative aspect-square overflow-hidden rounded-lg border border-neutral-200"
+                          >
+                            <img
+                              src={p.url}
+                              alt={`Galeri ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                            {!isLocked && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePhoto(idx)}
+                                className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white opacity-0 transition group-hover:opacity-100"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </>
                 )}

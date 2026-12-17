@@ -252,19 +252,29 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   const [autoScroll, setAutoScroll] = useState(false);
 
   const { playing, play, toggle } = useRindik(BALI.music.audioUrl);
-  const photos = BALI.assets.galleryPhotos;
-  const heroSlides = [
-    {
-      url: BALI.assets.coupleMain,
-      position: "50% 20%",
-      alt: "Arya dan Candra dalam busana Payas Madya Bali",
-    },
-    {
-      url: BALI.assets.coupleAlt,
-      position: "50% 30%",
-      alt: "Arya dan Candra berjalan di Taman Air Tirta Gangga",
-    },
-  ];
+  const photos = data?.galleryPhotos?.length
+    ? data.galleryPhotos
+    : BALI.assets.galleryPhotos;
+  const heroSlides = data?.coverPhoto?.trim()
+    ? [
+        {
+          url: data.coverPhoto.trim(),
+          position: "50% 20%",
+          alt: `${data?.coupleTitle || "Pasangan"} — Cover`,
+        },
+      ]
+    : [
+        {
+          url: BALI.assets.coupleMain,
+          position: "50% 20%",
+          alt: "Arya dan Candra dalam busana Payas Madya Bali",
+        },
+        {
+          url: BALI.assets.coupleAlt,
+          position: "50% 30%",
+          alt: "Arya dan Candra berjalan di Taman Air Tirta Gangga",
+        },
+      ];
   const baseEvent =
     eventTab === "pawiwahan" ? BALI.event.pawiwahan : BALI.event.resepsi;
   const activeEventInfo =
@@ -1147,7 +1157,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 <div className="relative mx-auto h-[310px] w-[250px]">
                   <div className="absolute inset-x-[22%] bottom-[15%] top-[16.5%] overflow-hidden rounded-[14px] bg-[#E8D8C3]">
                     <img
-                      src={BALI.assets.groomSolo}
+                      src={data?.groomPhoto?.trim() || BALI.assets.groomSolo}
                       alt={groomFull}
                       loading="lazy"
                       decoding="async"
@@ -1267,7 +1277,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 <div className="relative mx-auto h-[310px] w-[250px]">
                   <div className="absolute inset-x-[22%] bottom-[15%] top-[16.5%] overflow-hidden rounded-[14px] bg-[#E8D8C3]">
                     <img
-                      src={BALI.assets.brideSolo}
+                      src={data?.bridePhoto?.trim() || BALI.assets.brideSolo}
                       alt={brideFull}
                       loading="lazy"
                       decoding="async"

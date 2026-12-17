@@ -412,10 +412,12 @@ export function KratonStorybookTemplate({
     data?.eventLocationLabel || WEDDING_DATA.event.locationShort;
   const targetDateIso = data?.targetDateIso || WEDDING_DATA.event.targetDateIso;
 
-  const bridePhoto = assets.brideSolo;
-  const groomPhoto = assets.groomSolo;
-  const coupleMainPhoto = assets.coupleMain;
-  const coupleStoryPhoto = assets.coupleStory;
+  const bridePhoto = data?.bridePhoto?.trim() || assets.brideSolo;
+  const groomPhoto = data?.groomPhoto?.trim() || assets.groomSolo;
+  const coupleMainPhoto = data?.coverPhoto?.trim() || assets.coupleMain;
+  const coupleStoryPhoto =
+    (data?.loveStories?.[0] as { photo?: string } | undefined)?.photo?.trim() ||
+    assets.coupleStory;
 
   const [guestName, setGuestName] = useState(
     data?.guestName || "Tamu Undangan"
@@ -637,7 +639,15 @@ export function KratonStorybookTemplate({
     }
   };
 
-  const galleryItems = useMemo(() => WEDDING_DATA.gallery, []);
+  const galleryItems = useMemo(() => {
+    if (data?.galleryPhotos?.length) {
+      return data.galleryPhotos.map((src, idx) => ({
+        src,
+        caption: `Momen ${idx + 1}`,
+      }));
+    }
+    return WEDDING_DATA.gallery;
+  }, [data?.galleryPhotos]);
 
   const quickNavItems = [
     { key: "hero", label: "Pembuka" },
