@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  BookOpen,
+  ArrowRight,
   CheckCircle2,
   Edit3,
   Eye,
   HelpCircle,
   Lock,
+  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -53,7 +54,7 @@ export function TemplateLiveEditor({
 
   const [panelOpen, setPanelOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<EditorTab>("mempelai");
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -85,7 +86,7 @@ export function TemplateLiveEditor({
     try {
       const seen = window.localStorage.getItem(onboardingKey);
       if (!seen) {
-        setShowOnboarding(true);
+        setOnboardingStep(0);
       }
     } catch {
       // ignore storage errors
@@ -93,13 +94,21 @@ export function TemplateLiveEditor({
   }, [onboardingKey]);
 
   const dismissOnboarding = () => {
-    setShowOnboarding(false);
+    setOnboardingStep(null);
     try {
       window.localStorage.setItem(onboardingKey, "1");
     } catch {
       // ignore
     }
   };
+
+  const waOrderUrl = useMemo(() => {
+    const num = (data.giftConfirmWaNumber || "6281234567890").replace(/\D/g, "");
+    const text = encodeURIComponent(
+      `Halo Amerta, saya tertarik memesan template undangan "${productName}" setelah mencoba Live Demo.`
+    );
+    return `https://wa.me/${num}?text=${text}`;
+  }, [data.giftConfirmWaNumber, productName]);
 
   const updateField = <K extends keyof InvitationData>(
     key: K,
@@ -218,33 +227,33 @@ export function TemplateLiveEditor({
   ];
 
   return (
-    <div className="relative flex min-h-screen w-full bg-neutral-950">
+    <div className="relative flex min-h-screen w-full bg-slate-50">
       {/* Side Panel Editor */}
       {panelOpen && (
-        <aside className="fixed inset-y-0 left-0 z-50 flex w-full max-w-[390px] flex-col border-r border-neutral-200 bg-white text-neutral-900 shadow-2xl">
+        <aside className="fixed inset-y-0 left-0 z-50 flex w-full max-w-[390px] flex-col border-r border-slate-200/80 bg-white/95 backdrop-blur-xl text-slate-900 shadow-[4px_0_24px_rgba(15,23,42,0.06)]">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-sky-700">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700">
                   {mode === "demo" ? "Live Demo Editor" : "Dashboard Klien"}
                 </span>
                 {submission?.package_name && (
-                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-medium text-sky-800">
+                  <span className="rounded-full bg-sky-50 border border-sky-200/60 px-2 py-0.5 text-[10px] font-medium text-sky-800">
                     {submission.package_name}
                   </span>
                 )}
               </div>
-              <h2 className="text-sm font-bold text-neutral-900 line-clamp-1">
+              <h2 className="mt-0.5 text-sm font-bold text-slate-900 line-clamp-1">
                 {productName}
               </h2>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setShowOnboarding(true)}
+                onClick={() => setOnboardingStep(0)}
                 title="Panduan Pengisian"
-                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
               >
                 <HelpCircle className="h-4 w-4" />
               </button>
@@ -252,7 +261,7 @@ export function TemplateLiveEditor({
                 type="button"
                 onClick={() => setPanelOpen(false)}
                 title="Tutup Panel"
-                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
@@ -303,21 +312,56 @@ export function TemplateLiveEditor({
           )}
 
           {/* Tabs */}
-          <div className="flex border-b border-neutral-200 bg-neutral-50 px-2 pt-2 gap-1 overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`whitespace-nowrap rounded-t-lg px-3 py-2 text-xs font-medium transition ${
-                  activeTab === tab.id
-                    ? "bg-white text-sky-700 border border-b-0 border-neutral-200"
-                    : "text-neutral-600 hover:text-neutral-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="relative">
+            <div
+              className={`flex border-b border-slate-200/80 bg-slate-50/70 px-3 py-2 gap-1.5 overflow-x-auto ${
+                onboardingStep === 0 ? "ring-2 ring-sky-500 ring-inset bg-sky-50/50" : ""
+              }`}
+            >
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    activeTab === tab.id
+                      ? "bg-white text-sky-700 shadow-xs border border-slate-200/80"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {onboardingStep === 0 && (
+              <div className="absolute left-3 right-3 top-full z-50 mt-2 rounded-xl border border-sky-200 bg-white p-3.5 shadow-xl">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-bold text-sky-800">
+                    1. Pilih Bagian Data
+                  </p>
+                  <button
+                    type="button"
+                    onClick={dismissOnboarding}
+                    className="text-[11px] text-slate-400 hover:text-slate-600"
+                  >
+                    Lewati
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Klik tab di atas untuk mengisi data mempelai, jadwal acara, cerita cinta, atau foto. Aset desain template terkunci otomatis.
+                </p>
+                <div className="mt-2.5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setOnboardingStep(1)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800"
+                  >
+                    Lanjut <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Form Body */}
@@ -636,7 +680,38 @@ export function TemplateLiveEditor({
           </div>
 
           {/* Footer Action */}
-          <div className="border-t border-neutral-200 bg-white p-4 space-y-2">
+          <div className="relative border-t border-slate-200/80 bg-white p-4 space-y-2">
+            {onboardingStep === 2 && (
+              <div className="absolute bottom-full left-3 right-3 z-50 mb-2 rounded-xl border border-sky-200 bg-white p-3.5 shadow-xl">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-bold text-sky-800">
+                    {mode === "demo" ? "3. Pesan Template Ini" : "3. Simpan Data Undangan"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={dismissOnboarding}
+                    className="text-[11px] text-slate-400 hover:text-slate-600"
+                  >
+                    Tutup
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  {mode === "demo"
+                    ? "Suka dengan tampilannya? Klik Pesan Sekarang di bawah untuk order template ini via WhatsApp."
+                    : `Setelah semua data terisi, klik Simpan & Kirim Data. Kuota revisi Anda: ${revisionsAllowed}x.`}
+                </p>
+                <div className="mt-2.5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={dismissOnboarding}
+                    className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800"
+                  >
+                    <CheckCircle2 className="h-3 w-3" /> Selesai
+                  </button>
+                </div>
+              </div>
+            )}
+
             {feedback && (
               <div
                 className={`rounded-lg px-3 py-2 text-xs ${
@@ -649,14 +724,17 @@ export function TemplateLiveEditor({
               </div>
             )}
             {mode === "demo" ? (
-              <button
-                type="button"
-                disabled
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-200 px-4 py-2.5 text-xs font-semibold text-neutral-500 cursor-not-allowed"
+              <a
+                href={waOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-800 transition ${
+                  onboardingStep === 2 ? "ring-2 ring-sky-500 ring-offset-2" : ""
+                }`}
               >
-                <Lock className="h-4 w-4" />
-                Simpan Dinonaktifkan (Mode Demo)
-              </button>
+                <MessageCircle className="h-4 w-4" />
+                Pesan Sekarang
+              </a>
             ) : isLocked ? (
               <button
                 type="button"
@@ -671,7 +749,9 @@ export function TemplateLiveEditor({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
+                className={`flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 transition ${
+                  onboardingStep === 2 ? "ring-2 ring-sky-500 ring-offset-2" : ""
+                }`}
               >
                 <Save className="h-4 w-4" />
                 {saving ? "Menyimpan..." : "Simpan & Kirim Data"}
@@ -695,72 +775,55 @@ export function TemplateLiveEditor({
 
       {/* Main Live Preview Area */}
       <main
-        className={`flex-1 transition-all duration-300 ${
+        className={`relative flex-1 transition-all duration-300 ${
           panelOpen ? "md:pl-[390px]" : ""
         }`}
       >
-        <div className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-neutral-900/90 px-4 py-2 text-xs text-neutral-300 backdrop-blur">
-          <span className="flex items-center gap-1.5">
-            <Eye className="h-3.5 w-3.5 text-sky-400" />
-            Live Preview — {productName}
-          </span>
-          <span className="text-[11px] text-neutral-400">
-            Aset desain template terkunci otomatis
-          </span>
+        {/* Clean Floating Preview Pill */}
+        <div
+          className={`fixed top-4 right-4 z-30 flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur-md ${
+            onboardingStep === 1 ? "ring-2 ring-sky-500 ring-offset-2" : ""
+          }`}
+        >
+          <Eye className="h-3.5 w-3.5 text-sky-600" />
+          <span>Live Preview · {productName}</span>
         </div>
+
+        {onboardingStep === 1 && (
+          <div className="fixed top-14 right-4 z-50 w-72 rounded-xl border border-sky-200 bg-white p-3.5 shadow-xl">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-bold text-sky-800">
+                2. Live Preview Real-time
+              </p>
+              <button
+                type="button"
+                onClick={dismissOnboarding}
+                className="text-[11px] text-slate-400 hover:text-slate-600"
+              >
+                Lewati
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">
+              Setiap perubahan di panel kiri langsung terlihat di halaman undangan ini secara real-time.
+            </p>
+            <div className="mt-2.5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOnboardingStep(2)}
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800"
+              >
+                Lanjut <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        )}
+
         <InvitationRenderer
           templateSlug={templateSlug}
           productId={productId || product?.id}
           data={data}
         />
       </main>
-
-      {/* First-time Onboarding Modal */}
-      {showOnboarding && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-neutral-900 shadow-2xl">
-            <div className="flex items-center gap-2 text-sky-700">
-              <BookOpen className="h-5 w-5" />
-              <h3 className="text-base font-bold">
-                Panduan Pengisian Data Undangan
-              </h3>
-            </div>
-            <p className="mt-2 text-xs text-neutral-600">
-              Selamat datang di {mode === "demo" ? "Live Demo Editor" : "Dashboard Klien Amerta"}. Berikut cara menggunakan editor ini:
-            </p>
-            <ul className="mt-4 space-y-2.5 text-xs text-neutral-700">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <span>
-                  <strong>Aset Desain Terkunci:</strong> Ornamen, layout, dan elemen grafis template tidak dapat diubah agar estetika tetap terjaga.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <span>
-                  <strong>Live Preview Real-time:</strong> Isi data di panel samping (Mempelai, Acara, Cerita &amp; Hadiah, Foto) dan lihat hasilnya langsung di layar.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <span>
-                  <strong>Batas Revisi:</strong>{" "}
-                  {mode === "demo"
-                    ? "Pada mode demo, perubahan hanya bersifat preview lokal dan tidak disimpan."
-                    : `Paket Anda memiliki kuota ${revisionsAllowed}x revisi setelah pengiriman pertama. Jika kuota habis, fitur edit akan terkunci dan dapat dibuka kembali oleh Admin.`}
-                </span>
-              </li>
-            </ul>
-            <button
-              type="button"
-              onClick={dismissOnboarding}
-              className="mt-5 w-full rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800"
-            >
-              Mengerti, Mulai Mengisi Data
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
