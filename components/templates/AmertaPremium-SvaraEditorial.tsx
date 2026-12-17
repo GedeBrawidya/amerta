@@ -16,7 +16,6 @@ import {
   Pause,
   Radio,
   Send,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -510,7 +509,6 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 onClick={handleOpenInvitation}
                 className="group mt-8 inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full bg-white px-8 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-midnight shadow-xl transition-all duration-300 hover:scale-[1.03] hover:bg-[#FAF8F5] active:scale-[0.98]"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[var(--gold)] transition-transform duration-300 group-hover:rotate-12" />
                 <span>Buka Undangan</span>
               </motion.button>
             </div>

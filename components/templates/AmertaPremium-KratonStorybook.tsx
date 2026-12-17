@@ -14,7 +14,6 @@ import {
   Music,
   Pause,
   Send,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -800,7 +799,6 @@ export function KratonStorybookTemplate({
                   aria-label="Navigasi cepat undangan"
                   className="flex h-10 items-center gap-1.5 rounded-full border border-[#C59B5F]/60 bg-[#FFFBF5]/85 px-3.5 font-sans text-xs font-medium text-[#4A3428] shadow-md backdrop-blur-md transition hover:border-[#C59B5F] hover:bg-[#FDF8F3]"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#C59B5F]" />
                   <span>Menu</span>
                 </button>
 
@@ -954,7 +952,6 @@ export function KratonStorybookTemplate({
                     onClick={handleOpenInvitation}
                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C59B5F] bg-[#154033] px-6 py-3 font-sans text-xs font-semibold uppercase tracking-[0.18em] text-[#FDF8F3] shadow-md transition hover:bg-[#1b5040] active:scale-[0.98]"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#E8CFA1]" />
                     <span>Buka Undangan</span>
                   </button>
                 </div>

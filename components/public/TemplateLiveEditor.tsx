@@ -13,7 +13,6 @@ import {
   PanelLeftOpen,
   Plus,
   Save,
-  Sparkles,
   Trash2,
   Unlock,
   Upload,
@@ -272,7 +271,7 @@ export function TemplateLiveEditor({
           {mode === "demo" ? (
             <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
               <p className="font-semibold flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                <Eye className="h-3.5 w-3.5 text-amber-600" />
                 Mode Demo (Preview Lokal)
               </p>
               <p className="mt-0.5 text-[11px] text-amber-800">
