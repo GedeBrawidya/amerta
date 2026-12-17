@@ -265,8 +265,15 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
       alt: "Arya dan Candra berjalan di Taman Air Tirta Gangga",
     },
   ];
-  const currentEvent =
+  const baseEvent =
     eventTab === "pawiwahan" ? BALI.event.pawiwahan : BALI.event.resepsi;
+  const currentEvent = {
+    ...baseEvent,
+    title:
+      eventTab === "pawiwahan"
+        ? data?.akadTitle?.trim() || baseEvent.title
+        : data?.resepsiTitle?.trim() || baseEvent.title,
+  };
   const title =
     data?.coupleTitle?.trim() ||
     `${BALI.couple.groomShort} & ${BALI.couple.brideShort}`;
@@ -1456,7 +1463,13 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  {BALI.story.map((story, index) => (
+                  {(data?.loveStories?.length
+                    ? data.loveStories.map((s) => ({
+                        year: s.year,
+                        title: s.title,
+                      }))
+                    : BALI.story
+                  ).map((story, index) => (
                     <button
                       key={story.year}
                       type="button"

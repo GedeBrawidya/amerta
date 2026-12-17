@@ -1296,7 +1296,14 @@ export function KratonStorybookTemplate({
               />
 
               <div className="space-y-5">
-                {WEDDING_DATA.story.map((phase) => (
+                {(data?.loveStories?.length
+                  ? data.loveStories.map((s) => ({
+                      year: s.year,
+                      title: s.title,
+                      description: s.body,
+                    }))
+                  : WEDDING_DATA.story
+                ).map((phase) => (
                   <motion.div
                     key={phase.year + phase.title}
                     initial={{ x: 20, y: 20, opacity: 0 }}
@@ -1379,7 +1386,18 @@ export function KratonStorybookTemplate({
 
             {/* 2 Glassmorphism Event Cards */}
             <div className="mt-7 space-y-5">
-              {[WEDDING_DATA.event.akad, WEDDING_DATA.event.resepsi].map(
+              {[
+                {
+                  ...WEDDING_DATA.event.akad,
+                  title: data?.akadTitle?.trim() || WEDDING_DATA.event.akad.title,
+                },
+                {
+                  ...WEDDING_DATA.event.resepsi,
+                  title:
+                    data?.resepsiTitle?.trim() ||
+                    WEDDING_DATA.event.resepsi.title,
+                },
+              ].map(
                 (evt, idx) => (
                   <motion.div
                     key={evt.id}
