@@ -311,12 +311,12 @@ export function TemplateLiveEditor({
     <div className="relative flex min-h-screen w-full bg-slate-50">
       {/* Side Panel Editor */}
       {panelOpen && (
-        <aside className="fixed inset-y-0 left-0 z-50 flex w-full max-w-[390px] flex-col border-r border-slate-200/80 bg-white/95 backdrop-blur-xl text-slate-900 shadow-[4px_0_24px_rgba(15,23,42,0.06)]">
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-full max-w-[390px] flex-col border-r backdrop-blur-xl shadow-[4px_0_24px_rgba(15,23,42,0.06)] ${tplConfig.theme.card}`}>
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700">
+                <span className={`text-[11px] font-semibold uppercase tracking-wider ${tplConfig.theme.title}`}>
                   {mode === "demo" ? "Live Demo Editor" : "Dashboard Klien"}
                 </span>
                 {submission?.package_name && (
@@ -772,7 +772,7 @@ export function TemplateLiveEditor({
           </div>
 
           {/* Footer Action */}
-          <div className="relative border-t border-slate-200/80 bg-white p-4 space-y-2">
+          <div className="relative border-t border-black/10 p-4 space-y-2">
             {onboardingStep === 3 && (
               <div className={`absolute bottom-full left-3 right-3 z-50 mb-2 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
                 <div className="flex items-start justify-between gap-2">
@@ -820,8 +820,8 @@ export function TemplateLiveEditor({
                 href={waOrderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-800 transition ${
-                  onboardingStep === 3 ? "ring-2 ring-[#C59B5F] ring-offset-2" : ""
+                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-sm transition ${tplConfig.theme.btn} ${
+                  onboardingStep === 3 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
                 }`}
               >
                 <MessageCircle className="h-4 w-4" />
@@ -841,8 +841,8 @@ export function TemplateLiveEditor({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className={`flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 transition ${
-                  onboardingStep === 3 ? "ring-2 ring-[#C59B5F] ring-offset-2" : ""
+                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-60 transition ${tplConfig.theme.btn} ${
+                  onboardingStep === 3 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
                 }`}
               >
                 <Save className="h-4 w-4" />
@@ -893,11 +893,11 @@ export function TemplateLiveEditor({
               setPanelOpen(true);
               if (onboardingStep === 0) setOnboardingStep(1);
             }}
-            className={`flex items-center gap-2 rounded-full border border-[#E5DDD0] bg-[#2C241E] px-4 py-3 text-xs font-semibold text-[#FAF8F5] shadow-xl hover:bg-[#3F342B] transition ${
-              onboardingStep === 0 ? "ring-2 ring-[#C59B5F] ring-offset-2" : ""
+            className={`flex items-center gap-2 rounded-full border border-black/10 px-4 py-3 text-xs font-semibold shadow-xl transition ${tplConfig.theme.btn} ${
+              onboardingStep === 0 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
             }`}
           >
-            <PanelLeftOpen className="h-4 w-4 text-[#E8CFA1]" />
+            <PanelLeftOpen className="h-4 w-4" />
             {mode === "demo" ? "Coba Edit Data (Live)" : "Edit Data Undangan"}
           </button>
         </div>
