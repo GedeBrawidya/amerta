@@ -11,6 +11,7 @@ import {
   Lock,
   MessageCircle,
   Plus,
+  Search,
   Send,
   Trash2,
   Unlock,
@@ -24,7 +25,7 @@ import {
   toggleClientUnlockAction,
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
-import { slugifyDesignName } from "@/lib/catalog-logic";
+import { getPackageTierLabel, slugifyDesignName } from "@/lib/catalog-logic";
 import type { ClientSubmission, Product } from "@/lib/types";
 
 interface ClientLinksPanelProps {
@@ -34,10 +35,10 @@ interface ClientLinksPanelProps {
 }
 
 const PACKAGE_OPTIONS = [
-  { id: "classic-text", name: "Classic — Teks Saja (4 Bln, 0 Foto, 1x Revisi)" },
-  { id: "classic-photo", name: "Classic — Dengan Foto (4 Bln, 9 Foto, 1x Revisi)" },
-  { id: "premium", name: "Premium — Lengkap (6 Bln, 20 Foto, 2x Revisi)" },
-  { id: "custom", name: "Custom — Eksklusif (12 Bln, 30 Foto, 5x Revisi)" },
+  { id: "classic-text", tier: "Amerta Classic", name: "Classic — Teks Saja (4 Bln, 0 Foto, 1x Revisi)" },
+  { id: "classic-photo", tier: "Amerta Classic", name: "Classic — Dengan Foto (4 Bln, 9 Foto, 1x Revisi)" },
+  { id: "premium", tier: "Amerta Premium", name: "Premium — Lengkap (6 Bln, 20 Foto, 2x Revisi)" },
+  { id: "custom", tier: "Amerta Custom", name: "Custom — Eksklusif (12 Bln, 30 Foto, 5x Revisi)" },
 ];
 
 function formatCountdown(expiresAt: string | null): string | null {
@@ -56,10 +57,22 @@ export function ClientLinksPanel({
   onNotify,
 }: ClientLinksPanelProps) {
   const [clientLabel, setClientLabel] = useState("");
-  const [selectedProductId, setSelectedProductId] = useState(
-    products[0]?.id ?? ""
-  );
   const [selectedPackageId, setSelectedPackageId] = useState("classic-photo");
+  const [templateSearch, setTemplateSearch] = useState("");
+  const selectedPkgTier =
+    PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId)?.tier ?? "Amerta Classic";
+  const filteredTemplates = products.filter((p) => {
+    const matchesTier = getPackageTierLabel(p.gaya) === selectedPkgTier;
+    const matchesSearch =
+      !templateSearch.trim() ||
+      p.nama.toLowerCase().includes(templateSearch.trim().toLowerCase());
+    return matchesTier && matchesSearch;
+  });
+  const [selectedProductId, setSelectedProductId] = useState(
+    products.find((p) => getPackageTierLabel(p.gaya) === "Amerta Classic")?.id ??
+      products[0]?.id ??
+      ""
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
@@ -158,28 +171,21 @@ export function ClientLinksPanel({
 
           <div className="md:col-span-3">
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Template Undangan
-            </label>
-            <select
-              value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-3">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Paket Undangan
+              1. Paket Undangan
             </label>
             <select
               value={selectedPackageId}
-              onChange={(e) => setSelectedPackageId(e.target.value)}
+              onChange={(e) => {
+                const nextPkgId = e.target.value;
+                setSelectedPackageId(nextPkgId);
+                const nextTier =
+                  PACKAGE_OPTIONS.find((p) => p.id === nextPkgId)?.tier ??
+                  "Amerta Classic";
+                const firstMatch = products.find(
+                  (p) => getPackageTierLabel(p.gaya) === nextTier
+                );
+                if (firstMatch) setSelectedProductId(firstMatch.id);
+              }}
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
             >
               {PACKAGE_OPTIONS.map((pkg) => (
@@ -188,6 +194,39 @@ export function ClientLinksPanel({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              2. Cari &amp; Pilih Template ({filteredTemplates.length})
+            </label>
+            <div className="mt-1.5 space-y-1.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={templateSearch}
+                  onChange={(e) => setTemplateSearch(e.target.value)}
+                  placeholder={`Cari template ${selectedPkgTier}...`}
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs focus:border-accent focus:bg-white focus:outline-none"
+                />
+              </div>
+              <select
+                value={selectedProductId}
+                onChange={(e) => setSelectedProductId(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+              >
+                {filteredTemplates.length === 0 ? (
+                  <option value="">Tidak ada template cocok</option>
+                ) : (
+                  filteredTemplates.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
           </div>
 
           <div className="md:col-span-3">

@@ -132,10 +132,10 @@ export function SettingsPanels({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-semibold text-midnight">
-              Modul Brand &amp; Warna Aksen
+              Modul Brand &amp; Logo
             </h2>
             <p className="text-sm text-midnight/70">
-              Ubah nama brand, logo navbar &amp; footer, favicon, serta warna aksen utama.
+              Ubah nama brand, logo navbar &amp; footer, serta favicon.
             </p>
           </div>
           <button
@@ -149,40 +149,17 @@ export function SettingsPanels({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Nama Brand
-            </label>
-            <input
-              type="text"
-              required
-              value={brandName}
-              onChange={(e) => setBrandName(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Warna Aksen Utama (Token --amerta-accent)
-            </label>
-            <div className="mt-1.5 flex items-center gap-3">
-              <input
-                type="color"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                className="h-11 w-14 cursor-pointer rounded-xl border border-ice p-1"
-              />
-              <input
-                type="text"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                pattern="^#[0-9A-Fa-f]{6}$"
-                className="min-h-[44px] flex-1 rounded-xl border border-ice px-3.5 font-mono text-sm"
-              />
-            </div>
-          </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+            Nama Brand
+          </label>
+          <input
+            type="text"
+            required
+            value={brandName}
+            onChange={(e) => setBrandName(e.target.value)}
+            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
+          />
         </div>
 
         <ImageUploadField
