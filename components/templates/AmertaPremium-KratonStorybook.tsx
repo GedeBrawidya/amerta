@@ -404,7 +404,7 @@ export function KratonStorybookTemplate({
     groomFull.split(",")[0]?.split(" ").slice(-1)[0] ||
     WEDDING_DATA.couple.groomShort;
   const coupleDisplay =
-    data?.coupleTitle || `${brideShort} & ${groomShort}`;
+    data?.coupleTitle?.trim() || `${brideShort} & ${groomShort}`;
   const monogram = data?.monogram || WEDDING_DATA.couple.monogram;
 
   const eventDateLabel = data?.eventDateLabel || WEDDING_DATA.event.dateLabel;
@@ -1001,7 +1001,7 @@ export function KratonStorybookTemplate({
                 transition={{ duration: 0.95, delay: 0.65, ease: EASE_ROYAL }}
                 className="font-script text-5xl leading-tight text-[#4A3428]"
               >
-                {brideShort} &amp; {groomShort}
+                {coupleDisplay}
               </motion.h2>
             </div>
 
