@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CatalogShowcaseSection } from "@/components/public/CatalogShowcaseSection";
 import { FaqSection } from "@/components/public/FaqSection";
 import { HeroSection } from "@/components/public/HeroSection";
@@ -6,47 +7,63 @@ import { PackageAddonsSection } from "@/components/public/PackageAddonsSection";
 import { ReviewSliderSection } from "@/components/public/ReviewSliderSection";
 import { getClientSubmissions, getPublicSiteBundle } from "@/lib/db/repository";
 
-export default async function HomePage() {
-  const [{ settings, products, featured, reviews, faqs, referenceTime }, submissions] =
-    await Promise.all([getPublicSiteBundle(), getClientSubmissions()]);
-
-  const templateCount = products.filter((p) => p.status === "published").length;
+async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
+  const submissions = await getClientSubmissions();
   const createdCount = submissions.length;
   const publishedCount = submissions.filter(
     (s) => Boolean(s.published_url || s.client_slug)
   ).length;
 
   return (
+    <section className="border-y border-hairline bg-paper py-8 sm:py-10">
+      <div className="mx-auto grid max-w-5xl grid-cols-3 gap-4 px-4 text-center sm:gap-8 sm:px-6">
+        <div>
+          <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
+            {templateCount}
+          </p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
+            Template Tersedia
+          </p>
+        </div>
+        <div className="border-x border-hairline px-2">
+          <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
+            {createdCount}
+          </p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
+            Undangan Dibuat
+          </p>
+        </div>
+        <div>
+          <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
+            {publishedCount}
+          </p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
+            Undangan Disebar
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default async function HomePage() {
+  const { settings, products, featured, reviews, faqs, referenceTime } =
+    await getPublicSiteBundle();
+
+  const templateCount = products.filter((p) => p.status === "published").length;
+
+  return (
     <>
       <HeroSection settings={settings} />
-      <section className="border-y border-hairline bg-paper py-8 sm:py-10">
-        <div className="mx-auto grid max-w-5xl grid-cols-3 gap-4 px-4 text-center sm:gap-8 sm:px-6">
-          <div>
-            <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-              {templateCount}
-            </p>
-            <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
-              Template Tersedia
-            </p>
-          </div>
-          <div className="border-x border-hairline px-2">
-            <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-              {createdCount}
-            </p>
-            <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
-              Undangan Dibuat
-            </p>
-          </div>
-          <div>
-            <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-              {publishedCount}
-            </p>
-            <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
-              Undangan Disebar
-            </p>
-          </div>
-        </div>
-      </section>
+      <Suspense
+        fallback={
+          <section className="border-y border-hairline bg-paper py-8 sm:py-10">
+            <div className="mx-auto h-16 max-w-5xl px-4" />
+          </section>
+        }
+      >
+        <LiveStatsStrip templateCount={templateCount} />
+      </Suspense>
       <KeunggulanSection settings={settings} />
       <CatalogShowcaseSection
         items={featured.items}
