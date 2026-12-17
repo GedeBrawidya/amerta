@@ -49,6 +49,7 @@ function getTemplateFormConfig(slug: string) {
       event1DetailLabel: "Detail Waktu & Tempat Pawiwahan",
       event2Label: "Judul Upacara 2 (Resepsi)",
       event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+      hasLiveStream: false,
       theme: {
         card: "border-[#E5DDD0] bg-[#FAF8F5] text-[#2C241E]",
         title: "text-[#6E4F32]",
@@ -67,6 +68,7 @@ function getTemplateFormConfig(slug: string) {
       event1DetailLabel: "Detail Waktu & Tempat Akad Nikah",
       event2Label: "Judul Acara 2 (Resepsi Adat)",
       event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+      hasLiveStream: false,
       theme: {
         card: "border-[#D9C5A0] bg-[#FAF6EE] text-[#1E2A22]",
         title: "text-[#5C4024]",
@@ -84,6 +86,7 @@ function getTemplateFormConfig(slug: string) {
     event1DetailLabel: "Detail Waktu & Tempat Acara 1",
     event2Label: "Judul Acara 2 (Resepsi)",
     event2DetailLabel: "Detail Waktu & Tempat Acara 2",
+    hasLiveStream: true,
     theme: {
       card: "border-slate-200 bg-white text-slate-900",
       title: "text-[#0F4C75]",
@@ -121,6 +124,9 @@ export function TemplateLiveEditor({
     if (tab === "mempelai") {
       container.scrollIntoView({ behavior: "smooth", block: "start" });
       window.scrollTo({ top: 0, behavior: "smooth" });
+      container
+        .querySelectorAll<HTMLElement>('[class*="overflow-y-auto"]')
+        .forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" }));
       return;
     }
     const keywords: Record<EditorTab, string[]> = {
@@ -566,18 +572,22 @@ export function TemplateLiveEditor({
                   disabled={isLocked}
                   onChange={(v) => updateField("mapsUrl", v)}
                 />
-                <FieldInput
-                  label="Jadwal Live Streaming (opsional)"
-                  value={data.liveStreamSchedule ?? ""}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("liveStreamSchedule", v)}
-                />
-                <FieldInput
-                  label="Link Live Streaming (opsional)"
-                  value={data.liveStreamUrl ?? ""}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("liveStreamUrl", v)}
-                />
+                {tplConfig.hasLiveStream && (
+                  <>
+                    <FieldInput
+                      label="Jadwal Live Streaming (opsional)"
+                      value={data.liveStreamSchedule ?? ""}
+                      disabled={isLocked}
+                      onChange={(v) => updateField("liveStreamSchedule", v)}
+                    />
+                    <FieldInput
+                      label="Link Live Streaming (opsional)"
+                      value={data.liveStreamUrl ?? ""}
+                      disabled={isLocked}
+                      onChange={(v) => updateField("liveStreamUrl", v)}
+                    />
+                  </>
+                )}
               </>
             )}
 
