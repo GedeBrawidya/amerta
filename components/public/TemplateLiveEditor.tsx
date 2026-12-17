@@ -35,6 +35,44 @@ interface TemplateLiveEditorProps {
   product?: Product | null;
 }
 
+function getTemplateFormConfig(slug: string) {
+  const s = slug.toLowerCase();
+  if (s.includes("balinese") || s.includes("bali")) {
+    return {
+      coupleTitleLabel: "Nama Pasangan (Cover & Hero)",
+      coupleTitlePlaceholder: "Contoh: Arya & Candra",
+      locationPlaceholder: "Contoh: Gianyar, Bali",
+      quoteLabel: "Salam Pembuka / Doa (Om Swastyastu)",
+      event1Label: "Judul Upacara 1 (Pawiwahan)",
+      event1DetailLabel: "Detail Waktu & Tempat Pawiwahan",
+      event2Label: "Judul Upacara 2 (Resepsi)",
+      event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+    };
+  }
+  if (s.includes("kraton") || s.includes("jawa")) {
+    return {
+      coupleTitleLabel: "Nama Pasangan (Cover Kraton)",
+      coupleTitlePlaceholder: "Contoh: Bagus & Sekar",
+      locationPlaceholder: "Contoh: Yogyakarta / Surakarta",
+      quoteLabel: "Kutipan / Doa Pembuka",
+      event1Label: "Judul Acara 1 (Akad Nikah)",
+      event1DetailLabel: "Detail Waktu & Tempat Akad Nikah",
+      event2Label: "Judul Acara 2 (Resepsi Adat)",
+      event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+    };
+  }
+  return {
+    coupleTitleLabel: "Judul Pasangan (Cover)",
+    coupleTitlePlaceholder: "Contoh: Nadia & Raka",
+    locationPlaceholder: "Contoh: Jakarta Selatan",
+    quoteLabel: "Kutipan Pembuka",
+    event1Label: "Judul Acara 1 (Akad Nikah)",
+    event1DetailLabel: "Detail Waktu & Tempat Acara 1",
+    event2Label: "Judul Acara 2 (Resepsi)",
+    event2DetailLabel: "Detail Waktu & Tempat Acara 2",
+  };
+}
+
 export function TemplateLiveEditor({
   mode,
   templateSlug,
@@ -51,10 +89,11 @@ export function TemplateLiveEditor({
   const [musicNote, setMusicNote] = useState(submission?.music_note ?? "");
   const [extraNotes, setExtraNotes] = useState(submission?.extra_notes ?? "");
 
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("mempelai");
   const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
   const previewRef = React.useRef<HTMLDivElement | null>(null);
+  const tplConfig = useMemo(() => getTemplateFormConfig(templateSlug), [templateSlug]);
 
   const scrollToPreviewSection = (tab: EditorTab) => {
     const container = previewRef.current;
@@ -334,11 +373,7 @@ export function TemplateLiveEditor({
 
           {/* Tabs */}
           <div className="relative">
-            <div
-              className={`flex border-b border-slate-200/80 bg-slate-50/70 px-3 py-2 gap-1.5 overflow-x-auto ${
-                onboardingStep === 0 ? "ring-2 ring-sky-500 ring-inset bg-sky-50/50" : ""
-              }`}
-            >
+            <div className="flex border-b border-slate-200/80 bg-slate-50/70 px-3 py-2 gap-1.5 overflow-x-auto">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -358,30 +393,30 @@ export function TemplateLiveEditor({
               ))}
             </div>
 
-            {onboardingStep === 0 && (
-              <div className="absolute left-3 right-3 top-full z-50 mt-2 rounded-xl border border-sky-200 bg-white p-3.5 shadow-xl">
+            {onboardingStep === 1 && (
+              <div className="absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-bold text-sky-800">
-                    1. Pilih Bagian Data
+                  <p className="text-xs font-bold text-[#6E4F32]">
+                    2. Isi Data &amp; Lihat Headline Live
                   </p>
                   <button
                     type="button"
                     onClick={dismissOnboarding}
-                    className="text-[11px] text-slate-400 hover:text-slate-600"
+                    className="text-[11px] text-neutral-400 hover:text-neutral-700"
                   >
-                    Lewati
+                    Tutup
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Klik tab di atas untuk mengisi data mempelai, jadwal acara, cerita cinta, atau foto. Aset desain template terkunci otomatis.
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                  Ubah judul pasangan, detail acara, hingga doa di panel ini—headline &amp; tampilan undangan langsung berubah secara real-time.
                 </p>
-                <div className="mt-2.5 flex justify-end">
+                <div className="mt-3 flex justify-end">
                   <button
                     type="button"
-                    onClick={() => setOnboardingStep(1)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800"
+                    onClick={dismissOnboarding}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
                   >
-                    Lanjut <ArrowRight className="h-3 w-3" />
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Mengerti
                   </button>
                 </div>
               </div>
@@ -393,11 +428,11 @@ export function TemplateLiveEditor({
             {activeTab === "mempelai" && (
               <>
                 <FieldInput
-                  label="Judul Pasangan (Cover)"
+                  label={tplConfig.coupleTitleLabel}
                   value={data.coupleTitle}
                   disabled={isLocked}
                   onChange={(v) => updateField("coupleTitle", v)}
-                  placeholder="Contoh: Nadia & Raka"
+                  placeholder={tplConfig.coupleTitlePlaceholder}
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <FieldInput
@@ -420,7 +455,7 @@ export function TemplateLiveEditor({
                   value={data.eventLocationLabel}
                   disabled={isLocked}
                   onChange={(v) => updateField("eventLocationLabel", v)}
-                  placeholder="Jakarta Selatan"
+                  placeholder={tplConfig.locationPlaceholder}
                 />
                 <hr className="border-neutral-200" />
                 <FieldInput
@@ -463,7 +498,7 @@ export function TemplateLiveEditor({
                   onChange={(v) => updateField("brideInstagram", v)}
                 />
                 <FieldTextarea
-                  label="Kutipan Pembuka"
+                  label={tplConfig.quoteLabel}
                   value={data.quote3Lines}
                   disabled={isLocked}
                   onChange={(v) => updateField("quote3Lines", v)}
@@ -475,26 +510,26 @@ export function TemplateLiveEditor({
             {activeTab === "acara" && (
               <>
                 <FieldInput
-                  label="Judul Acara 1"
+                  label={tplConfig.event1Label}
                   value={data.akadTitle}
                   disabled={isLocked}
                   onChange={(v) => updateField("akadTitle", v)}
                 />
                 <FieldTextarea
-                  label="Detail Waktu & Tempat Acara 1"
+                  label={tplConfig.event1DetailLabel}
                   value={data.akadInfo}
                   disabled={isLocked}
                   onChange={(v) => updateField("akadInfo", v)}
                   rows={3}
                 />
                 <FieldInput
-                  label="Judul Acara 2"
+                  label={tplConfig.event2Label}
                   value={data.resepsiTitle}
                   disabled={isLocked}
                   onChange={(v) => updateField("resepsiTitle", v)}
                 />
                 <FieldTextarea
-                  label="Detail Waktu & Tempat Acara 2"
+                  label={tplConfig.event2DetailLabel}
                   value={data.resepsiInfo}
                   disabled={isLocked}
                   onChange={(v) => updateField("resepsiInfo", v)}
@@ -809,14 +844,52 @@ export function TemplateLiveEditor({
 
       {/* Floating Toggle Button when panel is closed */}
       {!panelOpen && (
-        <button
-          type="button"
-          onClick={() => setPanelOpen(true)}
-          className="fixed bottom-5 left-5 z-50 flex items-center gap-2 rounded-full bg-sky-700 px-4 py-3 text-xs font-semibold text-white shadow-xl hover:bg-sky-800"
-        >
-          <PanelLeftOpen className="h-4 w-4" />
-          {mode === "demo" ? "Coba Edit Data (Live)" : "Edit Data Undangan"}
-        </button>
+        <div className="fixed bottom-5 left-5 z-50">
+          {onboardingStep === 0 && (
+            <div className="mb-3 w-72 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-bold text-[#6E4F32]">
+                  1. Buka Panel Editor Data
+                </p>
+                <button
+                  type="button"
+                  onClick={dismissOnboarding}
+                  className="text-[11px] text-neutral-400 hover:text-neutral-700"
+                >
+                  Lewati
+                </button>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                Klik tombol di bawah untuk membuka side panel dan mulai mengubah data undangan secara langsung.
+              </p>
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPanelOpen(true);
+                    setOnboardingStep(1);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
+                >
+                  Buka Panel <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setPanelOpen(true);
+              if (onboardingStep === 0) setOnboardingStep(1);
+            }}
+            className={`flex items-center gap-2 rounded-full border border-[#E5DDD0] bg-[#2C241E] px-4 py-3 text-xs font-semibold text-[#FAF8F5] shadow-xl hover:bg-[#3F342B] transition ${
+              onboardingStep === 0 ? "ring-2 ring-[#C59B5F] ring-offset-2" : ""
+            }`}
+          >
+            <PanelLeftOpen className="h-4 w-4 text-[#E8CFA1]" />
+            {mode === "demo" ? "Coba Edit Data (Live)" : "Edit Data Undangan"}
+          </button>
+        </div>
       )}
 
       {/* Main Live Preview Area */}
