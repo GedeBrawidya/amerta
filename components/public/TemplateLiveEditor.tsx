@@ -902,27 +902,27 @@ export function TemplateLiveEditor({
         </div>
 
         {onboardingStep === 1 && (
-          <div className="fixed top-14 right-4 z-50 w-72 rounded-xl border border-sky-200 bg-white p-3.5 shadow-xl">
+          <div className="fixed top-14 right-4 z-50 w-72 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-bold text-sky-800">
+              <p className="text-xs font-bold text-[#6E4F32]">
                 2. Live Preview Real-time
               </p>
               <button
                 type="button"
                 onClick={dismissOnboarding}
-                className="text-[11px] text-slate-400 hover:text-slate-600"
+                className="text-[11px] text-neutral-400 hover:text-neutral-700"
               >
                 Lewati
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
               Setiap perubahan di panel kiri langsung terlihat di halaman undangan ini secara real-time.
             </p>
-            <div className="mt-2.5 flex justify-end">
+            <div className="mt-3 flex justify-end">
               <button
                 type="button"
                 onClick={() => setOnboardingStep(2)}
-                className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
               >
                 Lanjut <ArrowRight className="h-3 w-3" />
               </button>
