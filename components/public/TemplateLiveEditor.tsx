@@ -54,6 +54,28 @@ export function TemplateLiveEditor({
   const [panelOpen, setPanelOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<EditorTab>("mempelai");
   const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
+  const previewRef = React.useRef<HTMLDivElement | null>(null);
+
+  const scrollToPreviewSection = (tab: EditorTab) => {
+    const container = previewRef.current;
+    if (!container) return;
+    const keywords: Record<EditorTab, string[]> = {
+      mempelai: ["mempelai", "groom", "bride", "pasangan", "assalamu"],
+      acara: ["akad", "resepsi", "acara", "schedule", "lokasi", "dress"],
+      cerita: ["story", "kisah", "cerita", "hadiah", "gift", "doa"],
+      foto: ["galeri", "gallery", "moment", "foto"],
+    };
+    const targets = keywords[tab];
+    const sections = Array.from(container.querySelectorAll("section, [id]"));
+    const match = sections.find((el) => {
+      const text = (el.textContent ?? "").toLowerCase();
+      const id = (el.id ?? "").toLowerCase();
+      return targets.some((kw) => id.includes(kw) || text.slice(0, 200).includes(kw));
+    });
+    if (match) {
+      match.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -321,7 +343,10 @@ export function TemplateLiveEditor({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    scrollToPreviewSection(tab.id);
+                  }}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     activeTab === tab.id
                       ? "bg-white text-sky-700 shadow-xs border border-slate-200/80"
@@ -575,6 +600,21 @@ export function TemplateLiveEditor({
                         className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
                         placeholder="Cerita singkat..."
                       />
+                      <input
+                        type="text"
+                        disabled={isLocked}
+                        value={(story as { photo?: string }).photo ?? ""}
+                        onChange={(e) => {
+                          const next = [...data.loveStories];
+                          next[idx] = {
+                            ...next[idx],
+                            photo: e.target.value,
+                          } as (typeof next)[number];
+                          updateField("loveStories", next);
+                        }}
+                        className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
+                        placeholder="URL Foto Love Story (opsional)"
+                      />
                     </div>
                   ))}
                 </div>
@@ -595,11 +635,18 @@ export function TemplateLiveEditor({
                   placeholder="6281234567890"
                 />
                 <FieldTextarea
-                  label="Kutipan Penutup"
+                  label="Kutipan / Doa Penutup"
                   value={data.closingQuote}
                   disabled={isLocked}
                   onChange={(v) => updateField("closingQuote", v)}
                   rows={2}
+                />
+                <FieldInput
+                  label="Sumber / Judul Doa Penutup"
+                  value={data.closingQuoteSource}
+                  disabled={isLocked}
+                  onChange={(v) => updateField("closingQuoteSource", v)}
+                  placeholder="Contoh: Doa Pengantin / QS. Ar-Rum: 21"
                 />
                 <FieldInput
                   label="Catatan Musik Latar"
@@ -817,11 +864,13 @@ export function TemplateLiveEditor({
           </div>
         )}
 
-        <InvitationRenderer
-          templateSlug={templateSlug}
-          productId={productId || product?.id}
-          data={data}
-        />
+        <div ref={previewRef}>
+          <InvitationRenderer
+            templateSlug={templateSlug}
+            productId={productId || product?.id}
+            data={data}
+          />
+        </div>
       </main>
     </div>
   );
