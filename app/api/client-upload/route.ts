@@ -23,6 +23,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const isLocked =
+      submission.status === "submitted" &&
+      !submission.is_unlocked &&
+      (submission.revisions_used ?? 0) >= (submission.revisions_allowed ?? 1);
+    if (isLocked) {
+      return NextResponse.json(
+        { error: "Batas revisi tercapai. Hubungi admin untuk unlock." },
+        { status: 403 }
+      );
+    }
+
     if (!(file instanceof File)) {
       return NextResponse.json(
         { error: "File gambar tidak ditemukan." },
