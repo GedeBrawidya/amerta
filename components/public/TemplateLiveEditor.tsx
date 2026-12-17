@@ -331,18 +331,8 @@ export function TemplateLiveEditor({
             </div>
           </div>
 
-          {/* Status / Revision / Demo Banner */}
-          {mode === "demo" ? (
-            <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-              <p className="font-semibold flex items-center gap-1.5">
-                <Eye className="h-3.5 w-3.5 text-amber-600" />
-                Mode Demo (Preview Lokal)
-              </p>
-              <p className="mt-0.5 text-[11px] text-amber-800">
-                Ubah teks di bawah untuk melihat live preview. Perubahan di mode demo tidak dapat disimpan ke server.
-              </p>
-            </div>
-          ) : isLocked ? (
+          {/* Status / Revision Banner (Client mode only) */}
+          {mode === "demo" ? null : isLocked ? (
             <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900">
               <p className="font-semibold flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-rose-600" />
