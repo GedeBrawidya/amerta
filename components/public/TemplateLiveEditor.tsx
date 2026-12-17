@@ -47,6 +47,12 @@ function getTemplateFormConfig(slug: string) {
       event1DetailLabel: "Detail Waktu & Tempat Pawiwahan",
       event2Label: "Judul Upacara 2 (Resepsi)",
       event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+      theme: {
+        card: "border-[#E5DDD0] bg-[#FAF8F5] text-[#2C241E]",
+        title: "text-[#6E4F32]",
+        btn: "bg-[#4A1F23] hover:bg-[#5F282D] text-[#FAF5EC]",
+        ring: "ring-[#C2954E]",
+      },
     };
   }
   if (s.includes("kraton") || s.includes("jawa")) {
@@ -59,6 +65,12 @@ function getTemplateFormConfig(slug: string) {
       event1DetailLabel: "Detail Waktu & Tempat Akad Nikah",
       event2Label: "Judul Acara 2 (Resepsi Adat)",
       event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+      theme: {
+        card: "border-[#D9C5A0] bg-[#FAF6EE] text-[#1E2A22]",
+        title: "text-[#5C4024]",
+        btn: "bg-[#1B3B2B] hover:bg-[#244E39] text-[#FAF6EE]",
+        ring: "ring-[#C59B5F]",
+      },
     };
   }
   return {
@@ -70,6 +82,12 @@ function getTemplateFormConfig(slug: string) {
     event1DetailLabel: "Detail Waktu & Tempat Acara 1",
     event2Label: "Judul Acara 2 (Resepsi)",
     event2DetailLabel: "Detail Waktu & Tempat Acara 2",
+    theme: {
+      card: "border-slate-200 bg-white text-slate-900",
+      title: "text-[#0F4C75]",
+      btn: "bg-[#0F4C75] hover:bg-[#1B262C] text-white",
+      ring: "ring-[#3282B8]",
+    },
   };
 }
 
@@ -387,9 +405,9 @@ export function TemplateLiveEditor({
             </div>
 
             {onboardingStep === 2 && (
-              <div className="absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
+              <div className={`absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-bold text-[#6E4F32]">
+                  <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
                     3. Isi Data Undangan
                   </p>
                   <button
@@ -407,7 +425,7 @@ export function TemplateLiveEditor({
                   <button
                     type="button"
                     onClick={() => setOnboardingStep(3)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
+                    className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
                   >
                     Lanjut <ArrowRight className="h-3 w-3" />
                   </button>
@@ -756,9 +774,9 @@ export function TemplateLiveEditor({
           {/* Footer Action */}
           <div className="relative border-t border-slate-200/80 bg-white p-4 space-y-2">
             {onboardingStep === 3 && (
-              <div className="absolute bottom-full left-3 right-3 z-50 mb-2 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
+              <div className={`absolute bottom-full left-3 right-3 z-50 mb-2 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-bold text-[#6E4F32]">
+                  <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
                     {mode === "demo" ? "4. Pesan Template Ini" : "4. Simpan Data Undangan"}
                   </p>
                   <button
@@ -778,7 +796,7 @@ export function TemplateLiveEditor({
                   <button
                     type="button"
                     onClick={dismissOnboarding}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
+                    className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Selesai
                   </button>
@@ -839,9 +857,9 @@ export function TemplateLiveEditor({
       {!panelOpen && (
         <div className="fixed bottom-5 left-5 z-50">
           {onboardingStep === 0 && (
-            <div className="mb-3 w-72 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
+            <div className={`mb-3 w-72 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
               <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-bold text-[#6E4F32]">
+                <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
                   1. Buka Panel Editor Data
                 </p>
                 <button
@@ -862,7 +880,7 @@ export function TemplateLiveEditor({
                     setPanelOpen(true);
                     setOnboardingStep(1);
                   }}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
+                  className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
                 >
                   Buka Panel <ArrowRight className="h-3 w-3" />
                 </button>
@@ -902,9 +920,9 @@ export function TemplateLiveEditor({
         </div>
 
         {onboardingStep === 1 && (
-          <div className="fixed top-14 right-4 z-50 w-72 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
+          <div className={`fixed top-14 right-4 z-50 w-72 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-bold text-[#6E4F32]">
+              <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
                 2. Live Preview Real-time
               </p>
               <button
@@ -922,7 +940,7 @@ export function TemplateLiveEditor({
               <button
                 type="button"
                 onClick={() => setOnboardingStep(2)}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
+                className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
               >
                 Lanjut <ArrowRight className="h-3 w-3" />
               </button>
