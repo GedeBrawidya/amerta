@@ -37,9 +37,9 @@ async function ClientGuestContent({
   );
 }
 
-export default function ClientGuestPage(
-  props: PageProps<"/client/[token]/tamu">
-) {
+export default function ClientGuestPage(props: {
+  params: Promise<{ token: string }>;
+}) {
   return (
     <Suspense
       fallback={
