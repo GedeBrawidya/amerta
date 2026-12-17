@@ -396,30 +396,30 @@ export function TemplateLiveEditor({
               ))}
             </div>
 
-            {onboardingStep === 1 && (
+            {onboardingStep === 2 && (
               <div className="absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-xs font-bold text-[#6E4F32]">
-                    2. Isi Data &amp; Lihat Headline Live
+                    3. Isi Data Undangan
                   </p>
                   <button
                     type="button"
                     onClick={dismissOnboarding}
                     className="text-[11px] text-neutral-400 hover:text-neutral-700"
                   >
-                    Tutup
+                    Lewati
                   </button>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  Ubah judul pasangan, detail acara, hingga doa di panel ini—headline &amp; tampilan undangan langsung berubah secara real-time.
+                  Pilih tab di atas dan ubah judul pasangan, detail acara, hingga doa—tampilan undangan langsung berubah secara real-time.
                 </p>
                 <div className="mt-3 flex justify-end">
                   <button
                     type="button"
-                    onClick={dismissOnboarding}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
+                    onClick={() => setOnboardingStep(3)}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Mengerti
+                    Lanjut <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
               </div>
@@ -765,32 +765,32 @@ export function TemplateLiveEditor({
 
           {/* Footer Action */}
           <div className="relative border-t border-slate-200/80 bg-white p-4 space-y-2">
-            {onboardingStep === 2 && (
-              <div className="absolute bottom-full left-3 right-3 z-50 mb-2 rounded-xl border border-sky-200 bg-white p-3.5 shadow-xl">
+            {onboardingStep === 3 && (
+              <div className="absolute bottom-full left-3 right-3 z-50 mb-2 rounded-2xl border border-[#E5DDD0] bg-[#FAF8F5] p-4 text-[#2C241E] shadow-2xl">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-bold text-sky-800">
-                    {mode === "demo" ? "3. Pesan Template Ini" : "3. Simpan Data Undangan"}
+                  <p className="text-xs font-bold text-[#6E4F32]">
+                    {mode === "demo" ? "4. Pesan Template Ini" : "4. Simpan Data Undangan"}
                   </p>
                   <button
                     type="button"
                     onClick={dismissOnboarding}
-                    className="text-[11px] text-slate-400 hover:text-slate-600"
+                    className="text-[11px] text-neutral-400 hover:text-neutral-700"
                   >
                     Tutup
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
                   {mode === "demo"
                     ? "Suka dengan tampilannya? Klik Pesan Sekarang di bawah untuk order template ini via WhatsApp."
                     : `Setelah semua data terisi, klik Simpan & Kirim Data. Kuota revisi Anda: ${revisionsAllowed}x.`}
                 </p>
-                <div className="mt-2.5 flex justify-end">
+                <div className="mt-3 flex justify-end">
                   <button
                     type="button"
                     onClick={dismissOnboarding}
-                    className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3F342B]"
                   >
-                    <CheckCircle2 className="h-3 w-3" /> Selesai
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Selesai
                   </button>
                 </div>
               </div>
@@ -813,7 +813,7 @@ export function TemplateLiveEditor({
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-800 transition ${
-                  onboardingStep === 2 ? "ring-2 ring-sky-500 ring-offset-2" : ""
+                  onboardingStep === 3 ? "ring-2 ring-[#C59B5F] ring-offset-2" : ""
                 }`}
               >
                 <MessageCircle className="h-4 w-4" />
@@ -834,7 +834,7 @@ export function TemplateLiveEditor({
                 disabled={saving}
                 onClick={handleSave}
                 className={`flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 transition ${
-                  onboardingStep === 2 ? "ring-2 ring-sky-500 ring-offset-2" : ""
+                  onboardingStep === 3 ? "ring-2 ring-[#C59B5F] ring-offset-2" : ""
                 }`}
               >
                 <Save className="h-4 w-4" />
