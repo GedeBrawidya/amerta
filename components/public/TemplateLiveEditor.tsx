@@ -161,9 +161,12 @@ export function TemplateLiveEditor({
   );
 
   useEffect(() => {
+    if (mode === "demo") {
+      setOnboardingStep(0);
+      return;
+    }
     try {
-      const storage = mode === "demo" ? window.sessionStorage : window.localStorage;
-      const seen = storage.getItem(onboardingKey);
+      const seen = window.localStorage.getItem(onboardingKey);
       if (!seen) {
         setOnboardingStep(0);
       }
@@ -174,9 +177,9 @@ export function TemplateLiveEditor({
 
   const dismissOnboarding = () => {
     setOnboardingStep(null);
+    if (mode === "demo") return;
     try {
-      const storage = mode === "demo" ? window.sessionStorage : window.localStorage;
-      storage.setItem(onboardingKey, "1");
+      window.localStorage.setItem(onboardingKey, "1");
     } catch {
       // ignore
     }
