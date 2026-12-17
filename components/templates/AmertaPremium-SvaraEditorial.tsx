@@ -40,6 +40,7 @@ export interface InvitationData {
   targetDateIso: string;
   coverPhoto: string;
   quote3Lines: string;
+  quoteSource?: string;
   groomName: string;
   groomParents: string;
   groomPhoto: string;

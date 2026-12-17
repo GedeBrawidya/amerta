@@ -287,6 +287,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   const locationShort =
     data?.eventLocationLabel?.trim() || BALI.event.locationShort;
   const verse = data?.quote3Lines?.trim() || BALI.event.verse;
+  const verseSource = data?.quoteSource?.trim() || BALI.event.verseSource;
   const groomFull = data?.groomName?.trim() || BALI.couple.groomFull;
   const groomParents = data?.groomParents?.trim() || BALI.couple.groomParents;
   const brideFull = data?.brideName?.trim() || BALI.couple.brideFull;
@@ -1099,7 +1100,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 <blockquote className="mt-6 rounded-r-xl border-l-4 border-[#C2954E] bg-[#FFFBF5]/90 px-4 py-4 text-left text-[11px] leading-6 text-[#5B463B] shadow-sm">
                   “{verse}”
                   <span className="mt-2 block font-mono text-[9px] uppercase tracking-widest text-[#9C4A33]">
-                    — {BALI.event.verseSource}
+                    — {verseSource}
                   </span>
                 </blockquote>
 
