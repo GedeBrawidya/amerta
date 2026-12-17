@@ -96,6 +96,31 @@ function getTemplateFormConfig(slug: string) {
   };
 }
 
+async function compressImageToWebp(file: File, maxWidth = 1600): Promise<File> {
+  if (typeof window === "undefined") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+    const width = Math.round(bitmap.width * scale);
+    const height = Math.round(bitmap.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", 0.82)
+    );
+    if (!blob) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+    return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
 export function TemplateLiveEditor({
   mode,
   templateSlug,
@@ -238,8 +263,9 @@ export function TemplateLiveEditor({
     try {
       const uploaded: ClientPhotoItem[] = [];
       for (const file of files.slice(0, remaining)) {
+        const optimized = await compressImageToWebp(file);
         const fd = new FormData();
-        fd.append("file", file);
+        fd.append("file", optimized);
         fd.append("token", submission.token);
         const res = await fetch("/api/client-upload", {
           method: "POST",
