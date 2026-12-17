@@ -26,6 +26,7 @@ import {
   saveProductRecord,
   saveReviewRecord,
   setClientPublishedUrlRecord,
+  toggleClientUnlockRecord,
   updateSiteSettings,
 } from "@/lib/db/repository";
 import {
@@ -449,6 +450,8 @@ export async function createClientLinkAction(input: {
   client_label: string;
   product_id: string;
   product_name: string;
+  package_id?: string;
+  package_name?: string;
 }): Promise<ActionResult & { token?: string }> {
   const session = await requireAdminSession();
   const label = input.client_label.trim();
@@ -461,19 +464,50 @@ export async function createClientLinkAction(input: {
 
   const bundle = await getRawDataBundle();
   const product = bundle.products.find((p) => p.id === input.product_id);
-  const hasAdatOrCustom = Boolean(
-    product?.gaya.some((g) => g === "jawa" || g === "bali" || g === "custom")
-  );
-  const hasLuxury = Boolean(product?.gaya.includes("luxury"));
-  const max_photos = hasAdatOrCustom || hasLuxury ? 20 : 9;
-  const revisions_allowed = hasAdatOrCustom || hasLuxury ? 2 : 1;
-  const active_months = hasAdatOrCustom ? 12 : hasLuxury ? 6 : 4;
+
+  let max_photos = 9;
+  let revisions_allowed = 1;
+  let active_months = 4;
+
+  switch (input.package_id) {
+    case "classic-text":
+      max_photos = 0;
+      revisions_allowed = 1;
+      active_months = 4;
+      break;
+    case "classic-photo":
+      max_photos = 9;
+      revisions_allowed = 1;
+      active_months = 4;
+      break;
+    case "premium":
+      max_photos = 20;
+      revisions_allowed = 2;
+      active_months = 6;
+      break;
+    case "custom":
+      max_photos = 30;
+      revisions_allowed = 5;
+      active_months = 12;
+      break;
+    default: {
+      const hasAdatOrCustom = Boolean(
+        product?.gaya.some((g) => g === "jawa" || g === "bali" || g === "custom")
+      );
+      const hasLuxury = Boolean(product?.gaya.includes("luxury"));
+      max_photos = hasAdatOrCustom || hasLuxury ? 20 : 9;
+      revisions_allowed = hasAdatOrCustom || hasLuxury ? 2 : 1;
+      active_months = hasAdatOrCustom ? 12 : hasLuxury ? 6 : 4;
+    }
+  }
 
   const created = await createClientSubmissionLink(
     {
       client_label: label,
       product_id: input.product_id,
       product_name: product?.nama ?? input.product_name,
+      package_id: input.package_id ?? "classic-photo",
+      package_name: input.package_name ?? "Paket Standar",
       max_photos,
       revisions_allowed,
       active_months,
@@ -484,7 +518,26 @@ export async function createClientLinkAction(input: {
   return {
     ok: true,
     token: created.token,
-    message: `Link pengisian untuk ${created.client_label} berhasil dibuat (aktif ${active_months} bulan, maks. ${max_photos} foto, ${revisions_allowed}x perbaikan).`,
+    message: `Link pengisian untuk ${created.client_label} (${created.package_name}) berhasil dibuat (aktif ${active_months} bulan, maks. ${max_photos} foto, ${revisions_allowed}x revisi).`,
+  };
+}
+
+export async function toggleClientUnlockAction(
+  id: string,
+  isUnlocked: boolean
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const updated = await toggleClientUnlockRecord(id, isUnlocked, session.email);
+  if (!updated) {
+    return { ok: false, message: "Data klien tidak ditemukan." };
+  }
+  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath(`/client/${updated.token}`);
+  return {
+    ok: true,
+    message: isUnlocked
+      ? `Fitur ubah data untuk ${updated.client_label} berhasil di-unlock.`
+      : `Fitur ubah data untuk ${updated.client_label} dikunci kembali.`,
   };
 }
 

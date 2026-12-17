@@ -8,10 +8,12 @@ import {
   ExternalLink,
   ImageIcon,
   Link2,
+  Lock,
   MessageCircle,
   Plus,
   Send,
   Trash2,
+  Unlock,
 } from "lucide-react";
 import Image from "next/image";
 import { useState, useTransition } from "react";
@@ -19,6 +21,7 @@ import {
   createClientLinkAction,
   deleteClientLinkAction,
   saveClientPublishedUrlAction,
+  toggleClientUnlockAction,
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
 import { slugifyDesignName } from "@/lib/catalog-logic";
@@ -30,6 +33,23 @@ interface ClientLinksPanelProps {
   onNotify: (res: ActionResult) => void;
 }
 
+const PACKAGE_OPTIONS = [
+  { id: "classic-text", name: "Classic — Teks Saja (4 Bln, 0 Foto, 1x Revisi)" },
+  { id: "classic-photo", name: "Classic — Dengan Foto (4 Bln, 9 Foto, 1x Revisi)" },
+  { id: "premium", name: "Premium — Lengkap (6 Bln, 20 Foto, 2x Revisi)" },
+  { id: "custom", name: "Custom — Eksklusif (12 Bln, 30 Foto, 5x Revisi)" },
+];
+
+function formatCountdown(expiresAt: string | null): string | null {
+  if (!expiresAt) return null;
+  const diff = new Date(expiresAt).getTime() - Date.now();
+  if (Number.isNaN(diff)) return null;
+  if (diff <= 0) return "Kadaluarsa";
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  return `Aktif: ${days}h ${hours}j tersisa`;
+}
+
 export function ClientLinksPanel({
   submissions,
   products,
@@ -39,6 +59,7 @@ export function ClientLinksPanel({
   const [selectedProductId, setSelectedProductId] = useState(
     products[0]?.id ?? ""
   );
+  const [selectedPackageId, setSelectedPackageId] = useState("classic-photo");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
@@ -50,10 +71,13 @@ export function ClientLinksPanel({
     if (!product) return;
 
     startTransition(async () => {
+      const pkg = PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId);
       const res = await createClientLinkAction({
         client_label: clientLabel,
         product_id: product.id,
         product_name: product.nama,
+        package_id: selectedPackageId,
+        package_name: pkg?.name.split(" (")[0] ?? "Paket Standar",
       });
       onNotify(res);
       if (res.ok) {
@@ -118,7 +142,7 @@ export function ClientLinksPanel({
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-5">
+          <div className="md:col-span-3">
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
               Nama Pasangan / Klien
             </label>
@@ -132,7 +156,7 @@ export function ClientLinksPanel({
             />
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
               Template Undangan
             </label>
@@ -144,6 +168,23 @@ export function ClientLinksPanel({
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              Paket Undangan
+            </label>
+            <select
+              value={selectedPackageId}
+              onChange={(e) => setSelectedPackageId(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+            >
+              {PACKAGE_OPTIONS.map((pkg) => (
+                <option key={pkg.id} value={pkg.id}>
+                  {pkg.name}
                 </option>
               ))}
             </select>
@@ -198,15 +239,16 @@ export function ClientLinksPanel({
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs text-slate-500">
-                      /client/{item.token} · {item.photos.length}/
-                      {item.max_photos ?? 20} foto · Perbaikan{" "}
+                      /client/{item.token}
+                      {item.package_name ? ` · ${item.package_name}` : ""} · {item.photos.length}/
+                      {item.max_photos ?? 20} foto · Revisi{" "}
                       {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}x · Aktif{" "}
                       {item.active_months ?? 4} bln
                       {item.published_url ? (
                         <span className="ml-2 font-semibold text-emerald-700">
                           · Jadi: {item.published_url}
                           {item.expires_at
-                            ? ` (s/d ${new Date(item.expires_at).toLocaleDateString("id-ID")})`
+                            ? ` (${formatCountdown(item.expires_at) ?? new Date(item.expires_at).toLocaleDateString("id-ID")})`
                             : ""}
                         </span>
                       ) : null}
@@ -214,6 +256,41 @@ export function ClientLinksPanel({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        startTransition(async () => {
+                          const res = await toggleClientUnlockAction(
+                            item.id,
+                            !item.is_unlocked
+                          );
+                          onNotify(res);
+                        });
+                      }}
+                      title={
+                        item.is_unlocked
+                          ? "Kunci kembali fitur ubah data"
+                          : "Unlock fitur ubah data untuk klien"
+                      }
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                        item.is_unlocked
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                          : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      }`}
+                    >
+                      {item.is_unlocked ? (
+                        <>
+                          <Unlock className="h-3.5 w-3.5" />
+                          Unlocked
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-3.5 w-3.5" />
+                          Unlock Edit
+                        </>
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleCopyLink(item.id, item.token)}
