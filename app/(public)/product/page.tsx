@@ -9,7 +9,13 @@ export const metadata: Metadata = {
 };
 
 export default async function ProductPage() {
-  const { settings } = await getPublicSiteBundle();
+  const { settings, products, referenceTime } = await getPublicSiteBundle();
 
-  return <ProductShowcasePage settings={settings} />;
+  return (
+    <ProductShowcasePage
+      settings={settings}
+      products={products}
+      referenceTime={referenceTime}
+    />
+  );
 }

@@ -9,8 +9,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
+import { getEffectivePrice, isProductPromoActive } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
-import type { SiteSettings } from "@/lib/types";
+import type { Product, SiteSettings } from "@/lib/types";
 import { buildWhatsAppUrl, getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
@@ -250,9 +251,15 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
 
 interface ProductShowcasePageProps {
   settings: SiteSettings;
+  products?: Product[];
+  referenceTime?: string;
 }
 
-export function ProductShowcasePage({ settings }: ProductShowcasePageProps) {
+export function ProductShowcasePage({
+  settings,
+  products = [],
+  referenceTime,
+}: ProductShowcasePageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { scrollToId } = useSmoothScroll();
@@ -264,6 +271,31 @@ export function ProductShowcasePage({ settings }: ProductShowcasePageProps) {
   const activeProduct =
     PRODUCT_CATEGORIES.find((p) => p.id === activeProductId) ??
     PRODUCT_CATEGORIES[0];
+
+  const publishedProducts = useMemo(
+    () => products.filter((p) => p.status === "published"),
+    [products]
+  );
+
+  const cheapestWedding = useMemo(() => {
+    if (publishedProducts.length === 0) return null;
+    return [...publishedProducts].sort(
+      (a, b) =>
+        getEffectivePrice(a, referenceTime) -
+        getEffectivePrice(b, referenceTime)
+    )[0];
+  }, [publishedProducts, referenceTime]);
+
+  const top4BestSellers = useMemo(() => {
+    return [...publishedProducts]
+      .sort((a, b) => {
+        if (a.override_best_seller !== b.override_best_seller) {
+          return a.override_best_seller ? -1 : 1;
+        }
+        return b.jumlah_terjual - a.jumlah_terjual;
+      })
+      .slice(0, 4);
+  }, [publishedProducts]);
 
   const PRODUCT_HERO_VIDEO_URL =
     "https://res.cloudinary.com/w5v9ktd6/video/upload/v1796877085/gemini_generated_video_a6c23c35.mp4";
@@ -475,406 +507,240 @@ export function ProductShowcasePage({ settings }: ProductShowcasePageProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mt-12 max-w-[1440px] space-y-10 px-4 sm:px-6 lg:mt-14 lg:space-y-14 lg:px-8"
+            className="mx-auto mt-10 max-w-[1320px] space-y-12 px-4 sm:px-6 lg:mt-14 lg:space-y-16 lg:px-8"
           >
-            {/* SPREAD 1: Introduction & Table of Content */}
-            <div className="grid grid-cols-1 overflow-hidden border border-hairline bg-white shadow-sm lg:grid-cols-2">
-              {/* Left Page: Full-bleed Photo + Centered White Title Plaque & Quote Box */}
-              <div className="relative flex min-h-[380px] flex-col items-center justify-center overflow-hidden bg-midnight/10 p-6 sm:min-h-[460px] sm:p-10 lg:shadow-[inset_-14px_0_28px_-18px_rgba(27,38,44,0.22)]">
-                <Image
-                  src={activeProduct.heroImage}
-                  alt={activeProduct.headline}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 48vw"
-                  className="object-cover"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-midnight/25"
-                />
+            {/* 1. Deskripsi Produk (menggantikan Table of Contents) */}
+            <div className="rounded-3xl border border-hairline bg-white p-6 shadow-xs sm:p-10">
+              <p className="micro-label text-accent">{activeProduct.microLabel}</p>
+              <h2 className="mt-2 font-serif text-3xl font-semibold text-midnight sm:text-4xl">
+                {activeProduct.headline}
+              </h2>
+              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-muted sm:text-base">
+                {activeProduct.portoDescription}
+              </p>
+            </div>
 
-                <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-5">
-                  <div className="w-full bg-white px-6 py-4 text-center shadow-sm">
-                    <span className="font-display text-xl tracking-[0.14em] text-midnight uppercase sm:text-2xl">
-                      {activeProduct.headline}
-                    </span>
-                  </div>
-
-                  <div className="relative w-full border border-white/80 bg-white/92 p-5 text-center backdrop-blur-xs">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-1.5 -bottom-1.5 flex h-3 w-3 items-center justify-center text-xs leading-none text-midnight"
-                    >
-                      ✦
-                    </span>
-                    <p className="font-sans text-xs leading-relaxed text-midnight/85">
-                      &ldquo;{activeProduct.quote}&rdquo;
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Page: Table of Content */}
-              <div className="flex flex-col justify-between bg-white p-7 sm:p-11 lg:p-14 lg:shadow-[inset_14px_0_28px_-18px_rgba(27,38,44,0.12)]">
+            {/* 2. Keunggulan + Start From Price & Floating Laptop/Phone Video Mockup */}
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+              <div
+                className={`space-y-6 lg:col-span-5 ${
+                  activeProduct.id !== "wedding-invitation" ? "lg:order-2" : ""
+                }`}
+              >
                 <div>
-                  <span className="font-mono text-[10px] tracking-[0.24em] text-accent uppercase">
-                    {activeProduct.microLabel}
-                  </span>
-                  <h3 className="mt-2 font-serif text-4xl leading-[1.08] font-normal text-midnight sm:text-[2.75rem]">
-                    Table
-                    <br />
-                    of content
+                  <p className="micro-label text-accent">Keunggulan &amp; Harga</p>
+                  <h3 className="mt-2 font-serif text-2xl font-semibold text-midnight sm:text-3xl">
+                    Dirancang untuk Pengalaman Terbaik
                   </h3>
                 </div>
 
-                <div className="mt-8 divide-y divide-hairline border-y border-hairline">
-                  {[
-                    {
-                      num: "01",
-                      title: "Konsep & Narasi",
-                      desc: activeProduct.heroBadge,
-                    },
-                    {
-                      num: "02",
-                      title: "Elemen Desain",
-                      desc: `${activeProduct.deliverables.length} fitur utama terkurasi`,
-                    },
-                    {
-                      num: "03",
-                      title: "Karya Terpilih",
-                      desc: `${activeProduct.portfolio.length} sorotan portofolio`,
-                    },
-                    {
-                      num: "04",
-                      title: "Atelier Consultation",
-                      desc: "Diskusi konsep & kustomisasi",
-                    },
-                  ].map((row) => (
-                    <div
-                      key={row.num}
-                      className="grid grid-cols-[44px_1fr_1fr] items-baseline gap-3 py-3.5 text-xs sm:text-sm"
+                <ul className="space-y-3">
+                  {activeProduct.deliverables.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-3 text-sm text-midnight/90"
                     >
-                      <span className="font-mono text-xs font-medium text-accent">
-                        {row.num}
-                      </span>
-                      <span className="font-medium text-midnight">
-                        {row.title}
-                      </span>
-                      <span className="text-right text-ink-muted">
-                        {row.desc}
-                      </span>
-                    </div>
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
+                      <span>{item}</span>
+                    </li>
                   ))}
-                </div>
-              </div>
-            </div>
+                </ul>
 
-            {/* SPREAD 2: 01 Overview & Visual Story */}
-            <div className="grid grid-cols-1 overflow-hidden border border-hairline bg-white shadow-sm lg:grid-cols-2">
-              {/* Left Page: Oversized 01 + Vertical Label + Framed Photo + Accent Bar */}
-              <div className="relative flex flex-col justify-between bg-white p-7 sm:p-10 lg:p-12 lg:shadow-[inset_-14px_0_28px_-18px_rgba(27,38,44,0.12)]">
-                <div className="flex items-start gap-5">
-                  <div className="flex flex-col items-center">
-                    <span className="font-display text-6xl leading-none font-normal text-midnight sm:text-7xl">
-                      01
-                    </span>
-                    <span className="mt-4 font-serif text-lg tracking-wide text-midnight [writing-mode:vertical-rl]">
-                      {activeProduct.label}
-                    </span>
-                  </div>
-
-                  <div className="flex-1">
-                    <div className="mb-3 h-3 w-full bg-deep" />
-                    <div className="relative aspect-[4/4.5] w-full overflow-hidden bg-midnight/10">
-                      <Image
-                        src={activeProduct.portfolio[0].image}
-                        alt={activeProduct.portfolio[0].title}
-                        fill
-                        sizes="(max-width: 1024px) 80vw, 24vw"
-                        className="object-cover"
-                      />
+                <div className="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Start From
+                  </p>
+                  {activeProduct.id === "wedding-invitation" && cheapestWedding ? (
+                    <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
+                      <span className="font-serif text-3xl font-bold text-midnight">
+                        Rp{getEffectivePrice(cheapestWedding, referenceTime).toLocaleString("id-ID")}
+                      </span>
+                      {isProductPromoActive(cheapestWedding, referenceTime) && (
+                        <span className="text-sm text-ink-muted line-through">
+                          Rp{cheapestWedding.harga.toLocaleString("id-ID")}
+                        </span>
+                      )}
                     </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 border-t border-hairline pt-4 text-right">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-accent uppercase">
-                    {activeProduct.portfolio[0].clientType}
-                  </span>
-                  <p className="mt-1 font-serif text-lg text-midnight">
-                    {activeProduct.portfolio[0].title}
+                  ) : (
+                    <p className="mt-1 font-serif text-3xl font-bold text-midnight">
+                      {activeProduct.priceRange}
+                    </p>
+                  )}
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    {activeProduct.priceSummaryNote}
                   </p>
                 </div>
               </div>
 
-              {/* Right Page: Tall Photo + Deep Caption Strip + Editorial Copy + Swatches */}
-              <div className="grid grid-cols-1 gap-6 bg-paper-alt/45 p-7 sm:grid-cols-[1.05fr_0.95fr] sm:p-10 lg:p-12 lg:shadow-[inset_14px_0_28px_-18px_rgba(27,38,44,0.12)]">
-                <div className="relative flex min-h-[280px] flex-col justify-end overflow-hidden bg-midnight/10 sm:min-h-[380px]">
-                  <Image
-                    src={
-                      activeProduct.portfolio[1]?.image ||
-                      activeProduct.heroImage
-                    }
-                    alt={
-                      activeProduct.portfolio[1]?.title ||
-                      activeProduct.headline
-                    }
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 24vw"
-                    className="object-cover"
-                  />
-                  <div className="relative z-10 m-3 bg-deep px-4 py-3 text-white">
-                    <span className="font-mono text-[10px] tracking-[0.18em] text-ice uppercase">
-                      FEATURED EDITION
-                    </span>
-                    <p className="mt-0.5 font-serif text-base">
-                      {activeProduct.portfolio[1]?.title ||
-                        activeProduct.headline}
-                    </p>
+              {/* Floating Laptop + Phone Video Mockup */}
+              <div
+                className={`relative flex items-center justify-center py-6 lg:col-span-7 ${
+                  activeProduct.id !== "wedding-invitation" ? "lg:order-1" : ""
+                }`}
+              >
+                <div className="relative w-full max-w-[540px] rounded-2xl border border-slate-200/80 bg-midnight p-2.5 shadow-[0_24px_60px_rgba(15,23,42,0.18)]">
+                  <div className="mb-2 flex items-center gap-1.5 px-1">
+                    <span className="h-2 w-2 rounded-full bg-rose-400/80" />
+                    <span className="h-2 w-2 rounded-full bg-amber-400/80" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
                   </div>
-                </div>
-
-                <div className="flex flex-col justify-between">
-                  <div>
-                    <span className="font-mono text-[10px] tracking-[0.22em] text-accent uppercase">
-                      PRODUCT OVERVIEW
-                    </span>
-                    <p className="mt-3 text-xs leading-relaxed text-midnight/85 sm:text-sm">
-                      {activeProduct.portoDescription}
-                    </p>
-                  </div>
-
-                  {/* Palette Swatches */}
-                  <div className="mt-6 flex items-center justify-between border-t border-hairline pt-4">
-                    <span className="font-mono text-[10px] tracking-[0.18em] text-ink-muted uppercase">
-                      AMERTA PALETTE
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-3.5 w-3.5 bg-midnight" />
-                      <span className="h-3.5 w-3.5 bg-deep" />
-                      <span className="h-3.5 w-3.5 bg-accent" />
-                      <span className="h-3.5 w-3.5 bg-ice" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* SPREAD 3: 02 Elemen Desain & Deliverables */}
-            <div className="grid grid-cols-1 overflow-hidden border border-hairline bg-white shadow-sm lg:grid-cols-2">
-              {/* Left Page: Deep Navy Editorial Spread with 02 & Framed Visual */}
-              <div className="grid grid-cols-1 gap-6 bg-deep p-7 text-white sm:grid-cols-[0.9fr_1.1fr] sm:p-10 lg:p-12 lg:shadow-[inset_-14px_0_28px_-18px_rgba(0,0,0,0.35)]">
-                <div className="relative min-h-[240px] overflow-hidden border border-white/20 bg-midnight/30 sm:min-h-[360px]">
-                  <Image
-                    src={
-                      activeProduct.portfolio[2]?.image ||
-                      activeProduct.heroImage
-                    }
-                    alt={
-                      activeProduct.portfolio[2]?.title ||
-                      activeProduct.headline
-                    }
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 22vw"
-                    className="object-cover"
-                  />
-                </div>
-
-                <div className="flex flex-col justify-between">
-                  <div>
-                    <span className="font-display text-6xl leading-none font-normal text-white sm:text-7xl">
-                      02
-                    </span>
-                    <h4 className="mt-2 font-serif text-3xl font-normal text-ice">
-                      Elemen
-                      <br />
-                      Utama
-                    </h4>
-                  </div>
-
-                  <div className="mt-6 border border-white/20 bg-white/10 p-4 backdrop-blur-xs">
-                    <span className="font-mono text-[10px] tracking-[0.2em] text-ice uppercase">
-                      {activeProduct.heroBadge}
-                    </span>
-                    <p className="mt-2 text-xs leading-relaxed text-white/85">
-                      Dirancang agar setiap tamu merasakan detail estetika dan
-                      kemudahan akses di perangkat apa pun.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Page: Numbered Circled Deliverables List */}
-              <div className="flex flex-col justify-between bg-white p-7 sm:p-10 lg:p-12 lg:shadow-[inset_14px_0_28px_-18px_rgba(27,38,44,0.12)]">
-                <div className="relative mb-6 h-36 w-full overflow-hidden bg-midnight/10 sm:h-44">
-                  <Image
-                    src={
-                      activeProduct.portfolio[3]?.image ||
-                      activeProduct.heroImage
-                    }
-                    alt={
-                      activeProduct.portfolio[3]?.title ||
-                      activeProduct.headline
-                    }
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 45vw"
-                    className="object-cover"
-                  />
-                </div>
-
-                <div className="divide-y divide-hairline border-y border-hairline">
-                  {activeProduct.deliverables.map((item, idx) => (
-                    <div
-                      key={item}
-                      className="flex items-center gap-4 py-3.5 text-xs sm:text-sm"
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black">
+                    <video
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      poster={posterSrc}
+                      className="h-full w-full object-cover"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-deep/35 font-mono text-[11px] font-medium text-deep">
-                        0{idx + 1}
-                      </span>
-                      <span className="text-midnight">{item}</span>
-                    </div>
-                  ))}
+                      <source src="/videos/hero-amerta.mp4" type="video/mp4" />
+                    </video>
+                  </div>
+                </div>
+
+                <div className="absolute -bottom-2 right-2 w-[130px] rounded-[24px] border-4 border-midnight bg-midnight p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.3)] sm:right-6 sm:w-[165px]">
+                  <div className="relative aspect-[9/19] w-full overflow-hidden rounded-[18px] bg-black">
+                    <video
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      poster={posterSrc}
+                      className="h-full w-full object-cover"
+                    >
+                      <source src="/videos/hero-amerta.mp4" type="video/mp4" />
+                    </video>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* SPREAD 4: 03 Karya Terpilih & Konsultasi Atelier */}
-            <div className="grid grid-cols-1 overflow-hidden border border-hairline bg-white shadow-sm lg:grid-cols-2">
-              {/* Left Page: 03 + Alternating Dark/Light Portfolio Strips */}
-              <div className="flex flex-col justify-between bg-white p-7 sm:p-10 lg:p-12 lg:shadow-[inset_-14px_0_28px_-18px_rgba(27,38,44,0.12)]">
-                <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
-                  <div className="flex items-baseline gap-4">
-                    <span className="font-display text-5xl leading-none font-normal text-midnight sm:text-6xl">
-                      03
-                    </span>
-                    <h4 className="font-serif text-2xl font-normal text-midnight sm:text-3xl">
-                      Karya Terpilih
-                    </h4>
-                  </div>
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-accent uppercase">
-                    CASEBOOK
-                  </span>
+            {/* 3. 4 Produk Paling Laris (dengan jumlah transaksi) */}
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="micro-label text-accent">Best Seller</p>
+                  <h3 className="mt-1 font-serif text-2xl font-semibold text-midnight sm:text-3xl">
+                    {activeProduct.id === "wedding-invitation"
+                      ? "4 Template Paling Laris"
+                      : `Portofolio ${activeProduct.label}`}
+                  </h3>
                 </div>
+                {activeProduct.id === "wedding-invitation" && (
+                  <Link
+                    href="/catalog"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                  >
+                    Lihat Semua Katalog <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </div>
 
-                <div className="space-y-3.5">
-                  {activeProduct.portfolio.slice(0, 3).map((porto, idx) => {
-                    const isDarkStrip = idx === 1;
+              {activeProduct.id === "wedding-invitation" &&
+              top4BestSellers.length > 0 ? (
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  {top4BestSellers.map((item) => {
+                    const img =
+                      item.media.find((m) => m.type === "image")?.url ??
+                      "/images/catalog-amerta-signature.jpg";
+                    const effPrice = getEffectivePrice(item, referenceTime);
                     return (
-                      <div
-                        key={`${activeProduct.id}-strip-${porto.title}`}
-                        className={`grid grid-cols-[1fr_92px] items-stretch overflow-hidden border sm:grid-cols-[1fr_116px] ${
-                          isDarkStrip
-                            ? "border-midnight bg-midnight text-white"
-                            : "border-hairline bg-paper-alt/65 text-midnight"
-                        }`}
+                      <Link
+                        key={item.id}
+                        href={`/demo/${item.slug}`}
+                        className="group overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-md"
                       >
-                        <div className="flex flex-col justify-center p-4">
-                          <span
-                            className={`font-mono text-[10px] tracking-[0.16em] uppercase ${
-                              isDarkStrip ? "text-ice" : "text-accent"
-                            }`}
-                          >
-                            {porto.clientType}
-                          </span>
-                          <h5 className="mt-1 font-serif text-lg font-normal">
-                            {porto.title}
-                          </h5>
-                          <p
-                            className={`mt-1 line-clamp-2 text-xs leading-relaxed ${
-                              isDarkStrip ? "text-white/80" : "text-ink-muted"
-                            }`}
-                          >
-                            {porto.summary}
-                          </p>
-                        </div>
-
-                        <div className="relative min-h-[96px] bg-midnight/15">
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                           <Image
-                            src={porto.image}
-                            alt={porto.title}
+                            src={img}
+                            alt={item.nama}
                             fill
-                            sizes="120px"
-                            className="object-cover"
+                            sizes="(max-width: 768px) 100vw, 25vw"
+                            className="object-cover transition duration-500 group-hover:scale-105"
                           />
                         </div>
-                      </div>
+                        <div className="p-4">
+                          <h4 className="font-serif text-base font-semibold text-midnight line-clamp-1">
+                            {item.nama}
+                          </h4>
+                          <div className="mt-2 flex items-center justify-between text-xs">
+                            <span className="font-semibold text-accent">
+                              Rp{effPrice.toLocaleString("id-ID")}
+                            </span>
+                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                              {item.jumlah_terjual}x Transaksi
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
                     );
                   })}
                 </div>
-              </div>
-
-              {/* Right Page: Deep Showcase Frame + Overlapping Swatches + Consultation CTA */}
-              <div className="flex flex-col justify-between bg-midnight p-7 text-white sm:p-10 lg:p-12 lg:shadow-[inset_14px_0_28px_-18px_rgba(0,0,0,0.4)]">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="font-mono text-[10px] tracking-[0.24em] text-ice uppercase">
-                      04 · ATELIER CONSULTATION
-                    </span>
-                    <h4 className="mt-2 font-serif text-3xl font-normal text-white">
-                      {activeProduct.label}
-                    </h4>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 pt-1">
-                    <span className="h-3.5 w-3.5 rounded-full bg-ice" />
-                    <span className="h-3.5 w-3.5 rounded-full bg-accent" />
-                    <span className="h-3.5 w-3.5 rounded-full border border-white/50" />
-                  </div>
-                </div>
-
-                <div className="relative my-7 border border-white/20 p-3">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-deep/40">
-                    <Image
-                      src={
-                        activeProduct.portfolio[4]?.image ||
-                        activeProduct.heroImage
-                      }
-                      alt={
-                        activeProduct.portfolio[4]?.title ||
-                        activeProduct.headline
-                      }
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 40vw"
-                      className="object-cover"
-                    />
-                  </div>
-                </div>
-
-                <div className="border-t border-white/15 pt-5">
-                  <p className="text-xs leading-relaxed text-white/80 sm:text-sm">
-                    Konsultasikan konsep {activeProduct.label} Anda bersama tim
-                    Amerta untuk mendapatkan rekomendasi desain dan fitur terbaik.
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <a
-                      href={
-                        activeProduct.id === "wedding-invitation"
-                          ? buildWhatsAppUrl(
-                              settings.whatsapp_number,
-                              `Halo Amerta, aku tertarik konsultasi produk *${activeProduct.label}*. Boleh info detailnya?`
-                            )
-                          : generalWaUrl
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-semibold tracking-wider text-midnight uppercase transition-colors hover:bg-ice"
+              ) : (
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeProduct.portfolio.map((porto) => (
+                    <div
+                      key={porto.title}
+                      className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
                     >
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      Konsultasi WhatsApp
-                    </a>
-
-                    {activeProduct.id === "wedding-invitation" && (
-                      <Link
-                        href="/catalog"
-                        className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-transparent px-6 py-3 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-white/10"
-                      >
-                        Buka Katalog
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    )}
-                  </div>
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                        <Image
+                          src={porto.image}
+                          alt={porto.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="p-4">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                          {porto.clientType}
+                        </p>
+                        <h4 className="mt-1 font-serif text-lg font-semibold text-midnight">
+                          {porto.title}
+                        </h4>
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                          {porto.summary}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
+              )}
+            </div>
+
+            {/* 4. Bottom CTA */}
+            <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-midnight px-6 py-10 text-center text-white sm:flex-row sm:px-10 sm:text-left">
+              <div>
+                <h3 className="font-serif text-2xl font-semibold sm:text-3xl">
+                  Siap Membuat {activeProduct.label}?
+                </h3>
+                <p className="mt-2 max-w-xl text-sm text-white/75">
+                  Konsultasikan kebutuhan acara Anda bersama tim Amerta dan dapatkan rekomendasi terbaik.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <a
+                  href={buildWhatsAppUrl(
+                    settings.whatsapp_number,
+                    `Halo Amerta, saya ingin konsultasi mengenai produk ${activeProduct.label}.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-semibold uppercase tracking-wider text-midnight transition hover:bg-white/90"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  Konsultasi WhatsApp
+                </a>
+                {activeProduct.id === "wedding-invitation" && (
+                  <Link
+                    href="/catalog"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-transparent px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-white/10"
+                  >
+                    Buka Katalog
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
               </div>
             </div>
           </motion.div>
