@@ -157,6 +157,7 @@ export function PortfolioManagerPanel({
 
         <ImageUploadField
           label="Cover Portofolio"
+          folder="catalog"
           value={coverUrl}
           onChange={setCoverUrl}
         />
