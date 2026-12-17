@@ -144,19 +144,21 @@ export function TemplateLiveEditor({
 
   useEffect(() => {
     try {
-      const seen = window.localStorage.getItem(onboardingKey);
+      const storage = mode === "demo" ? window.sessionStorage : window.localStorage;
+      const seen = storage.getItem(onboardingKey);
       if (!seen) {
         setOnboardingStep(0);
       }
     } catch {
       // ignore storage errors
     }
-  }, [onboardingKey]);
+  }, [onboardingKey, mode]);
 
   const dismissOnboarding = () => {
     setOnboardingStep(null);
     try {
-      window.localStorage.setItem(onboardingKey, "1");
+      const storage = mode === "demo" ? window.sessionStorage : window.localStorage;
+      storage.setItem(onboardingKey, "1");
     } catch {
       // ignore
     }
@@ -176,6 +178,7 @@ export function TemplateLiveEditor({
   ) => {
     if (isLocked) return;
     setData((prev) => ({ ...prev, [key]: value }));
+    scrollToPreviewSection(activeTab);
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
