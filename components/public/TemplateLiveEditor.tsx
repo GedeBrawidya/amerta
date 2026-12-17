@@ -16,8 +16,10 @@ import {
   Trash2,
   Unlock,
   Upload,
+  Users,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { InvitationRenderer } from "@/components/templates/InvitationRenderer";
 import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
 import { submitClientPortalAction } from "@/app/client/[token]/actions";
@@ -716,7 +718,16 @@ export function TemplateLiveEditor({
 
             {activeTab === "foto" && (
               <div className="space-y-3">
-                {mode === "demo" ? (
+                {mode === "client" && submission && (
+              <Link
+                href={`/client/${submission.token}/tamu`}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/15 bg-black/5 px-4 py-2 text-xs font-semibold hover:bg-black/10 transition"
+              >
+                <Users className="h-3.5 w-3.5" />
+                Kelola Tamu &amp; Share WA ({submission.guests?.length ?? 0})
+              </Link>
+            )}
+            {mode === "demo" ? (
                   <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
                     Upload foto dinonaktifkan pada mode demo. Pada dashboard klien asli, Anda dapat mengunggah foto sesuai kuota paket.
                   </p>
@@ -817,6 +828,15 @@ export function TemplateLiveEditor({
               >
                 {feedback.text}
               </div>
+            )}
+            {mode === "client" && submission && (
+              <Link
+                href={`/client/${submission.token}/tamu`}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/15 bg-black/5 px-4 py-2 text-xs font-semibold hover:bg-black/10 transition"
+              >
+                <Users className="h-3.5 w-3.5" />
+                Kelola Tamu &amp; Share WA ({submission.guests?.length ?? 0})
+              </Link>
             )}
             {mode === "demo" ? (
               <a

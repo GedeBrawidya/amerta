@@ -4,6 +4,7 @@ import { selectFeaturedCatalog } from "../catalog-logic";
 import type {
   AdminLogItem,
   AnalyticsCounts,
+  ClientGuestItem,
   ClientPhotoItem,
   ClientSubmission,
   FaqItem,
@@ -945,6 +946,22 @@ export async function submitClientDataByToken(
     };
     store.client_submissions[idx] = updated;
     return { submission: updated };
+  });
+}
+
+export async function saveClientGuestsByToken(
+  token: string,
+  guests: ClientGuestItem[]
+): Promise<ClientSubmission | null> {
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return null;
+    const updated: ClientSubmission = {
+      ...store.client_submissions[idx],
+      guests,
+    };
+    store.client_submissions[idx] = updated;
+    return updated;
   });
 }
 

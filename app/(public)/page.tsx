@@ -10,9 +10,15 @@ import { getClientSubmissions, getPublicSiteBundle } from "@/lib/db/repository";
 async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
   const submissions = await getClientSubmissions();
   const createdCount = submissions.length;
-  const publishedCount = submissions.filter(
-    (s) => Boolean(s.published_url || s.client_slug)
-  ).length;
+  const totalGuests = submissions.reduce(
+    (sum, s) => sum + (s.guests?.length ?? 0),
+    0
+  );
+  const publishedCount =
+    totalGuests > 0
+      ? totalGuests
+      : submissions.filter((s) => Boolean(s.published_url || s.client_slug))
+          .length;
 
   return (
     <section className="border-y border-hairline bg-paper py-8 sm:py-10">

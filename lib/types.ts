@@ -131,6 +131,13 @@ export interface ClientPhotoItem {
   caption?: string;
 }
 
+export interface ClientGuestItem {
+  id: string;
+  name: string;
+  phone: string;
+  sent?: boolean;
+}
+
 export interface ClientSubmission {
   id: string;
   token: string;
@@ -162,6 +169,7 @@ export interface ClientSubmission {
   extra_notes: string;
   whatsapp_number?: string;
   photos: ClientPhotoItem[];
+  guests?: ClientGuestItem[];
   invitation_data?: Record<string, unknown>;
   created_at: string;
   submitted_at: string | null;

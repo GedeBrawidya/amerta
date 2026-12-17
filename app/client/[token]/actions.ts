@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { submitClientDataByToken } from "@/lib/db/repository";
-import type { ClientPhotoItem } from "@/lib/types";
+import {
+  saveClientGuestsByToken,
+  submitClientDataByToken,
+} from "@/lib/db/repository";
+import type { ClientGuestItem, ClientPhotoItem } from "@/lib/types";
 
 export async function submitClientPortalAction(
   token: string,
@@ -72,4 +75,17 @@ export async function submitClientPortalAction(
         ? "Perbaikan data undangan berhasil disimpan! Tim Amerta telah menerima pembaruan Anda."
         : "Data & foto undangan berhasil dikirim! Tim Amerta akan segera memproses undanganmu.",
   };
+}
+
+export async function saveClientGuestsAction(
+  token: string,
+  guests: ClientGuestItem[]
+): Promise<{ ok: boolean; message: string }> {
+  const updated = await saveClientGuestsByToken(token, guests);
+  if (!updated) {
+    return { ok: false, message: "Link klien tidak ditemukan." };
+  }
+  revalidatePath(`/client/${token}/tamu`);
+  revalidatePath("/");
+  return { ok: true, message: "Daftar tamu berhasil disimpan." };
 }
