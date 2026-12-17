@@ -12,7 +12,11 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
-import { filterAndSortProducts, getStyleLabel } from "@/lib/catalog-logic";
+import {
+  filterAndSortProducts,
+  getPackageTierLabel,
+  getStyleLabel,
+} from "@/lib/catalog-logic";
 import {
   PRODUCT_STYLES,
   type PriceSortOption,
@@ -33,6 +37,8 @@ interface FullCatalogSectionProps {
   initialStyles?: ProductStyle[];
 }
 
+const PACKAGE_TIERS = ["Amerta Classic", "Amerta Premium", "Amerta Custom"] as const;
+
 const PRICE_OPTIONS: { value: PriceSortOption; label: string }[] = [
   { value: "popular", label: "Paling Diminati" },
   { value: "asc", label: "Termurah → Termahal" },
@@ -50,6 +56,7 @@ export function FullCatalogSection({
 }: FullCatalogSectionProps) {
   const [selectedStyles, setSelectedStyles] =
     useState<ProductStyle[]>(initialStyles);
+  const [selectedPackages, setSelectedPackages] = useState<string[]>([]);
   const [priceSort, setPriceSort] = useState<PriceSortOption>("popular");
   const [currentPage, setCurrentPage] = useState(1);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -60,18 +67,20 @@ export function FullCatalogSection({
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const { setLocked, scrollToId } = useSmoothScroll();
 
-  const filteredProducts = useMemo(
-    () =>
-      filterAndSortProducts(
-        products,
-        {
-          styles: selectedStyles,
-          priceSort,
-        },
-        referenceTime
-      ),
-    [products, selectedStyles, priceSort, referenceTime]
-  );
+  const filteredProducts = useMemo(() => {
+    const base = filterAndSortProducts(
+      products,
+      {
+        styles: selectedStyles,
+        priceSort,
+      },
+      referenceTime
+    );
+    if (selectedPackages.length === 0) return base;
+    return base.filter((p) =>
+      selectedPackages.includes(getPackageTierLabel(p.gaya))
+    );
+  }, [products, selectedStyles, selectedPackages, priceSort, referenceTime]);
 
   const totalPages = Math.max(
     1,
@@ -87,6 +96,13 @@ export function FullCatalogSection({
     const next = Math.max(1, Math.min(totalPages, page));
     setCurrentPage(next);
     scrollToId("full-catalog");
+  };
+
+  const togglePackage = (pkg: string) => {
+    setCurrentPage(1);
+    setSelectedPackages((prev) =>
+      prev.includes(pkg) ? prev.filter((p) => p !== pkg) : [...prev, pkg]
+    );
   };
 
   const toggleStyle = (style: ProductStyle) => {
@@ -270,6 +286,36 @@ export function FullCatalogSection({
                             active ? "bg-accent" : "bg-transparent"
                           }`}
                         />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Multi-select Paket */}
+              <div>
+                <p className="micro-label text-ink-muted mb-3">
+                  Paket Undangan
+                </p>
+                <div className="flex flex-wrap gap-2 border-t border-hairline pt-3">
+                  {PACKAGE_TIERS.map((pkg) => {
+                    const active = selectedPackages.includes(pkg);
+                    return (
+                      <button
+                        key={pkg}
+                        type="button"
+                        onClick={() => togglePackage(pkg)}
+                        aria-pressed={active}
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                          active
+                            ? "border-accent bg-accent text-white"
+                            : "border-hairline bg-white text-midnight hover:border-deep/40"
+                        }`}
+                      >
+                        {active ? (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : null}
+                        {pkg}
                       </button>
                     );
                   })}
