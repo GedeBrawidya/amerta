@@ -21,6 +21,7 @@ import {
   deletePortfolioItemRecord,
   deleteProductRecord,
   deleteReviewRecord,
+  getPortfolioItems,
   getRawDataBundle,
   recordAdminLog,
   saveFaqRecord,
@@ -594,6 +595,16 @@ export async function savePortfolioAction(input: {
   const session = await requireAdminSession();
   if (!input.title.trim()) {
     return { ok: false, message: "Judul portofolio wajib diisi." };
+  }
+  if (!input.id) {
+    const existing = await getPortfolioItems();
+    const count = existing.filter((p) => p.category === input.category).length;
+    if (count >= 6) {
+      return {
+        ok: false,
+        message: "Maksimal 6 portofolio untuk kategori ini.",
+      };
+    }
   }
   await savePortfolioItemRecord(input, session.email);
   revalidatePath("/product");

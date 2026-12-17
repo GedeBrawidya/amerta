@@ -681,9 +681,9 @@ export function ProductShowcasePage({
               ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {(() => {
-                    const dynamicList = portfolios.filter(
-                      (p) => p.category === activeProduct.id
-                    );
+                    const dynamicList = portfolios
+                      .filter((p) => p.category === activeProduct.id)
+                      .slice(0, 6);
                     if (dynamicList.length > 0) {
                       return dynamicList.map((porto) => (
                         <div
