@@ -37,22 +37,48 @@ async function DemoContent({
   const guestParam = Array.isArray(query.to) ? query.to[0] : query.to;
   const guestName = guestParam?.trim() || "Bapak/Ibu/Saudara/i";
 
+  const isBali =
+    product.slug.includes("balinese") || product.slug.includes("bali");
+  const isJawa =
+    product.slug.includes("kraton") || product.slug.includes("jawa");
+
   const demoData: InvitationData = {
-    coupleTitle: "Nadia & Raka",
-    monogram: "N & R",
+    coupleTitle: isBali
+      ? "Arya & Candra"
+      : isJawa
+      ? "Bagus & Sekar"
+      : "Nadia & Raka",
+    monogram: isBali ? "A & C" : isJawa ? "B & S" : "N & R",
     guestName,
     eventDateLabel: "20 Desember 2026",
-    eventLocationLabel: "Jakarta Selatan",
+    eventLocationLabel: isBali
+      ? "Gianyar, Bali"
+      : isJawa
+      ? "Yogyakarta"
+      : "Jakarta Selatan",
     targetDateIso: "2026-12-20T09:00:00+07:00",
     coverPhoto,
-    quote3Lines:
-      "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram di sisinya.",
-    groomName: "Raka Pratama, S.T.",
-    groomParents: "Putra pertama dari Bpk. Hendra Pratama & Ibu Sari Dewi",
+    quote3Lines: isBali
+      ? "Wahai pasangan suami istri, tetaplah bersatu dan jangan pernah terpisahkan; capailah kebahagiaan hidup bersama."
+      : "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram di sisinya.",
+    groomName: isBali
+      ? "I Putu Arya Pratama, S.T."
+      : isJawa
+      ? "R. Bagus Prasetyo, S.T."
+      : "Raka Pratama, S.T.",
+    groomParents: isBali
+      ? "Putra pertama dari Bpk. I Made Suardana & Ibu Ni Wayan Sari"
+      : "Putra pertama dari Bpk. Hendra Pratama & Ibu Sari Dewi",
     groomPhoto: secondPhoto,
     groomInstagram: "https://instagram.com",
-    brideName: "Nadia Kusuma, S.Psi.",
-    brideParents: "Putri kedua dari Bpk. Budi Kusuma & Ibu Ratna Sari",
+    brideName: isBali
+      ? "Ni Luh Putu Candra Dewi, S.Psi."
+      : isJawa
+      ? "R.A. Sekar Ayu, S.Psi."
+      : "Nadia Kusuma, S.Psi.",
+    brideParents: isBali
+      ? "Putri kedua dari Bpk. I Nyoman Rai & Ibu Ni Ketut Ayu"
+      : "Putri kedua dari Bpk. Budi Kusuma & Ibu Ratna Sari",
     bridePhoto: coverPhoto,
     brideInstagram: "https://instagram.com",
     loveStories: [
@@ -77,12 +103,14 @@ async function DemoContent({
         body: "Memulai babak baru sebagai keluarga dengan doa restu orang-orang tercinta.",
       },
     ],
-    akadTitle: "Akad Nikah",
-    akadInfo:
-      "Minggu, 20 Desember 2026 · 08.00 – 10.00 WIB · Masjid Al-Ikhlas, Kebayoran Baru, Jakarta Selatan",
+    akadTitle: isBali ? "Upacara Pawiwahan" : "Akad Nikah",
+    akadInfo: isBali
+      ? "Minggu, 20 Desember 2026 · 09.00 – 11.00 WITA · Puri Saren Agung, Ubud, Gianyar, Bali"
+      : "Minggu, 20 Desember 2026 · 08.00 – 10.00 WIB · Masjid Al-Ikhlas, Kebayoran Baru, Jakarta Selatan",
     resepsiTitle: "Resepsi Pernikahan",
-    resepsiInfo:
-      "Minggu, 20 Desember 2026 · 11.00 – 14.00 WIB · Glasshouse Pavilion, Senopati, Jakarta Selatan",
+    resepsiInfo: isBali
+      ? "Minggu, 20 Desember 2026 · 12.00 – 15.00 WITA · Taman Air Tirta Gangga, Bali"
+      : "Minggu, 20 Desember 2026 · 11.00 – 14.00 WIB · Glasshouse Pavilion, Senopati, Jakarta Selatan",
     mapsUrl: "https://maps.google.com",
     dressCodeColors: [
       { hex: "#1B262C", name: "Midnight" },
