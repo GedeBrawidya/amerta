@@ -530,7 +530,7 @@ export function AdminDashboardShell({
         ) : activeTab === "portfolios" ? (
           <PortfolioManagerPanel
             portfolios={portfolios}
-            onNotify={notify}
+            onNotify={handleNotify}
           />
         ) : activeTab === "catalog" ? (
           <CatalogManagerPanel
