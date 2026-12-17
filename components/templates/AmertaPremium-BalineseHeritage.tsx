@@ -267,12 +267,18 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   ];
   const baseEvent =
     eventTab === "pawiwahan" ? BALI.event.pawiwahan : BALI.event.resepsi;
+  const activeEventInfo =
+    eventTab === "pawiwahan" ? data?.akadInfo : data?.resepsiInfo;
   const currentEvent = {
     ...baseEvent,
     title:
       eventTab === "pawiwahan"
         ? data?.akadTitle?.trim() || baseEvent.title
         : data?.resepsiTitle?.trim() || baseEvent.title,
+    dayDate: activeEventInfo?.split("·")[0]?.trim() || baseEvent.dayDate,
+    time: activeEventInfo?.split("·")[1]?.trim() || baseEvent.time,
+    venue: activeEventInfo?.split("·")[2]?.trim() || baseEvent.venue,
+    mapsUrl: data?.mapsUrl?.trim() || baseEvent.mapsUrl,
   };
   const title =
     data?.coupleTitle?.trim() ||
@@ -291,13 +297,28 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
     amount: 0.18,
   };
 
+  const storyList = useMemo(() => {
+    if (data?.loveStories?.length) {
+      return data.loveStories.map((s, idx) => ({
+        ...BALI.story[idx % BALI.story.length],
+        year: s.year,
+        title: s.title,
+        description: s.body,
+        photo: (s as { photo?: string }).photo || BALI.story[idx % BALI.story.length].photo,
+      }));
+    }
+    return BALI.story;
+  }, [data?.loveStories]);
+
+  const safeStoryIndex = storyIndex % storyList.length;
+
   const storyTop = useMemo(() => {
-    const count = BALI.story.length;
+    const count = storyList.length;
     return Array.from(
       { length: count },
-      (_, offset) => (storyIndex + offset) % count
+      (_, offset) => (safeStoryIndex + offset) % count
     );
-  }, [storyIndex]);
+  }, [safeStoryIndex, storyList.length]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
@@ -456,7 +477,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
     window.setTimeout(
       () => {
         setStoryIndex(
-          (index) => (index + direction + BALI.story.length) % BALI.story.length
+          (index) => (index + direction + storyList.length) % storyList.length
         );
         setStoryToss(null);
       },
@@ -1336,7 +1357,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     .reverse()
                     .map((storyIndexAtStack, reverseIndex) => {
                       const depth = storyTop.length - 1 - reverseIndex;
-                      const story = BALI.story[storyIndexAtStack];
+                      const story = storyList[storyIndexAtStack] ?? storyList[0];
                       const isTopCard = depth === 0;
                       const rotations = [0, 4.5, -4, 6.5];
 
@@ -1442,7 +1463,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                               }`}
                             >
                               <span className="block font-mono text-[9px] tracking-[0.2em] text-[#9C4A33]">
-                                0{storyIndexAtStack + 1} / 0{BALI.story.length}
+                                0{storyIndexAtStack + 1} / 0{storyList.length}
                               </span>
                               <h3 className="mt-0.5 font-cinzel text-sm font-semibold text-[#3B1D1E]">
                                 {story.title}
@@ -1463,13 +1484,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  {(data?.loveStories?.length
-                    ? data.loveStories.map((s) => ({
-                        year: s.year,
-                        title: s.title,
-                      }))
-                    : BALI.story
-                  ).map((story, index) => (
+                  {storyList.map((story, index) => (
                     <button
                       key={story.year}
                       type="button"
@@ -1531,13 +1546,13 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                       sizeClass="h-10 w-10"
                     />
                     <p className="relative z-10 font-mono text-[9px] uppercase tracking-[0.2em] text-[#9C4A33]">
-                      Bab 0{storyIndex + 1} · {BALI.story[storyIndex].year}
+                      Bab 0{safeStoryIndex + 1} · {storyList[safeStoryIndex].year}
                     </p>
                     <h3 className="relative z-10 mt-1 font-cinzel text-lg font-semibold text-[#3B1D1E]">
-                      {BALI.story[storyIndex].title}
+                      {storyList[safeStoryIndex].title}
                     </h3>
                     <p className="relative z-10 mt-2 text-xs leading-6 text-[#5B463B]">
-                      {BALI.story[storyIndex].description}
+                      {storyList[safeStoryIndex].description}
                     </p>
                   </motion.div>
                 </AnimatePresence>
@@ -2136,7 +2151,24 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                         className="overflow-hidden"
                       >
                         <div className="mb-5 space-y-3 rounded-xl border border-[#C2954E]/65 bg-[#FFFBF5] p-4 text-left text-[#3B1D1E] shadow-md">
-                          {BALI.gift.accounts.map((account) => (
+                          {(data?.bankAccountText?.trim()
+                            ? [
+                                {
+                                  bank:
+                                    data.bankAccountText.split("·")[0]?.trim() ||
+                                    "Rekening",
+                                  accountNumber:
+                                    data.bankAccountText.split("·")[1]?.trim() ||
+                                    data.bankAccountText,
+                                  accountHolder:
+                                    data.bankAccountText
+                                      .split("·")[2]
+                                      ?.replace(/^a\.n\.\s*/i, "")
+                                      .trim() || title,
+                                },
+                              ]
+                            : BALI.gift.accounts
+                          ).map((account) => (
                             <div
                               key={account.bank}
                               className="rounded-lg border border-[#C2954E]/40 bg-[#FAF5EC] p-3.5"

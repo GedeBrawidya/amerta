@@ -1390,12 +1390,32 @@ export function KratonStorybookTemplate({
                 {
                   ...WEDDING_DATA.event.akad,
                   title: data?.akadTitle?.trim() || WEDDING_DATA.event.akad.title,
+                  dayDate:
+                    data?.akadInfo?.split("·")[0]?.trim() ||
+                    WEDDING_DATA.event.akad.dayDate,
+                  time:
+                    data?.akadInfo?.split("·")[1]?.trim() ||
+                    WEDDING_DATA.event.akad.time,
+                  venue:
+                    data?.akadInfo?.split("·")[2]?.trim() ||
+                    WEDDING_DATA.event.akad.venue,
+                  mapsUrl: data?.mapsUrl?.trim() || WEDDING_DATA.event.akad.mapsUrl,
                 },
                 {
                   ...WEDDING_DATA.event.resepsi,
                   title:
                     data?.resepsiTitle?.trim() ||
                     WEDDING_DATA.event.resepsi.title,
+                  dayDate:
+                    data?.resepsiInfo?.split("·")[0]?.trim() ||
+                    WEDDING_DATA.event.resepsi.dayDate,
+                  time:
+                    data?.resepsiInfo?.split("·")[1]?.trim() ||
+                    WEDDING_DATA.event.resepsi.time,
+                  venue:
+                    data?.resepsiInfo?.split("·")[2]?.trim() ||
+                    WEDDING_DATA.event.resepsi.venue,
+                  mapsUrl: data?.mapsUrl?.trim() || WEDDING_DATA.event.resepsi.mapsUrl,
                 },
               ].map(
                 (evt, idx) => (
@@ -1641,7 +1661,24 @@ export function KratonStorybookTemplate({
                     className="overflow-hidden"
                   >
                     <div className="mt-5 space-y-3 text-left">
-                      {WEDDING_DATA.gift.accounts.map((acc) => (
+                      {(data?.bankAccountText?.trim()
+                        ? [
+                            {
+                              bank:
+                                data.bankAccountText.split("·")[0]?.trim() ||
+                                "Rekening",
+                              accountNumber:
+                                data.bankAccountText.split("·")[1]?.trim() ||
+                                data.bankAccountText,
+                              accountHolder:
+                                data.bankAccountText
+                                  .split("·")[2]
+                                  ?.replace(/^a\.n\.\s*/i, "")
+                                  .trim() || coupleDisplay,
+                            },
+                          ]
+                        : WEDDING_DATA.gift.accounts
+                      ).map((acc) => (
                         <div
                           key={acc.accountNumber}
                           className="rounded-2xl border border-[#C59B5F]/35 bg-[#FDF8F3] p-4"
