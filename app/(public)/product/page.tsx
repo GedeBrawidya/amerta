@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProductShowcasePage } from "@/components/public/ProductShowcasePage";
-import { getPublicSiteBundle } from "@/lib/db/repository";
+import { getPortfolioItems, getPublicSiteBundle } from "@/lib/db/repository";
 
 export const metadata: Metadata = {
   title: "Produk — Wedding Invitation, GuestBook Dashboard & Website",
@@ -9,12 +9,14 @@ export const metadata: Metadata = {
 };
 
 export default async function ProductPage() {
-  const { settings, products, referenceTime } = await getPublicSiteBundle();
+  const [{ settings, products, referenceTime }, portfolios] =
+    await Promise.all([getPublicSiteBundle(), getPortfolioItems()]);
 
   return (
     <ProductShowcasePage
       settings={settings}
       products={products}
+      portfolios={portfolios}
       referenceTime={referenceTime}
     />
   );

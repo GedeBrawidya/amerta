@@ -7,16 +7,18 @@ import {
   getAdminLogs,
   getAnalyticsSummary,
   getClientSubmissions,
+  getPortfolioItems,
   getRawDataBundle,
 } from "@/lib/db/repository";
 
 async function AdminContent() {
   const session = await requireAdminSession();
-  const [bundle, logs, analytics, clientSubmissions] = await Promise.all([
+  const [bundle, logs, analytics, clientSubmissions, portfolios] = await Promise.all([
     getRawDataBundle(),
     getAdminLogs(20),
     getAnalyticsSummary(),
     getClientSubmissions(),
+    getPortfolioItems(),
   ]);
 
   const featured = selectFeaturedCatalog(bundle.products, new Date());
@@ -32,6 +34,7 @@ async function AdminContent() {
       logs={logs}
       analytics={analytics}
       clientSubmissions={clientSubmissions}
+      portfolios={portfolios}
       storageMode={isDatabaseConfigured() ? "Postgres (Drizzle)" : "Local JSON"}
     />
   );

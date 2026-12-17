@@ -18,11 +18,13 @@ import {
   createClientSubmissionLink,
   deleteClientSubmissionRecord,
   deleteFaqRecord,
+  deletePortfolioItemRecord,
   deleteProductRecord,
   deleteReviewRecord,
   getRawDataBundle,
   recordAdminLog,
   saveFaqRecord,
+  savePortfolioItemRecord,
   saveProductRecord,
   saveReviewRecord,
   setClientPublishedUrlRecord,
@@ -578,6 +580,33 @@ export async function saveClientPublishedUrlAction(input: {
     ok: true,
     message: `URL undangan jadi (${publishedUrl}) berhasil disimpan dan siap dikirim ke klien.`,
   };
+}
+
+export async function savePortfolioAction(input: {
+  id?: string;
+  category: "guestbook-dashboard" | "website";
+  title: string;
+  cover_url: string;
+  link_url: string;
+  description: string;
+  urutan: number;
+}): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  if (!input.title.trim()) {
+    return { ok: false, message: "Judul portofolio wajib diisi." };
+  }
+  await savePortfolioItemRecord(input, session.email);
+  revalidatePath("/product");
+  revalidatePath("/gerbang-amerta/panel");
+  return { ok: true, message: "Portofolio berhasil disimpan." };
+}
+
+export async function deletePortfolioAction(id: string): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  await deletePortfolioItemRecord(id, session.email);
+  revalidatePath("/product");
+  revalidatePath("/gerbang-amerta/panel");
+  return { ok: true, message: "Portofolio berhasil dihapus." };
 }
 
 export async function deleteClientLinkAction(id: string): Promise<ActionResult> {

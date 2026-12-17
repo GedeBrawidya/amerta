@@ -167,6 +167,16 @@ export interface ClientSubmission {
   submitted_at: string | null;
 }
 
+export interface PortfolioItem {
+  id: string;
+  category: "guestbook-dashboard" | "website";
+  title: string;
+  cover_url: string;
+  link_url: string;
+  description: string;
+  urutan: number;
+}
+
 export interface PublicSiteBundle {
   settings: SiteSettings;
   products: Product[];

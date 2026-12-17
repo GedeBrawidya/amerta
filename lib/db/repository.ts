@@ -7,6 +7,7 @@ import type {
   ClientPhotoItem,
   ClientSubmission,
   FaqItem,
+  PortfolioItem,
   Product,
   PublicSiteBundle,
   ReviewItem,
@@ -745,6 +746,70 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
     .slice(0, 5);
 
   return { wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+}
+
+export async function getPortfolioItems(): Promise<PortfolioItem[]> {
+  const store = await readLocalStore();
+  return [...(store.portfolios ?? [])].sort((a, b) => a.urutan - b.urutan);
+}
+
+export async function savePortfolioItemRecord(
+  input: Omit<PortfolioItem, "id"> & { id?: string },
+  actorEmail: string
+): Promise<PortfolioItem> {
+  const id = input.id || `porto-${crypto.randomUUID()}`;
+  const record: PortfolioItem = {
+    id,
+    category: input.category,
+    title: input.title.trim(),
+    cover_url: input.cover_url.trim(),
+    link_url: input.link_url.trim(),
+    description: input.description.trim(),
+    urutan: Number.isFinite(input.urutan) ? input.urutan : 0,
+  };
+
+  await mutateLocalStore((store) => {
+    const list = store.portfolios ?? [];
+    const idx = list.findIndex((p) => p.id === id);
+    if (idx >= 0) {
+      list[idx] = record;
+    } else {
+      list.push(record);
+    }
+    store.portfolios = list;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: input.id ? "UPDATE" : "CREATE",
+    entity_type: "portfolio",
+    entity_label: `${record.title} (${record.category})`,
+  });
+
+  return record;
+}
+
+export async function deletePortfolioItemRecord(
+  id: string,
+  actorEmail: string
+): Promise<void> {
+  const removed = await mutateLocalStore((store) => {
+    const list = store.portfolios ?? [];
+    const idx = list.findIndex((p) => p.id === id);
+    if (idx < 0) return null;
+    const [target] = list.splice(idx, 1);
+    store.portfolios = list;
+    return target;
+  });
+
+  if (removed) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "DELETE",
+      entity_type: "portfolio",
+      entity_label: removed.title,
+    });
+  }
 }
 
 export async function getClientSubmissions(): Promise<ClientSubmission[]> {

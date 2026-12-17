@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
 import { getEffectivePrice, isProductPromoActive } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
-import type { Product, SiteSettings } from "@/lib/types";
+import type { PortfolioItem, Product, SiteSettings } from "@/lib/types";
 import { buildWhatsAppUrl, getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
@@ -252,12 +252,14 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
 interface ProductShowcasePageProps {
   settings: SiteSettings;
   products?: Product[];
+  portfolios?: PortfolioItem[];
   referenceTime?: string;
 }
 
 export function ProductShowcasePage({
   settings,
   products = [],
+  portfolios = [],
   referenceTime,
 }: ProductShowcasePageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -678,33 +680,76 @@ export function ProductShowcasePage({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {activeProduct.portfolio.map((porto) => (
-                    <div
-                      key={porto.title}
-                      className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
-                    >
-                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                        <Image
-                          src={porto.image}
-                          alt={porto.title}
-                          fill
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                          className="object-cover"
-                        />
+                  {(() => {
+                    const dynamicList = portfolios.filter(
+                      (p) => p.category === activeProduct.id
+                    );
+                    if (dynamicList.length > 0) {
+                      return dynamicList.map((porto) => (
+                        <div
+                          key={porto.id}
+                          className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
+                        >
+                          {porto.cover_url && (
+                            <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                              <Image
+                                src={porto.cover_url}
+                                alt={porto.title}
+                                fill
+                                sizes="(max-width: 768px) 100vw, 33vw"
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+                          <div className="p-4">
+                            <h4 className="font-serif text-lg font-semibold text-midnight">
+                              {porto.title}
+                            </h4>
+                            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                              {porto.description}
+                            </p>
+                            {porto.link_url && (
+                              <a
+                                href={porto.link_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                              >
+                                Lihat Proyek <ArrowUpRight className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ));
+                    }
+                    return activeProduct.portfolio.map((porto) => (
+                      <div
+                        key={porto.title}
+                        className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
+                      >
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                          <Image
+                            src={porto.image}
+                            alt={porto.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="p-4">
+                          <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                            {porto.clientType}
+                          </p>
+                          <h4 className="mt-1 font-serif text-lg font-semibold text-midnight">
+                            {porto.title}
+                          </h4>
+                          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                            {porto.summary}
+                          </p>
+                        </div>
                       </div>
-                      <div className="p-4">
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                          {porto.clientType}
-                        </p>
-                        <h4 className="mt-1 font-serif text-lg font-semibold text-midnight">
-                          {porto.title}
-                        </h4>
-                        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                          {porto.summary}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    ));
+                  })()}
                 </div>
               )}
             </div>

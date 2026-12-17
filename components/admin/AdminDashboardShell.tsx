@@ -33,6 +33,7 @@ import type {
   AnalyticsCounts,
   ClientSubmission,
   FaqItem,
+  PortfolioItem,
   FeaturedProductEntry,
   Product,
   ReviewItem,
@@ -41,6 +42,7 @@ import type {
 import { formatRupiah } from "@/lib/whatsapp";
 import { CatalogManagerPanel } from "./CatalogManagerPanel";
 import { ClientLinksPanel } from "./ClientLinksPanel";
+import { PortfolioManagerPanel } from "./PortfolioManagerPanel";
 import { FaqManagerPanel, ReviewManagerPanel } from "./FaqReviewManager";
 import { SettingsPanels } from "./SettingsPanels";
 
@@ -48,6 +50,7 @@ type AdminTab =
   | "overview"
   | "catalog"
   | "clients"
+  | "portfolios"
   | "brand"
   | "hero"
   | "cta"
@@ -66,6 +69,7 @@ interface AdminDashboardShellProps {
   logs: AdminLogItem[];
   analytics: AnalyticsCounts;
   clientSubmissions: ClientSubmission[];
+  portfolios?: PortfolioItem[];
   storageMode: string;
 }
 
@@ -78,6 +82,7 @@ const TABS: {
   { id: "overview", label: "Ringkasan", group: "content", icon: LayoutDashboard },
   { id: "catalog", label: "Katalog & Promo", group: "content", icon: Tag },
   { id: "clients", label: "Link & Data Klien", group: "content", icon: Link2 },
+  { id: "portfolios", label: "Portofolio Web & GB", group: "content", icon: LayoutGrid },
   { id: "faq", label: "FAQ", group: "content", icon: HelpCircle },
   { id: "reviews", label: "Review Klien", group: "content", icon: MessageSquareQuote },
   { id: "brand", label: "Brand & Warna", group: "appearance", icon: Palette },
@@ -97,6 +102,7 @@ export function AdminDashboardShell({
   logs,
   analytics,
   clientSubmissions,
+  portfolios = [],
   storageMode,
 }: AdminDashboardShellProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
@@ -521,6 +527,11 @@ export function AdminDashboardShell({
               </div>
             </div>
           </div>
+        ) : activeTab === "portfolios" ? (
+          <PortfolioManagerPanel
+            portfolios={portfolios}
+            onNotify={handleToast}
+          />
         ) : activeTab === "catalog" ? (
           <CatalogManagerPanel
             products={products}

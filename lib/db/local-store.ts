@@ -4,6 +4,7 @@ import type {
   AdminLogItem,
   ClientSubmission,
   FaqItem,
+  PortfolioItem,
   Product,
   ReviewItem,
   SiteSettings,
@@ -30,6 +31,7 @@ export interface LocalStoreData {
     created_at: string;
   }[];
   client_submissions: ClientSubmission[];
+  portfolios?: PortfolioItem[];
 }
 
 const STORE_FILE_PATH = path.join(process.cwd(), "data", "amerta-store.json");
