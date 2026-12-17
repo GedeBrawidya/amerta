@@ -118,9 +118,14 @@ export function TemplateLiveEditor({
   const scrollToPreviewSection = (tab: EditorTab) => {
     const container = previewRef.current;
     if (!container) return;
+    if (tab === "mempelai") {
+      container.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     const keywords: Record<EditorTab, string[]> = {
       mempelai: ["mempelai", "groom", "bride", "pasangan", "assalamu"],
-      acara: ["akad", "resepsi", "acara", "schedule", "lokasi", "dress"],
+      acara: ["akad", "resepsi", "pawiwahan", "acara", "schedule", "lokasi"],
       cerita: ["story", "kisah", "cerita", "hadiah", "gift", "doa"],
       foto: ["galeri", "gallery", "moment", "foto"],
     };
@@ -935,7 +940,7 @@ export function TemplateLiveEditor({
         {/* Clean Floating Preview Pill */}
         <div
           className={`fixed top-4 right-4 z-30 flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur-md ${
-            onboardingStep === 1 ? "ring-2 ring-sky-500 ring-offset-2" : ""
+            onboardingStep === 1 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
           }`}
         >
           <Eye className="h-3.5 w-3.5 text-sky-600" />
