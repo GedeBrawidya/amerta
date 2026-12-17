@@ -125,19 +125,23 @@ export function TemplateLiveEditor({
     }
     const keywords: Record<EditorTab, string[]> = {
       mempelai: ["mempelai", "groom", "bride", "pasangan", "assalamu"],
-      acara: ["akad", "resepsi", "pawiwahan", "acara", "schedule", "lokasi"],
-      cerita: ["story", "kisah", "cerita", "hadiah", "gift", "doa"],
-      foto: ["galeri", "gallery", "moment", "foto"],
+      acara: ["akad", "resepsi", "pawiwahan", "acara", "schedule", "lokasi", "dress"],
+      cerita: ["story", "kisah", "cerita", "hadiah", "gift", "doa", "tanda kasih"],
+      foto: ["galeri", "gallery", "moment", "foto", "jejak"],
     };
     const targets = keywords[tab];
-    const sections = Array.from(container.querySelectorAll("section, [id]"));
-    const match = sections.find((el) => {
+    const elements = Array.from(
+      container.querySelectorAll("h1, h2, h3, section, [id]")
+    );
+    const match = elements.find((el) => {
       const text = (el.textContent ?? "").toLowerCase();
       const id = (el.id ?? "").toLowerCase();
-      return targets.some((kw) => id.includes(kw) || text.slice(0, 200).includes(kw));
+      return targets.some(
+        (kw) => id.includes(kw) || text.slice(0, 250).includes(kw)
+      );
     });
     if (match) {
-      match.scrollIntoView({ behavior: "smooth", block: "start" });
+      match.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   };
 
