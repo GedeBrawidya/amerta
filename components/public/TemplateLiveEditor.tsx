@@ -165,6 +165,7 @@ export function TemplateLiveEditor({
     savedInvData?.uploadedBrideUrl ?? ""
   );
 
+  const maxPhotos = submission?.max_photos ?? 20;
   const coverUsed = coverMediaType === "photo" && uploadedCoverUrl ? 1 : 0;
   const coupleUsed = (uploadedGroomUrl ? 1 : 0) + (uploadedBrideUrl ? 1 : 0);
   const storyUsed = data.loveStories.filter((s) =>
@@ -263,7 +264,6 @@ export function TemplateLiveEditor({
     text: string;
   } | null>(null);
 
-  const maxPhotos = submission?.max_photos ?? 20;
   const revisionsAllowed = submission?.revisions_allowed ?? 1;
   const revisionsUsed = submission?.revisions_used ?? 0;
   const isUnlocked = Boolean(submission?.is_unlocked);

@@ -641,13 +641,18 @@ export function KratonStorybookTemplate({
 
   const galleryItems = useMemo(() => {
     if (data?.galleryPhotos?.length) {
-      return data.galleryPhotos.map((src, idx) => ({
-        src,
-        caption: `Momen ${idx + 1}`,
+      return data.galleryPhotos.map((url, idx) => ({
+        id: `client-kraton-${idx}`,
+        url,
+        alt: `${coupleDisplay} — Momen ${idx + 1}`,
+        aspect: (idx % 3 === 0 ? "portrait" : "square") as
+          | "portrait"
+          | "square"
+          | "landscape",
       }));
     }
     return WEDDING_DATA.gallery;
-  }, [data?.galleryPhotos]);
+  }, [data?.galleryPhotos, coupleDisplay]);
 
   const quickNavItems = [
     { key: "hero", label: "Pembuka" },

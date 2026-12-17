@@ -253,7 +253,15 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
 
   const { playing, play, toggle } = useRindik(BALI.music.audioUrl);
   const photos = data?.galleryPhotos?.length
-    ? data.galleryPhotos
+    ? data.galleryPhotos.map((url, idx) => ({
+        id: `client-bali-${idx}`,
+        url,
+        alt: `${data?.coupleTitle || "Pasangan"} — Momen ${idx + 1}`,
+        aspect: (idx % 3 === 0 ? "landscape" : "portrait") as
+          | "landscape"
+          | "portrait",
+        objectPosition: "50% 25%",
+      }))
     : BALI.assets.galleryPhotos;
   const heroSlides = data?.coverPhoto?.trim()
     ? [
