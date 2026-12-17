@@ -143,6 +143,24 @@ export function TemplateLiveEditor({
   const previewRef = React.useRef<HTMLDivElement | null>(null);
   const tplConfig = useMemo(() => getTemplateFormConfig(templateSlug), [templateSlug]);
 
+  const scrollToKeywords = (targets: string[]) => {
+    const container = previewRef.current;
+    if (!container) return;
+    const elements = Array.from(
+      container.querySelectorAll("h1, h2, h3, h4, p, blockquote, section, [id]")
+    );
+    const match = elements.find((el) => {
+      const text = (el.textContent ?? "").trim().toLowerCase();
+      const id = (el.id ?? "").toLowerCase();
+      return targets.some(
+        (kw) => kw && (id.includes(kw) || text.slice(0, 180).includes(kw))
+      );
+    });
+    if (match) {
+      match.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
   const scrollToPreviewSection = (tab: EditorTab) => {
     const container = previewRef.current;
     if (!container) return;
@@ -160,19 +178,51 @@ export function TemplateLiveEditor({
       cerita: ["story", "kisah", "cerita", "hadiah", "gift", "doa", "tanda kasih"],
       foto: ["galeri", "gallery", "moment", "foto", "jejak"],
     };
-    const targets = keywords[tab];
-    const elements = Array.from(
-      container.querySelectorAll("h1, h2, h3, section, [id]")
-    );
-    const match = elements.find((el) => {
-      const text = (el.textContent ?? "").toLowerCase();
-      const id = (el.id ?? "").toLowerCase();
-      return targets.some(
-        (kw) => id.includes(kw) || text.slice(0, 250).includes(kw)
-      );
-    });
-    if (match) {
-      match.scrollIntoView({ behavior: "smooth", block: "center" });
+    scrollToKeywords(keywords[tab]);
+  };
+
+  const scrollToField = (key: keyof InvitationData, prevVal?: string) => {
+    const container = previewRef.current;
+    if (!container) return;
+    if (
+      key === "coupleTitle" ||
+      key === "monogram" ||
+      key === "eventDateLabel" ||
+      key === "eventLocationLabel"
+    ) {
+      container.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      container
+        .querySelectorAll<HTMLElement>('[class*="overflow-y-auto"]')
+        .forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" }));
+      return;
+    }
+    const snippet =
+      typeof prevVal === "string" && prevVal.trim().length >= 3
+        ? prevVal.trim().slice(0, 16).toLowerCase()
+        : "";
+    if (key === "groomName" || key === "groomParents" || key === "groomInstagram") {
+      scrollToKeywords([snippet, "mempelai pria", "putra pertama", "putra"]);
+    } else if (key === "brideName" || key === "brideParents" || key === "brideInstagram") {
+      scrollToKeywords([snippet, "mempelai wanita", "putri kedua", "putri"]);
+    } else if (key === "quote3Lines" || key === "quoteSource") {
+      scrollToKeywords([snippet, "rgveda", "ar-rum", "swastyastu", "tanda-tanda"]);
+    } else if (
+      key === "akadTitle" ||
+      key === "akadInfo" ||
+      key === "resepsiTitle" ||
+      key === "resepsiInfo" ||
+      key === "mapsUrl"
+    ) {
+      scrollToKeywords([snippet, "akad", "pawiwahan", "resepsi", "rangkaian acara"]);
+    } else if (key === "loveStories") {
+      scrollToKeywords(["our story", "love story", "kisah", "cerita"]);
+    } else if (key === "bankAccountText" || key === "giftConfirmWaNumber") {
+      scrollToKeywords(["tanda kasih", "amplop", "hadiah", "rekening"]);
+    } else if (key === "closingQuote" || key === "closingQuoteSource") {
+      scrollToKeywords([snippet, "terima kasih", "doa pengantin", "penutup"]);
+    } else {
+      scrollToPreviewSection(activeTab);
     }
   };
 
@@ -240,8 +290,9 @@ export function TemplateLiveEditor({
     value: InvitationData[K]
   ) => {
     if (isLocked) return;
+    const prevVal = typeof data[key] === "string" ? (data[key] as string) : undefined;
     setData((prev) => ({ ...prev, [key]: value }));
-    scrollToPreviewSection(activeTab);
+    scrollToField(key, prevVal);
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -560,6 +611,13 @@ export function TemplateLiveEditor({
                   disabled={isLocked}
                   onChange={(v) => updateField("quote3Lines", v)}
                   rows={3}
+                />
+                <FieldInput
+                  label="Sumber Kutipan / Ayat (opsional)"
+                  value={data.quoteSource ?? ""}
+                  disabled={isLocked}
+                  onChange={(v) => updateField("quoteSource", v)}
+                  placeholder="Contoh: RGVEDA X.85.42 atau QS. Ar-Rum: 21"
                 />
               </>
             )}
