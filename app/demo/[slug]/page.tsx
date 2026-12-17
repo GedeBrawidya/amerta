@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Suspense } from "react";
-import { InvitationRenderer } from "@/components/templates/InvitationRenderer";
+import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
 import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
 import { getProductBySlug, getPublicSiteBundle } from "@/lib/db/repository";
 
@@ -114,10 +114,13 @@ async function DemoContent({
   };
 
   return (
-    <InvitationRenderer
+    <TemplateLiveEditor
+      mode="demo"
       templateSlug={product.slug}
       productId={product.id}
-      data={demoData}
+      productName={product.nama}
+      initialData={demoData}
+      product={product}
     />
   );
 }

@@ -137,10 +137,14 @@ export interface ClientSubmission {
   client_label: string;
   product_id: string;
   product_name: string;
+  package_id?: string;
+  package_name?: string;
   max_photos: number;
   revisions_allowed: number;
   revisions_used: number;
+  is_unlocked?: boolean;
   active_months: number;
+  published_at?: string | null;
   expires_at: string | null;
   client_slug: string;
   published_url: string;
@@ -158,6 +162,7 @@ export interface ClientSubmission {
   extra_notes: string;
   whatsapp_number?: string;
   photos: ClientPhotoItem[];
+  invitation_data?: Record<string, unknown>;
   created_at: string;
   submitted_at: string | null;
 }

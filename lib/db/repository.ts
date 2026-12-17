@@ -777,6 +777,8 @@ export async function createClientSubmissionLink(
     client_label: string;
     product_id: string;
     product_name: string;
+    package_id?: string;
+    package_name?: string;
     max_photos: number;
     revisions_allowed: number;
     active_months: number;
@@ -791,10 +793,14 @@ export async function createClientSubmissionLink(
     client_label: input.client_label.trim(),
     product_id: input.product_id,
     product_name: input.product_name,
+    package_id: input.package_id ?? "",
+    package_name: input.package_name ?? "",
     max_photos: input.max_photos,
     revisions_allowed: input.revisions_allowed,
     revisions_used: 0,
+    is_unlocked: false,
     active_months: input.active_months,
+    published_at: null,
     expires_at: null,
     client_slug: "",
     published_url: "",
@@ -846,6 +852,7 @@ export async function submitClientDataByToken(
     extra_notes: string;
     whatsapp_number?: string;
     photos: ClientPhotoItem[];
+    invitation_data?: Record<string, unknown>;
   }
 ): Promise<{ submission: ClientSubmission | null; limitReached?: boolean }> {
   const now = new Date().toISOString();
@@ -856,8 +863,9 @@ export async function submitClientDataByToken(
     const revisionsAllowed = existing.revisions_allowed ?? 1;
     const revisionsUsed = existing.revisions_used ?? 0;
     const isResubmission = existing.status === "submitted";
+    const isUnlocked = Boolean(existing.is_unlocked);
 
-    if (isResubmission && revisionsUsed >= revisionsAllowed) {
+    if (isResubmission && !isUnlocked && revisionsUsed >= revisionsAllowed) {
       return { submission: existing, limitReached: true };
     }
 
@@ -867,11 +875,41 @@ export async function submitClientDataByToken(
       photos: payload.photos.slice(0, existing.max_photos ?? 20),
       status: "submitted",
       revisions_used: isResubmission ? revisionsUsed + 1 : 0,
+      is_unlocked: false,
       submitted_at: now,
     };
     store.client_submissions[idx] = updated;
     return { submission: updated };
   });
+}
+
+export async function toggleClientUnlockRecord(
+  id: string,
+  isUnlocked: boolean,
+  actorEmail: string
+): Promise<ClientSubmission | null> {
+  const updated = await mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.id === id);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const next: ClientSubmission = {
+      ...existing,
+      is_unlocked: isUnlocked,
+    };
+    store.client_submissions[idx] = next;
+    return next;
+  });
+
+  if (updated) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "UPDATE",
+      entity_type: "client_link",
+      entity_label: `${isUnlocked ? "Unlock" : "Lock"} edit untuk ${updated.client_label}`,
+    });
+  }
+
+  return updated;
 }
 
 export async function setClientPublishedUrlRecord(
@@ -891,6 +929,7 @@ export async function setClientPublishedUrlRecord(
       ...existing,
       client_slug: input.client_slug,
       published_url: input.published_url,
+      published_at: existing.published_at ?? new Date().toISOString(),
       expires_at: existing.expires_at ?? expiry.toISOString(),
     };
     store.client_submissions[idx] = next;

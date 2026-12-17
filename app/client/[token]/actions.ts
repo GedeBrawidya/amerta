@@ -20,6 +20,7 @@ export async function submitClientPortalAction(
     extra_notes: string;
     whatsapp_number?: string;
     photos: ClientPhotoItem[];
+    invitation_data?: Record<string, unknown>;
   }
 ): Promise<{ ok: boolean; message: string }> {
   if (!input.groom_name.trim() || !input.bride_name.trim()) {
@@ -43,6 +44,7 @@ export async function submitClientPortalAction(
     extra_notes: input.extra_notes.trim(),
     whatsapp_number: (input.whatsapp_number ?? "").trim(),
     photos: input.photos,
+    invitation_data: input.invitation_data,
   });
 
   if (!submission) {

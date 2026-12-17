@@ -128,6 +128,7 @@ async function ClientInvitationContent({
       submission.extra_notes || "Informasi tanda kasih tersedia",
     giftConfirmWaNumber:
       submission.whatsapp_number || bundle.settings.whatsapp_number,
+    ...(submission.invitation_data as Partial<InvitationData> | undefined),
   };
 
   return (
