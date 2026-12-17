@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { getPgClient } from "./client";
 import type {
   AdminLogItem,
   ClientSubmission,
@@ -34,7 +35,9 @@ export interface LocalStoreData {
   portfolios?: PortfolioItem[];
 }
 
-const STORE_FILE_PATH = path.join(process.cwd(), "data", "amerta-store.json");
+const STORE_FILE_PATH = process.env.VERCEL
+  ? "/tmp/amerta-store.json"
+  : path.join(process.cwd(), "data", "amerta-store.json");
 
 function createInitialStore(): LocalStoreData {
   return {
@@ -45,24 +48,62 @@ function createInitialStore(): LocalStoreData {
     logs: structuredClone(DEFAULT_LOGS),
     analytics: [],
     client_submissions: [],
+    portfolios: [],
   };
+}
+
+function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
+  return {
+    settings: parsed.settings ?? structuredClone(DEFAULT_SITE_SETTINGS),
+    products: parsed.products ?? structuredClone(DEFAULT_PRODUCTS),
+    reviews: parsed.reviews ?? structuredClone(DEFAULT_REVIEWS),
+    faqs: parsed.faqs ?? structuredClone(DEFAULT_FAQS),
+    logs: parsed.logs ?? structuredClone(DEFAULT_LOGS),
+    analytics: parsed.analytics ?? [],
+    client_submissions: parsed.client_submissions ?? [],
+    portfolios: parsed.portfolios ?? [],
+  };
+}
+
+let kvEnsured = false;
+
+async function ensureKvTable() {
+  const pg = getPgClient();
+  if (!pg || kvEnsured) return;
+  await pg.unsafe(
+    `CREATE TABLE IF NOT EXISTS amerta_kv (
+      key TEXT PRIMARY KEY,
+      value JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`
+  );
+  kvEnsured = true;
 }
 
 let writeLock: Promise<void> = Promise.resolve();
 
 export async function readLocalStore(): Promise<LocalStoreData> {
+  const pg = getPgClient();
+  if (pg) {
+    try {
+      await ensureKvTable();
+      const rows = await pg<{ value: Partial<LocalStoreData> }[]>`
+        SELECT value FROM amerta_kv WHERE key = 'amerta_store' LIMIT 1
+      `;
+      if (rows[0]?.value) {
+        return normalizeStore(rows[0].value);
+      }
+      const initial = createInitialStore();
+      await writeLocalStore(initial).catch(() => {});
+      return initial;
+    } catch {
+      // fallback to file store if PG query fails
+    }
+  }
+
   try {
     const raw = await fs.readFile(STORE_FILE_PATH, "utf8");
-    const parsed = JSON.parse(raw) as Partial<LocalStoreData>;
-    return {
-      settings: parsed.settings ?? structuredClone(DEFAULT_SITE_SETTINGS),
-      products: parsed.products ?? structuredClone(DEFAULT_PRODUCTS),
-      reviews: parsed.reviews ?? structuredClone(DEFAULT_REVIEWS),
-      faqs: parsed.faqs ?? structuredClone(DEFAULT_FAQS),
-      logs: parsed.logs ?? structuredClone(DEFAULT_LOGS),
-      analytics: parsed.analytics ?? [],
-      client_submissions: parsed.client_submissions ?? [],
-    };
+    return normalizeStore(JSON.parse(raw) as Partial<LocalStoreData>);
   } catch {
     const initial = createInitialStore();
     await writeLocalStore(initial).catch(() => {});
@@ -72,6 +113,18 @@ export async function readLocalStore(): Promise<LocalStoreData> {
 
 export async function writeLocalStore(data: LocalStoreData): Promise<void> {
   writeLock = writeLock.then(async () => {
+    const pg = getPgClient();
+    if (pg) {
+      await ensureKvTable();
+      const jsonStr = JSON.stringify(data);
+      await pg`
+        INSERT INTO amerta_kv (key, value, updated_at)
+        VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+      `;
+      return;
+    }
+
     await fs.mkdir(path.dirname(STORE_FILE_PATH), { recursive: true });
     await fs.writeFile(STORE_FILE_PATH, JSON.stringify(data, null, 2), "utf8");
   });

@@ -13,7 +13,7 @@ export function isDatabaseConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }
 
-export function getDb(): DrizzleInstance | null {
+export function getPgClient(): ReturnType<typeof postgres> | null {
   const url = process.env.DATABASE_URL;
   if (!url) return null;
 
@@ -23,8 +23,15 @@ export function getDb(): DrizzleInstance | null {
       max: 10,
     });
   }
+  return globalThis.__amertaPgClient;
+}
+
+export function getDb(): DrizzleInstance | null {
+  const pg = getPgClient();
+  if (!pg) return null;
+
   if (!globalThis.__amertaDrizzle) {
-    globalThis.__amertaDrizzle = drizzle(globalThis.__amertaPgClient, {
+    globalThis.__amertaDrizzle = drizzle(pg, {
       schema,
     });
   }
