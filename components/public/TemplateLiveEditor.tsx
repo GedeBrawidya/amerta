@@ -698,11 +698,11 @@ export function TemplateLiveEditor({
                   placeholder="Contoh: Doa Pengantin / QS. Ar-Rum: 21"
                 />
                 <FieldInput
-                  label="Catatan Musik Latar"
+                  label="Musik Latar (Link YouTube Music / Spotify)"
                   value={musicNote}
                   disabled={isLocked}
                   onChange={setMusicNote}
-                  placeholder="Judul lagu / link YouTube"
+                  placeholder="https://music.youtube.com/... atau https://open.spotify.com/..."
                 />
                 <FieldTextarea
                   label="Catatan Tambahan untuk Admin"
