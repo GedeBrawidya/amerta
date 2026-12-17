@@ -267,7 +267,17 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   ];
   const currentEvent =
     eventTab === "pawiwahan" ? BALI.event.pawiwahan : BALI.event.resepsi;
-  const title = `${BALI.couple.groomShort} & ${BALI.couple.brideShort}`;
+  const title =
+    data?.coupleTitle?.trim() ||
+    `${BALI.couple.groomShort} & ${BALI.couple.brideShort}`;
+  const dateLabel = data?.eventDateLabel?.trim() || BALI.event.dateLabel;
+  const locationShort =
+    data?.eventLocationLabel?.trim() || BALI.event.locationShort;
+  const verse = data?.quote3Lines?.trim() || BALI.event.verse;
+  const groomFull = data?.groomName?.trim() || BALI.couple.groomFull;
+  const groomParents = data?.groomParents?.trim() || BALI.couple.groomParents;
+  const brideFull = data?.brideName?.trim() || BALI.couple.brideFull;
+  const brideParents = data?.brideParents?.trim() || BALI.couple.brideParents;
   const viewport = {
     root: isDesktop ? scrollRef : undefined,
     once: false,
@@ -532,10 +542,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
             {title}
           </h1>
           <p className="mt-4 font-allura text-4xl text-[#E6C586]">
-            {BALI.event.dateLabel}
+            {dateLabel}
           </p>
           <p className="mt-1 text-xs uppercase tracking-[0.24em] text-[#FAF5EC]/80">
-            {BALI.event.locationShort}
+            {locationShort}
           </p>
           <motion.img
             src={BALI.assets.sectionDivider}
@@ -778,7 +788,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   {title}
                 </h2>
                 <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#6B5548]">
-                  {BALI.event.dateLabel}
+                  {dateLabel}
                 </p>
 
                 <div className="mt-4 w-full rounded-xl border border-[#C2954E]/55 bg-[#FFFBF5]/92 px-4 py-2.5 shadow-sm backdrop-blur-sm">
@@ -966,10 +976,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   transition={{ delay: 0.35, duration: 0.8, ease: EASE_BALI }}
                 />
                 <p className="font-allura text-3xl text-[#9C4A33]">
-                  {BALI.event.dateLabel}
+                  {dateLabel}
                 </p>
                 <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.22em] text-[#6B5548]">
-                  {BALI.event.locationShort}
+                  {locationShort}
                 </p>
 
                 <div className="mt-5 flex flex-col items-center">
@@ -1059,7 +1069,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 </p>
 
                 <blockquote className="mt-6 rounded-r-xl border-l-4 border-[#C2954E] bg-[#FFFBF5]/90 px-4 py-4 text-left text-[11px] leading-6 text-[#5B463B] shadow-sm">
-                  “{BALI.event.verse}”
+                  “{verse}”
                   <span className="mt-2 block font-mono text-[9px] uppercase tracking-widest text-[#9C4A33]">
                     — {BALI.event.verseSource}
                   </span>
@@ -1109,7 +1119,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   <div className="absolute inset-x-[22%] bottom-[15%] top-[16.5%] overflow-hidden rounded-[14px] bg-[#E8D8C3]">
                     <img
                       src={BALI.assets.groomSolo}
-                      alt={BALI.couple.groomFull}
+                      alt={groomFull}
                       loading="lazy"
                       decoding="async"
                       style={{
@@ -1132,10 +1142,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   Mempelai Pria
                 </p>
                 <h3 className="mt-1 font-cinzel text-lg font-semibold text-[#3B1D1E]">
-                  {BALI.couple.groomFull}
+                  {groomFull}
                 </h3>
                 <p className="mt-2 text-[11px] leading-5 text-[#6B5548]">
-                  {BALI.couple.groomParents}
+                  {groomParents}
                   <br />
                   {BALI.couple.groomOrigin}
                 </p>
@@ -1229,7 +1239,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   <div className="absolute inset-x-[22%] bottom-[15%] top-[16.5%] overflow-hidden rounded-[14px] bg-[#E8D8C3]">
                     <img
                       src={BALI.assets.brideSolo}
-                      alt={BALI.couple.brideFull}
+                      alt={brideFull}
                       loading="lazy"
                       decoding="async"
                       style={{
@@ -1252,10 +1262,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   Mempelai Wanita
                 </p>
                 <h3 className="mt-1 font-cinzel text-lg font-semibold text-[#3B1D1E]">
-                  {BALI.couple.brideFull}
+                  {brideFull}
                 </h3>
                 <p className="mt-2 text-[11px] leading-5 text-[#6B5548]">
-                  {BALI.couple.brideParents}
+                  {brideParents}
                   <br />
                   {BALI.couple.brideOrigin}
                 </p>
@@ -1555,7 +1565,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 </p>
                 <h2 className="mt-2 font-cinzel text-2xl">Menuju Pawiwahan</h2>
                 <p className="mt-1.5 text-[10px] tracking-[0.18em] text-white/75">
-                  {BALI.event.dateLabel}
+                  {dateLabel}
                 </p>
 
                 {/* 4 Kotak Countdown Odometer */}
