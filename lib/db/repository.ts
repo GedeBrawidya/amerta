@@ -131,7 +131,20 @@ function mapDbLog(row: typeof adminLogs.$inferSelect): AdminLogItem {
   };
 }
 
+function buildSeedDataBundle() {
+  return {
+    settings: structuredClone(DEFAULT_SITE_SETTINGS),
+    products: structuredClone(DEFAULT_PRODUCTS),
+    reviews: structuredClone(DEFAULT_REVIEWS),
+    faqs: structuredClone(DEFAULT_FAQS),
+  };
+}
+
 export async function getRawDataBundle() {
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return buildSeedDataBundle();
+  }
+
   const db = getDb();
   if (!db) {
     const store = await readLocalStore();
@@ -180,19 +193,18 @@ export async function getPublicSiteBundle(): Promise<PublicSiteBundle> {
   cacheLife("minutes");
 
   let raw: Awaited<ReturnType<typeof getRawDataBundle>>;
-  try {
-    raw = await getRawDataBundle();
-  } catch (err) {
-    console.warn(
-      "[amerta/db] getPublicSiteBundle falling back to seed data:",
-      err instanceof Error ? err.message : String(err)
-    );
-    raw = {
-      settings: structuredClone(DEFAULT_SITE_SETTINGS),
-      products: structuredClone(DEFAULT_PRODUCTS),
-      reviews: structuredClone(DEFAULT_REVIEWS),
-      faqs: structuredClone(DEFAULT_FAQS),
-    };
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    raw = buildSeedDataBundle();
+  } else {
+    try {
+      raw = await getRawDataBundle();
+    } catch (err) {
+      console.warn(
+        "[amerta/db] getPublicSiteBundle falling back to seed data:",
+        err instanceof Error ? err.message : String(err)
+      );
+      raw = buildSeedDataBundle();
+    }
   }
   const now = new Date();
   const publishedProducts = raw.products.filter((p) => p.status === "published");
@@ -212,6 +224,10 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   "use cache";
   cacheTag(PUBLIC_CACHE_TAG);
   cacheLife("minutes");
+
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return DEFAULT_PRODUCTS.find((p) => p.slug === slug) ?? null;
+  }
 
   try {
     const raw = await getRawDataBundle();
