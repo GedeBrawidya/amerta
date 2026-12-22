@@ -1,23 +1,24 @@
 /* Scoped design tokens for /gerbang-amerta/panel — clean airy light bento aesthetic */
 .amerta-admin {
-  --adm-bg: #f4f5f6;
+  --adm-bg: #f4f6f4;
   --adm-surface: #ffffff;
-  --adm-surface-subtle: #f4f5f6;
-  --adm-input-bg: #f6f7f8;
-  --adm-border: #e9eceb;
-  --adm-border-strong: #d5dbd8;
-  --adm-sidebar: #f8f9f8;
-  --adm-sidebar-hover: rgba(13, 36, 28, 0.04);
-  --adm-sidebar-text: #45524b;
-  --adm-sidebar-muted: #78857e;
+  --adm-surface-subtle: #eff3f0;
+  --adm-input-bg: #f4f6f5;
+  --adm-border: #e1e7e3;
+  --adm-border-strong: #c8d2cb;
+  --adm-sidebar: #0d241c;
+  --adm-sidebar-active: #1c4d3c;
+  --adm-sidebar-hover: rgba(231, 220, 204, 0.08);
+  --adm-sidebar-text: rgba(247, 243, 236, 0.84);
+  --adm-sidebar-muted: #c2aa83;
   --adm-accent-gold: #a27a41;
   --adm-primary: #1c4d3c;
   --adm-primary-hover: #0d241c;
   --adm-sage: #768772;
   --adm-linen: #e7dccc;
-  --adm-tint-emerald: #edf4f0;
-  --adm-tint-gold: #fbf5ea;
-  --adm-tint-sage: #f1f4f0;
+  --adm-tint-emerald: #eaf2ed;
+  --adm-tint-gold: #faf3e5;
+  --adm-tint-sage: #eef2ee;
   --adm-text: #141c18;
   --adm-text-muted: #66736c;
   --adm-danger: #b42318;

@@ -308,7 +308,7 @@ export function AdminDashboardShell({
               type="button"
               onClick={() => toggleGroup(group.id)}
               aria-expanded={!isCollapsed}
-              className="flex w-full items-center justify-between px-3 py-1.5 text-[12px] font-medium text-[var(--adm-sidebar-muted)] transition-colors duration-150 hover:text-[var(--adm-text)] focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)]"
+              className="flex w-full items-center justify-between px-3 py-1.5 text-[12px] font-medium text-[var(--adm-sidebar-muted)] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
             >
               <span>{group.label}</span>
               <ChevronDown
@@ -331,17 +331,17 @@ export function AdminDashboardShell({
                       type="button"
                       aria-current={active ? "page" : undefined}
                       onClick={() => onPick(item.id)}
-                      className={`relative flex h-9 w-full items-center justify-between rounded-[10px] px-3 text-left text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-primary)] ${
+                      className={`relative flex h-9 w-full items-center justify-between rounded-[10px] px-3 text-left text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-accent-gold)] ${
                         active
-                          ? "border border-[#cfe0d7] bg-[var(--adm-tint-emerald)] font-semibold text-[#0d241c] shadow-[var(--adm-shadow-sm)]"
-                          : "border border-transparent font-medium text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-[var(--adm-text)]"
+                          ? "bg-[var(--adm-sidebar-active)] font-semibold text-white shadow-sm ring-1 ring-[var(--adm-accent-gold)]/45"
+                          : "font-normal text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-white"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {active ? (
                           <span
                             aria-hidden="true"
-                            className="h-2 w-2 shrink-0 rounded-full bg-[var(--adm-primary)] ring-2 ring-[var(--adm-accent-gold)]/40"
+                            className="h-2 w-2 shrink-0 rounded-full bg-[var(--adm-accent-gold)]"
                           />
                         ) : null}
                         <span className="truncate">{item.label}</span>
@@ -367,20 +367,20 @@ export function AdminDashboardShell({
 
   return (
     <div className="amerta-admin flex min-h-screen">
-      {/* Desktop Light Airy Sidebar */}
+      {/* Desktop Emerald Amerta Sidebar */}
       <aside
-        className={`hidden shrink-0 flex-col justify-between border-r border-[var(--adm-border)] bg-[var(--adm-sidebar)] text-[var(--adm-text)] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto ${
+        className={`hidden shrink-0 flex-col justify-between border-r border-[#1c4d3c]/40 bg-[var(--adm-sidebar)] text-white transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto ${
           sidebarCollapsed ? "lg:w-0 lg:overflow-hidden lg:border-r-0 lg:p-0" : "lg:w-[244px] lg:p-4"
         }`}
       >
         <div className={sidebarCollapsed ? "hidden" : "flex flex-1 flex-col justify-between"}>
           <div>
-            <div className="flex items-center gap-2.5 px-3 pt-1 pb-5">
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--adm-primary)] font-serif text-[16px] font-semibold text-white ring-2 ring-[var(--adm-accent-gold)]/30">
+            <div className="flex items-center gap-2.5 border-b border-[#e7dccc]/15 px-3 pt-1 pb-4">
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#1c4d3c] font-serif text-[16px] font-semibold text-[#e7dccc] ring-1 ring-[var(--adm-accent-gold)]/60">
                 {brandDisplay.charAt(0)}
               </span>
               <div className="min-w-0">
-                <span className="block truncate font-serif text-[19px] font-semibold leading-none text-[var(--adm-text)]">
+                <span className="block truncate font-serif text-[19px] font-semibold leading-none text-white">
                   {brandDisplay}
                 </span>
                 <p className="mt-0.5 text-[11px] text-[var(--adm-sidebar-muted)]">
@@ -389,17 +389,17 @@ export function AdminDashboardShell({
               </div>
             </div>
 
-            <div className="mt-1">{renderNavGroups(requestTabChange)}</div>
+            <div className="mt-4">{renderNavGroups(requestTabChange)}</div>
           </div>
 
-          <div className="mt-6 space-y-2 border-t border-[var(--adm-border)] pt-4">
-            <p className="truncate px-3 text-[12px] text-[var(--adm-sidebar-muted)]">
+          <div className="mt-6 space-y-2 border-t border-[#e7dccc]/15 pt-4">
+            <p className="truncate px-3 text-[12px] text-[#e7dccc]/70">
               {session.email}
             </p>
             <form action={logoutAdminAction}>
               <button
                 type="submit"
-                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[var(--adm-danger)] transition-colors duration-150 hover:bg-[var(--adm-danger-bg)] focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)]"
+                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[#fca5a5] transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
               >
                 Keluar
               </button>
@@ -417,16 +417,16 @@ export function AdminDashboardShell({
         side="left"
         widthClass="max-w-[290px]"
       >
-        <div className="-mx-5 -my-5 flex h-full flex-col justify-between bg-[var(--adm-sidebar)] p-4 text-[var(--adm-text)]">
+        <div className="-mx-5 -my-5 flex h-full flex-col justify-between bg-[var(--adm-sidebar)] p-4 text-white">
           <div className="overflow-y-auto">{renderNavGroups(requestTabChange)}</div>
-          <div className="mt-6 space-y-2 border-t border-[var(--adm-border)] pt-4">
-            <p className="truncate px-3 text-[12px] text-[var(--adm-sidebar-muted)]">
+          <div className="mt-6 space-y-2 border-t border-[#e7dccc]/15 pt-4">
+            <p className="truncate px-3 text-[12px] text-[#e7dccc]/70">
               {session.email}
             </p>
             <form action={logoutAdminAction}>
               <button
                 type="submit"
-                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[var(--adm-danger)] hover:bg-[var(--adm-danger-bg)]"
+                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[#fca5a5] hover:bg-white/5"
               >
                 Keluar
               </button>

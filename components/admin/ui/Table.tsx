@@ -38,7 +38,7 @@ export function Th({
   return (
     <th
       scope="col"
-      className={`whitespace-nowrap border-b border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] px-4 py-3 text-[12px] font-medium text-[var(--adm-text-muted)] ${alignClass} ${className}`}
+      className={`whitespace-nowrap border-b border-[var(--adm-border)] bg-[var(--adm-tint-emerald)]/70 px-4 py-3 text-[12px] font-semibold text-[var(--adm-primary)] ${alignClass} ${className}`}
     >
       {children}
     </th>
