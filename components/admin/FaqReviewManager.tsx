@@ -141,7 +141,7 @@ export function FaqManagerPanel({
               mobilePane === "preview" ? "hidden lg:block" : ""
             }`}
           >
-            <section className="space-y-4">
+            <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
                   {editingId ? "Edit pertanyaan" : "Tambah pertanyaan baru"}
@@ -279,7 +279,7 @@ export function FaqManagerPanel({
               mobilePane === "form" ? "hidden lg:block" : ""
             }`}
           >
-            <div className="sticky top-20 space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] p-5">
+            <div className="amerta-admin-card sticky top-20 space-y-3 p-5">
               <p className="text-[13px] font-semibold text-[var(--adm-text)]">
                 Preview FAQ
               </p>
@@ -471,7 +471,7 @@ export function ReviewManagerPanel({
               mobilePane === "preview" ? "hidden lg:block" : ""
             }`}
           >
-            <section className="space-y-4">
+            <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
                   {editingId ? "Edit review" : "Tambah review baru"}
@@ -519,7 +519,15 @@ export function ReviewManagerPanel({
                 </Field>
                 <Field label="Rating & urutan">
                   <div className="flex gap-2">
-                    <Select {...form.register("rating")}>
+                    <Select
+                      value={String(watchedRating ?? 5)}
+                      onChange={(e) =>
+                        form.setValue("rating", Number(e.target.value), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                    >
                       {[5, 4, 3, 2, 1].map((n) => (
                         <option key={n} value={n}>
                           {n} / 5
@@ -655,7 +663,7 @@ export function ReviewManagerPanel({
               mobilePane === "form" ? "hidden lg:block" : ""
             }`}
           >
-            <div className="sticky top-20 space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] p-5">
+            <div className="amerta-admin-card sticky top-20 space-y-3 p-5">
               <p className="text-[13px] font-semibold text-[var(--adm-text)]">
                 Preview review
               </p>
