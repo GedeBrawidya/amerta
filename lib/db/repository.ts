@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { selectFeaturedCatalog } from "../catalog-logic";
 import type {
@@ -736,23 +736,61 @@ export async function recordAnalyticsEvent(input: {
 
 export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
   const db = getDb();
-  let rows: { event_name: string; product_id: string | null; product_name: string | null }[] = [];
 
-  if (!db) {
-    const store = await readLocalStore();
-    rows = store.analytics;
-  } else {
-    const dbRows = await db
-      .select({
-        event_name: analyticsEvents.eventName,
-        product_id: analyticsEvents.productId,
-        product_name: analyticsEvents.productName,
-      })
-      .from(analyticsEvents)
-      .orderBy(desc(analyticsEvents.createdAt))
-      .limit(2000);
-    rows = dbRows;
+  if (db) {
+    const [eventCounts, topRows] = await Promise.all([
+      db
+        .select({
+          event_name: analyticsEvents.eventName,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(analyticsEvents)
+        .groupBy(analyticsEvents.eventName),
+      db
+        .select({
+          product_id: analyticsEvents.productId,
+          product_name: analyticsEvents.productName,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(analyticsEvents)
+        .where(
+          and(
+            isNotNull(analyticsEvents.productId),
+            isNotNull(analyticsEvents.productName)
+          )
+        )
+        .groupBy(analyticsEvents.productId, analyticsEvents.productName)
+        .orderBy(desc(sql`count(*)`))
+        .limit(5),
+    ]);
+
+    let wa_clicks = 0;
+    let detail_clicks = 0;
+    let demo_clicks = 0;
+    let filter_uses = 0;
+
+    for (const row of eventCounts) {
+      if (row.event_name === "cta_whatsapp") wa_clicks = row.count;
+      if (row.event_name === "see_detail") detail_clicks = row.count;
+      if (row.event_name === "view_demo") demo_clicks = row.count;
+      if (row.event_name === "catalog_filter") filter_uses = row.count;
+    }
+
+    const top_products = topRows
+      .filter((r): r is { product_id: string; product_name: string; count: number } =>
+        Boolean(r.product_id && r.product_name)
+      )
+      .map((r) => ({
+        product_id: r.product_id,
+        product_name: r.product_name,
+        count: r.count,
+      }));
+
+    return { wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
   }
+
+  const store = await readLocalStore();
+  const rows = store.analytics;
 
   let wa_clicks = 0;
   let detail_clicks = 0;
