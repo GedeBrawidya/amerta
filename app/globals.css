@@ -321,6 +321,22 @@ body {
   animation: jawa-shimmer 3.2s ease-in-out infinite;
 }
 
+/* Dark login inputs: keep dark emerald background & readable white text under browser autofill */
+.login-dark-input {
+  color-scheme: dark;
+}
+
+.login-dark-input:-webkit-autofill,
+.login-dark-input:-webkit-autofill:hover,
+.login-dark-input:-webkit-autofill:focus,
+.login-dark-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #132f25 inset !important;
+  box-shadow: 0 0 0 1000px #132f25 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
