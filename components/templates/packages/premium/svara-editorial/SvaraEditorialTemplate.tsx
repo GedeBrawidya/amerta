@@ -402,13 +402,8 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             transition={{ duration: 1.25, ease: EASE_LUXURY }}
             className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-midnight px-6 text-center text-white"
           >
-            {/* Ken Burns Slow Zoom Cover Photo */}
-            <motion.div
-              initial={{ scale: 1 }}
-              animate={{ scale: 1.09 }}
-              transition={{ duration: 18, ease: "linear", repeat: Infinity, repeatType: "reverse" }}
-              className="absolute inset-0"
-            >
+            {/* Static Cover Photo */}
+            <div className="absolute inset-0">
               <Image
                 src={data.coverPhoto}
                 alt={data.coupleTitle}
@@ -417,7 +412,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 sizes="100vw"
                 className="object-cover opacity-40"
               />
-            </motion.div>
+            </div>
 
             {/* Cinematic Vignette */}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-midnight/80 via-midnight/45 to-midnight/90" />
