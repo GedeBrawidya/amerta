@@ -52,7 +52,7 @@ interface ClientLinksPanelProps {
   products: Product[];
   referenceTime?: string;
   onNotify: (res: ActionResult) => void;
-  onNavigateTracking?: () => void;
+  onNavigateTracking?: (created?: ClientSubmission) => void;
   initialDetailId?: string | null;
   onConsumeInitialDetailId?: () => void;
 }
@@ -301,6 +301,7 @@ export function ClientLinksPanel({
         }
         setClientLabel("");
         setClientWhatsapp("");
+        onNavigateTracking?.(res.submission);
       }
     });
   };
@@ -769,7 +770,7 @@ export function ClientLinksPanel({
               Daftar lengkap seluruh klien ({displayedSubmissions.length}) dikelola di{" "}
               <button
                 type="button"
-                onClick={onNavigateTracking}
+                onClick={() => onNavigateTracking()}
                 className="font-medium text-[var(--adm-primary)] hover:underline"
               >
                 Tracking Klien

@@ -199,6 +199,23 @@ export function AdminDashboardShell({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [pendingTab, setPendingTab] = useState<AdminTab | null>(null);
   const [focusClientId, setFocusClientId] = useState<string | null>(null);
+  const [recentCreatedClients, setRecentCreatedClients] = useState<
+    ClientSubmission[]
+  >([]);
+
+  const mergedClientSubmissions = useMemo(() => {
+    const byId = new Map<string, ClientSubmission>();
+    for (const item of clientSubmissions) {
+      byId.set(item.id, item);
+    }
+    for (const item of recentCreatedClients) {
+      if (!byId.has(item.id)) byId.set(item.id, item);
+    }
+    return [...byId.values()].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [clientSubmissions, recentCreatedClients]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -271,10 +288,10 @@ export function AdminDashboardShell({
 
   const readyCount = useMemo(
     () =>
-      clientSubmissions.filter(
+      mergedClientSubmissions.filter(
         (c) => getClientLifecycleStatus(c, referenceTime) === "ready"
       ).length,
-    [clientSubmissions, referenceTime]
+    [mergedClientSubmissions, referenceTime]
   );
 
   const brandDisplay = settings.brand_name?.trim() || "Amerta";
@@ -545,17 +562,25 @@ export function AdminDashboardShell({
             ) : activeTab === "clients" ? (
               <ClientLinksPanel
                 view="create"
-                submissions={clientSubmissions}
+                submissions={mergedClientSubmissions}
                 loadError={clientSubmissionsError}
                 products={products}
                 referenceTime={referenceTime}
                 onNotify={handleNotify}
-                onNavigateTracking={() => requestTabChange("client-tracking")}
+                onNavigateTracking={(created) => {
+                  if (created) {
+                    setRecentCreatedClients((prev) => [
+                      created,
+                      ...prev.filter((c) => c.id !== created.id),
+                    ]);
+                  }
+                  requestTabChange("client-tracking");
+                }}
               />
             ) : activeTab === "client-tracking" ? (
               <ClientLinksPanel
                 view="tracking"
-                submissions={clientSubmissions}
+                submissions={mergedClientSubmissions}
                 loadError={clientSubmissionsError}
                 products={products}
                 referenceTime={referenceTime}
