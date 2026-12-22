@@ -5,9 +5,8 @@ import { selectFeaturedCatalog } from "@/lib/catalog-logic";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import {
   getAdminLogs,
+  getAdminStoreSnapshot,
   getAnalyticsSummary,
-  getClientSubmissions,
-  getPortfolioItems,
   getRawDataBundle,
 } from "@/lib/db/repository";
 
@@ -46,10 +45,41 @@ async function timed<T>(label: string, promise: Promise<T>, fallback: T): Promis
   }
 }
 
+async function timedWithError<T>(
+  label: string,
+  promise: Promise<T>,
+  fallback: T
+): Promise<{ data: T; error: string | null }> {
+  const start = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`${label} timed out after ${ADMIN_QUERY_TIMEOUT_MS}ms`)),
+          ADMIN_QUERY_TIMEOUT_MS
+        );
+      }),
+    ]);
+    console.log(`[amerta/admin] ${label} ok in ${Date.now() - start}ms`);
+    return { data: result, error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(
+      `[amerta/admin] ${label} failed after ${Date.now() - start}ms:`,
+      message
+    );
+    return { data: fallback, error: message };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function AdminContent() {
   const session = await requireAdminSession();
   const now = new Date();
-  const [bundle, logs, analytics, clientSubmissions, portfolios] = await Promise.all([
+  const [bundle, logs, analytics, storeSnapshot] = await Promise.all([
     timed("getRawDataBundle", getRawDataBundle(), {
       settings: structuredClone(DEFAULT_SITE_SETTINGS),
       products: structuredClone(DEFAULT_PRODUCTS),
@@ -64,8 +94,10 @@ async function AdminContent() {
       filter_uses: 0,
       top_products: [],
     }),
-    timed("getClientSubmissions", getClientSubmissions(), []),
-    timed("getPortfolioItems", getPortfolioItems(), []),
+    timedWithError("getAdminStoreSnapshot", getAdminStoreSnapshot(), {
+      clientSubmissions: [],
+      portfolios: [],
+    }),
   ]);
 
   const featured = selectFeaturedCatalog(bundle.products, now);
@@ -80,8 +112,9 @@ async function AdminContent() {
       faqs={bundle.faqs}
       logs={logs}
       analytics={analytics}
-      clientSubmissions={clientSubmissions}
-      portfolios={portfolios}
+      clientSubmissions={storeSnapshot.data.clientSubmissions}
+      clientSubmissionsError={storeSnapshot.error}
+      portfolios={storeSnapshot.data.portfolios}
       referenceTime={now.toISOString()}
       storageMode={isDatabaseConfigured() ? "Postgres (Drizzle)" : "Local JSON"}
     />

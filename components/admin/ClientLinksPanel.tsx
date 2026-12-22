@@ -12,12 +12,14 @@ import {
   Lock,
   MessageCircle,
   Plus,
+  RefreshCw,
   Search,
   Send,
   Trash2,
   Unlock,
 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
   createClientLinkAction,
@@ -36,6 +38,7 @@ import type { ClientSubmission, Product } from "@/lib/types";
 
 interface ClientLinksPanelProps {
   submissions: ClientSubmission[];
+  loadError?: string | null;
   products: Product[];
   referenceTime?: string;
   onNotify: (res: ActionResult) => void;
@@ -85,10 +88,43 @@ function formatCountdown(
 
 export function ClientLinksPanel({
   submissions,
+  loadError = null,
   products,
   referenceTime,
   onNotify,
 }: ClientLinksPanelProps) {
+  const router = useRouter();
+  const [localOverrides, setLocalOverrides] = useState<
+    Record<string, ClientSubmission>
+  >({});
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+
+  const displayedSubmissions = useMemo(() => {
+    const byId = new Map<string, ClientSubmission>();
+    for (const item of submissions) {
+      if (!deletedIds.includes(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+    for (const item of Object.values(localOverrides)) {
+      if (!deletedIds.includes(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+    return [...byId.values()].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [submissions, localOverrides, deletedIds]);
+
+  const upsertLocalSubmission = (next: ClientSubmission) => {
+    setDeletedIds((prev) => prev.filter((id) => id !== next.id));
+    setLocalOverrides((prev) => ({
+      ...prev,
+      [next.id]: next,
+    }));
+  };
+
   const [clientLabel, setClientLabel] = useState("");
   const defaultPackage =
     PACKAGE_OPTIONS.find((pkg) =>
@@ -222,6 +258,9 @@ export function ClientLinksPanel({
       });
       onNotify(res);
       if (res.ok) {
+        if (res.submission) {
+          upsertLocalSubmission(res.submission);
+        }
         setClientLabel("");
       }
     });
@@ -240,6 +279,15 @@ export function ClientLinksPanel({
     startTransition(async () => {
       const res = await deleteClientLinkAction(id);
       setConfirmDeleteId(null);
+      if (res.ok) {
+        setDeletedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        setLocalOverrides((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      }
       onNotify(res);
     });
   };
@@ -255,6 +303,9 @@ export function ClientLinksPanel({
         id: item.id,
         client_slug: draftSlug,
       });
+      if (res.ok && res.submission) {
+        upsertLocalSubmission(res.submission);
+      }
       onNotify(res);
     });
   };
@@ -522,12 +573,38 @@ export function ClientLinksPanel({
 
       {/* Existing Client Links List */}
       <div className="space-y-3">
-        {submissions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-sage/45 bg-white p-10 text-center text-sm text-ink-muted">
-            Belum ada link klien. Buat link di atas untuk dibagikan ke klien.
+        {loadError ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <div>
+                <p className="font-semibold">
+                  Daftar link klien gagal dimuat dari database.
+                </p>
+                <p className="mt-0.5 text-amber-900/80">
+                  Data tidak hilang — coba muat ulang. ({loadError})
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.refresh()}
+              className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-amber-400 bg-white px-4 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Coba Muat Ulang</span>
+            </button>
           </div>
+        ) : null}
+
+        {displayedSubmissions.length === 0 ? (
+          loadError ? null : (
+            <div className="rounded-2xl border border-dashed border-sage/45 bg-white p-10 text-center text-sm text-ink-muted">
+              Belum ada link klien. Buat link di atas untuk dibagikan ke klien.
+            </div>
+          )
         ) : (
-          submissions.map((item) => {
+          displayedSubmissions.map((item) => {
             const expanded = expandedId === item.id;
             const isSubmitted = item.status === "submitted";
             const matchedProduct = products.find((p) => p.id === item.product_id);
@@ -603,6 +680,9 @@ export function ClientLinksPanel({
                             item.id,
                             !item.is_unlocked
                           );
+                          if (res.ok && res.submission) {
+                            upsertLocalSubmission(res.submission);
+                          }
                           onNotify(res);
                         });
                       }}

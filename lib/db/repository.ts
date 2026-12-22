@@ -961,6 +961,19 @@ export async function deletePortfolioItemRecord(
   }
 }
 
+export async function getAdminStoreSnapshot(): Promise<{
+  clientSubmissions: ClientSubmission[];
+  portfolios: PortfolioItem[];
+}> {
+  const store = await readLocalStore({ strict: true });
+  return {
+    clientSubmissions: [...store.client_submissions].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    ),
+    portfolios: [...(store.portfolios ?? [])].sort((a, b) => a.urutan - b.urutan),
+  };
+}
+
 export async function getClientSubmissions(): Promise<ClientSubmission[]> {
   const store = await readLocalStore();
   return [...store.client_submissions].sort(

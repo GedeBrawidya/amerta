@@ -70,6 +70,7 @@ interface AdminDashboardShellProps {
   logs: AdminLogItem[];
   analytics: AnalyticsCounts;
   clientSubmissions: ClientSubmission[];
+  clientSubmissionsError?: string | null;
   portfolios?: PortfolioItem[];
   referenceTime?: string;
   storageMode: string;
@@ -104,6 +105,7 @@ export function AdminDashboardShell({
   logs,
   analytics,
   clientSubmissions,
+  clientSubmissionsError = null,
   portfolios = [],
   referenceTime,
   storageMode,
@@ -581,6 +583,7 @@ export function AdminDashboardShell({
         ) : activeTab === "clients" ? (
           <ClientLinksPanel
             submissions={clientSubmissions}
+            loadError={clientSubmissionsError}
             products={products}
             referenceTime={referenceTime}
             onNotify={handleNotify}

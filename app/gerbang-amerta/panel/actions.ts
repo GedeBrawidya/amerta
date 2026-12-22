@@ -33,6 +33,7 @@ import {
   toggleClientUnlockRecord,
   updateSiteSettings,
 } from "@/lib/db/repository";
+import type { ClientSubmission } from "@/lib/types";
 import {
   brandSettingsSchema,
   ctaSettingsSchema,
@@ -520,7 +521,7 @@ export async function createClientLinkAction(input: {
   product_name: string;
   package_id?: string;
   package_name?: string;
-}): Promise<ActionResult & { token?: string }> {
+}): Promise<ActionResult & { token?: string; submission?: ClientSubmission }> {
   const session = await requireAdminSession();
   const label = input.client_label.trim();
   if (label.length < 2) {
@@ -592,6 +593,7 @@ export async function createClientLinkAction(input: {
   return {
     ok: true,
     token: created.token,
+    submission: created,
     message: `Link pengisian untuk ${created.client_label} (${created.package_name}) berhasil dibuat (aktif ${active_months} bulan, maks. ${max_photos} foto, ${revisions_allowed}x revisi).`,
   };
 }
@@ -599,7 +601,7 @@ export async function createClientLinkAction(input: {
 export async function toggleClientUnlockAction(
   id: string,
   isUnlocked: boolean
-): Promise<ActionResult> {
+): Promise<ActionResult & { submission?: ClientSubmission }> {
   const session = await requireAdminSession();
   const updated = await toggleClientUnlockRecord(id, isUnlocked, session.email);
   if (!updated) {
@@ -609,6 +611,7 @@ export async function toggleClientUnlockAction(
   revalidatePath(`/client/${updated.token}`);
   return {
     ok: true,
+    submission: updated,
     message: isUnlocked
       ? `Fitur ubah data untuk ${updated.client_label} berhasil di-unlock.`
       : `Fitur ubah data untuk ${updated.client_label} dikunci kembali.`,
@@ -618,7 +621,7 @@ export async function toggleClientUnlockAction(
 export async function saveClientPublishedUrlAction(input: {
   id: string;
   client_slug: string;
-}): Promise<ActionResult> {
+}): Promise<ActionResult & { submission?: ClientSubmission }> {
   const session = await requireAdminSession();
   const raw = input.client_slug.trim();
   if (!raw) {
@@ -672,6 +675,7 @@ export async function saveClientPublishedUrlAction(input: {
   }
   return {
     ok: true,
+    submission: updated,
     message: `URL undangan jadi (${publishedUrl}) berhasil disimpan dan siap dikirim ke klien.`,
   };
 }

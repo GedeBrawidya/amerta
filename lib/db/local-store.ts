@@ -55,13 +55,23 @@ function createInitialStore(): LocalStoreData {
 function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
   return {
     settings: parsed.settings ?? structuredClone(DEFAULT_SITE_SETTINGS),
-    products: parsed.products ?? structuredClone(DEFAULT_PRODUCTS),
-    reviews: parsed.reviews ?? structuredClone(DEFAULT_REVIEWS),
-    faqs: parsed.faqs ?? structuredClone(DEFAULT_FAQS),
-    logs: parsed.logs ?? structuredClone(DEFAULT_LOGS),
-    analytics: parsed.analytics ?? [],
-    client_submissions: parsed.client_submissions ?? [],
-    portfolios: parsed.portfolios ?? [],
+    products: Array.isArray(parsed.products)
+      ? parsed.products
+      : structuredClone(DEFAULT_PRODUCTS),
+    reviews: Array.isArray(parsed.reviews)
+      ? parsed.reviews
+      : structuredClone(DEFAULT_REVIEWS),
+    faqs: Array.isArray(parsed.faqs)
+      ? parsed.faqs
+      : structuredClone(DEFAULT_FAQS),
+    logs: Array.isArray(parsed.logs)
+      ? parsed.logs
+      : structuredClone(DEFAULT_LOGS),
+    analytics: Array.isArray(parsed.analytics) ? parsed.analytics : [],
+    client_submissions: Array.isArray(parsed.client_submissions)
+      ? parsed.client_submissions
+      : [],
+    portfolios: Array.isArray(parsed.portfolios) ? parsed.portfolios : [],
   };
 }
 
@@ -74,11 +84,15 @@ export async function readLocalStore(options?: {
   let pgFailed = false;
   if (pg) {
     try {
-      const rows = await pg<{ value: Partial<LocalStoreData> }[]>`
+      const rows = await pg<{ value: Partial<LocalStoreData> | string }[]>`
         SELECT value FROM amerta_kv WHERE key = 'amerta_store' LIMIT 1
       `;
       if (rows[0]?.value) {
-        return normalizeStore(rows[0].value);
+        const rawValue =
+          typeof rows[0].value === "string"
+            ? (JSON.parse(rows[0].value) as Partial<LocalStoreData>)
+            : rows[0].value;
+        return normalizeStore(rawValue);
       }
       const initial = createInitialStore();
       await writeLocalStoreUnlocked(initial).catch(() => {});
