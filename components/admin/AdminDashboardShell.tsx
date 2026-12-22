@@ -17,6 +17,7 @@ import {
   Palette,
   RefreshCw,
   Tag,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -51,6 +52,7 @@ type AdminTab =
   | "overview"
   | "catalog"
   | "clients"
+  | "client-tracking"
   | "portfolios"
   | "brand"
   | "hero"
@@ -84,7 +86,8 @@ const TABS: {
 }[] = [
   { id: "overview", label: "Ringkasan", group: "content", icon: LayoutDashboard },
   { id: "catalog", label: "Katalog & Promo", group: "content", icon: Tag },
-  { id: "clients", label: "Link & Data Klien", group: "content", icon: Link2 },
+  { id: "clients", label: "Buat Link Klien", group: "content", icon: Link2 },
+  { id: "client-tracking", label: "Tracking Klien", group: "content", icon: Users },
   { id: "portfolios", label: "Portofolio Web & GB", group: "content", icon: LayoutGrid },
   { id: "faq", label: "FAQ", group: "content", icon: HelpCircle },
   { id: "reviews", label: "Review Klien", group: "content", icon: MessageSquareQuote },
@@ -582,6 +585,17 @@ export function AdminDashboardShell({
           />
         ) : activeTab === "clients" ? (
           <ClientLinksPanel
+            view="create"
+            submissions={clientSubmissions}
+            loadError={clientSubmissionsError}
+            products={products}
+            referenceTime={referenceTime}
+            onNotify={handleNotify}
+            onNavigateTracking={() => setActiveTab("client-tracking")}
+          />
+        ) : activeTab === "client-tracking" ? (
+          <ClientLinksPanel
+            view="tracking"
             submissions={clientSubmissions}
             loadError={clientSubmissionsError}
             products={products}

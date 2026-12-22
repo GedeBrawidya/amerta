@@ -11,6 +11,8 @@ import {
   Link2,
   Lock,
   MessageCircle,
+  PauseCircle,
+  PlayCircle,
   Plus,
   RefreshCw,
   Search,
@@ -26,6 +28,7 @@ import {
   deleteClientLinkAction,
   saveClientPublishedUrlAction,
   toggleClientUnlockAction,
+  toggleClientUrlPausedAction,
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
@@ -37,11 +40,70 @@ import {
 import type { ClientSubmission, Product } from "@/lib/types";
 
 interface ClientLinksPanelProps {
+  view?: "create" | "tracking";
   submissions: ClientSubmission[];
   loadError?: string | null;
   products: Product[];
   referenceTime?: string;
   onNotify: (res: ActionResult) => void;
+  onNavigateTracking?: () => void;
+}
+
+type ClientLifecycleStatus = "ready" | "pending" | "paused" | "live" | "expired";
+type TrackingFilter = "all" | ClientLifecycleStatus;
+
+const PRIORITY_ORDER: Record<ClientLifecycleStatus, number> = {
+  ready: 0,
+  pending: 1,
+  paused: 2,
+  live: 3,
+  expired: 4,
+};
+
+const STATUS_META: Record<
+  ClientLifecycleStatus,
+  { label: string; badgeClass: string }
+> = {
+  ready: {
+    label: "Perlu Diproses",
+    badgeClass: "bg-blue-100 text-blue-800 border border-blue-200",
+  },
+  pending: {
+    label: "Belum Mengisi",
+    badgeClass: "bg-amber-100 text-amber-800 border border-amber-200",
+  },
+  paused: {
+    label: "Dijeda",
+    badgeClass: "bg-rose-100 text-rose-800 border border-rose-200",
+  },
+  live: {
+    label: "Live",
+    badgeClass: "bg-emerald-100 text-emerald-800 border border-emerald-200",
+  },
+  expired: {
+    label: "Expired",
+    badgeClass: "bg-stone-200 text-stone-700 border border-stone-300",
+  },
+};
+
+const TRACKING_PAGE_SIZE = 10;
+
+function getClientLifecycleStatus(
+  item: ClientSubmission,
+  referenceTime?: string
+): ClientLifecycleStatus {
+  const nowMs = referenceTime ? new Date(referenceTime).getTime() : NaN;
+  if (item.expires_at && !Number.isNaN(nowMs)) {
+    const expMs = new Date(item.expires_at).getTime();
+    if (!Number.isNaN(expMs) && expMs <= nowMs) {
+      return "expired";
+    }
+  }
+  const hasPublished = Boolean(item.published_url || item.client_slug);
+  if (hasPublished) {
+    return item.is_paused ? "paused" : "live";
+  }
+  return item.status === "submitted" ? "ready" : "pending";
 }
 
 const PACKAGE_OPTIONS = [
@@ -87,17 +149,25 @@ function formatCountdown(
 }
 
 export function ClientLinksPanel({
+  view = "create",
   submissions,
   loadError = null,
   products,
   referenceTime,
   onNotify,
+  onNavigateTracking,
 }: ClientLinksPanelProps) {
   const router = useRouter();
   const [localOverrides, setLocalOverrides] = useState<
     Record<string, ClientSubmission>
   >({});
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [trackingFilter, setTrackingFilter] = useState<TrackingFilter>("all");
+  const [trackingSearch, setTrackingSearch] = useState("");
+  const [trackingSort, setTrackingSort] = useState<"priority" | "newest">(
+    "priority"
+  );
+  const [currentPage, setCurrentPage] = useState(1);
 
   const displayedSubmissions = useMemo(() => {
     const byId = new Map<string, ClientSubmission>();
@@ -117,6 +187,78 @@ export function ClientLinksPanel({
     );
   }, [submissions, localOverrides, deletedIds]);
 
+  const trackingStats = useMemo(() => {
+    const counts: Record<ClientLifecycleStatus, number> = {
+      ready: 0,
+      pending: 0,
+      paused: 0,
+      live: 0,
+      expired: 0,
+    };
+    let totalOpens = 0;
+    for (const item of displayedSubmissions) {
+      const status = getClientLifecycleStatus(item, referenceTime);
+      counts[status] += 1;
+      totalOpens += item.open_count ?? 0;
+    }
+    return {
+      total: displayedSubmissions.length,
+      ...counts,
+      totalOpens,
+    };
+  }, [displayedSubmissions, referenceTime]);
+
+  const filteredTrackingItems = useMemo(() => {
+    const q = trackingSearch.trim().toLowerCase();
+    return displayedSubmissions
+      .filter((item) => {
+        const status = getClientLifecycleStatus(item, referenceTime);
+        if (trackingFilter !== "all" && status !== trackingFilter) {
+          return false;
+        }
+        if (
+          q &&
+          !item.client_label.toLowerCase().includes(q) &&
+          !item.product_name.toLowerCase().includes(q) &&
+          !item.token.toLowerCase().includes(q) &&
+          !(item.client_slug || "").toLowerCase().includes(q) &&
+          !(item.whatsapp_number || "").toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (trackingSort === "priority") {
+          const pa = PRIORITY_ORDER[getClientLifecycleStatus(a, referenceTime)];
+          const pb = PRIORITY_ORDER[getClientLifecycleStatus(b, referenceTime)];
+          if (pa !== pb) return pa - pb;
+        }
+        return (
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+      });
+  }, [
+    displayedSubmissions,
+    trackingFilter,
+    trackingSearch,
+    trackingSort,
+    referenceTime,
+  ]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredTrackingItems.length / TRACKING_PAGE_SIZE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const visibleItems =
+    view === "create"
+      ? displayedSubmissions.slice(0, 5)
+      : filteredTrackingItems.slice(
+          (safePage - 1) * TRACKING_PAGE_SIZE,
+          safePage * TRACKING_PAGE_SIZE
+        );
+
   const upsertLocalSubmission = (next: ClientSubmission) => {
     setDeletedIds((prev) => prev.filter((id) => id !== next.id));
     setLocalOverrides((prev) => ({
@@ -126,6 +268,7 @@ export function ClientLinksPanel({
   };
 
   const [clientLabel, setClientLabel] = useState("");
+  const [clientWhatsapp, setClientWhatsapp] = useState("");
   const defaultPackage =
     PACKAGE_OPTIONS.find((pkg) =>
       products.some(
@@ -255,6 +398,7 @@ export function ClientLinksPanel({
         product_name: selectedProduct.nama,
         package_id: selectedPackageId,
         package_name: selectedPkg.shortLabel,
+        whatsapp_number: clientWhatsapp,
       });
       onNotify(res);
       if (res.ok) {
@@ -262,6 +406,7 @@ export function ClientLinksPanel({
           upsertLocalSubmission(res.submission);
         }
         setClientLabel("");
+        setClientWhatsapp("");
       }
     });
   };
@@ -321,7 +466,8 @@ export function ClientLinksPanel({
 
   return (
     <div className="space-y-6">
-      {/* Create Client Link Card */}
+      {/* Create Client Link Card (only on "create" tab) */}
+      {view === "create" ? (
       <form
         onSubmit={handleCreate}
         className="space-y-5 rounded-2xl border border-hairline bg-white p-5 shadow-xs sm:p-6"
@@ -340,8 +486,8 @@ export function ClientLinksPanel({
           </div>
         </div>
 
-        {/* Step 1: Client Name & Package */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {/* Step 1: Client Name, WhatsApp & Package */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
               1. Nama Pasangan / Klien
@@ -358,7 +504,20 @@ export function ClientLinksPanel({
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              2. Paket Undangan
+              2. No. WhatsApp Klien
+            </label>
+            <input
+              type="tel"
+              value={clientWhatsapp}
+              onChange={(e) => setClientWhatsapp(e.target.value)}
+              placeholder="081234567890 (opsional)"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              3. Paket Undangan
             </label>
             <select
               value={selectedPackageId}
@@ -570,9 +729,142 @@ export function ClientLinksPanel({
           </button>
         </div>
       </form>
+      ) : (
+        /* Tracking Analytics & Filters */
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded-2xl border border-hairline bg-white p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                Total Klien
+              </p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-midnight">
+                {trackingStats.total}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-800">
+                Perlu Diproses
+              </p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-blue-900">
+                {trackingStats.ready}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-800">
+                Belum Mengisi
+              </p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-amber-900">
+                {trackingStats.pending}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+                Live
+              </p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-emerald-900">
+                {trackingStats.live}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-stone-200 bg-stone-100/80 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-700">
+                Expired / Dijeda
+              </p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-stone-800">
+                {trackingStats.expired + trackingStats.paused}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-hairline bg-white p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-deep">
+                Total Dibuka
+              </p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-deep">
+                {trackingStats.totalOpens}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: `Semua (${trackingStats.total})` },
+                  { id: "ready", label: `Perlu Diproses (${trackingStats.ready})` },
+                  { id: "pending", label: `Belum Mengisi (${trackingStats.pending})` },
+                  { id: "live", label: `Live (${trackingStats.live})` },
+                  { id: "paused", label: `Dijeda (${trackingStats.paused})` },
+                  { id: "expired", label: `Expired (${trackingStats.expired})` },
+                ] as { id: TrackingFilter; label: string }[]
+              ).map((chip) => {
+                const active = trackingFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => {
+                      setTrackingFilter(chip.id);
+                      setCurrentPage(1);
+                    }}
+                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                      active
+                        ? "bg-deep text-white"
+                        : "border border-hairline bg-paper text-ink-muted hover:text-midnight"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sage" />
+                <input
+                  type="text"
+                  value={trackingSearch}
+                  onChange={(e) => {
+                    setTrackingSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Cari klien / slug / WA..."
+                  className="min-h-[38px] w-full rounded-full border border-hairline bg-paper-alt/60 pl-8 pr-3 text-xs focus:border-accent focus:bg-white focus:outline-none sm:w-52"
+                />
+              </div>
+              <select
+                value={trackingSort}
+                onChange={(e) => {
+                  setTrackingSort(e.target.value as "priority" | "newest");
+                  setCurrentPage(1);
+                }}
+                aria-label="Urutkan daftar klien"
+                className="min-h-[38px] rounded-full border border-hairline bg-paper-alt/60 px-3 text-xs font-medium text-midnight focus:border-accent focus:bg-white focus:outline-none"
+              >
+                <option value="priority">Skala Prioritas</option>
+                <option value="newest">Terbaru Dibuat</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Existing Client Links List */}
       <div className="space-y-3">
+        {view === "create" ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-lg font-semibold text-midnight">
+              Link Terbaru Dibuat ({Math.min(displayedSubmissions.length, 5)} dari {displayedSubmissions.length})
+            </h3>
+            {onNavigateTracking ? (
+              <button
+                type="button"
+                onClick={onNavigateTracking}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-deep/25 bg-white px-3.5 text-xs font-semibold text-deep hover:bg-paper"
+              >
+                <span>Buka Tracking Klien →</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {loadError ? (
           <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5">
@@ -597,16 +889,23 @@ export function ClientLinksPanel({
           </div>
         ) : null}
 
-        {displayedSubmissions.length === 0 ? (
+        {visibleItems.length === 0 ? (
           loadError ? null : (
             <div className="rounded-2xl border border-dashed border-sage/45 bg-white p-10 text-center text-sm text-ink-muted">
-              Belum ada link klien. Buat link di atas untuk dibagikan ke klien.
+              {view === "create"
+                ? "Belum ada link klien. Buat link di atas untuk dibagikan ke klien."
+                : "Tidak ada data klien yang cocok dengan filter ini."}
             </div>
           )
         ) : (
-          displayedSubmissions.map((item) => {
+          visibleItems.map((item) => {
             const expanded = expandedId === item.id;
             const isSubmitted = item.status === "submitted";
+            const lifecycleStatus = getClientLifecycleStatus(
+              item,
+              referenceTime
+            );
+            const lifecycleMeta = STATUS_META[lifecycleStatus];
             const matchedProduct = products.find((p) => p.id === item.product_id);
             const itemHasTemplate = hasTemplateInCode(
               matchedProduct?.slug,
@@ -637,17 +936,24 @@ export function ClientLinksPanel({
                         {item.client_label}
                       </h3>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          isSubmitted
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${lifecycleMeta.badgeClass}`}
                       >
-                        {isSubmitted ? "Sudah Mengisi" : "Menunggu Klien"}
+                        {lifecycleMeta.label}
                       </span>
+                      {(item.open_count ?? 0) > 0 ? (
+                        <span className="rounded-full bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
+                          {item.open_count}x dibuka
+                        </span>
+                      ) : null}
                       <span className="rounded-full bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
                         Template: {item.product_name}
                       </span>
+                      {item.is_paused ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800">
+                          <PauseCircle className="h-3 w-3" />
+                          URL Dijeda
+                        </span>
+                      ) : null}
                       {!itemHasTemplate ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
                           <AlertTriangle className="h-3 w-3" />
@@ -709,6 +1015,46 @@ export function ClientLinksPanel({
                         </>
                       )}
                     </button>
+                    {item.published_url ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            const res = await toggleClientUrlPausedAction(
+                              item.id,
+                              !item.is_paused
+                            );
+                            if (res.ok && res.submission) {
+                              upsertLocalSubmission(res.submission);
+                            }
+                            onNotify(res);
+                          });
+                        }}
+                        title={
+                          item.is_paused
+                            ? "Aktifkan kembali URL undangan"
+                            : "Jeda sementara URL undangan (misal untuk preview/revisi)"
+                        }
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                          item.is_paused
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                            : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                        }`}
+                      >
+                        {item.is_paused ? (
+                          <>
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            <span>Aktifkan URL</span>
+                          </>
+                        ) : (
+                          <>
+                            <PauseCircle className="h-3.5 w-3.5" />
+                            <span>Jeda URL</span>
+                          </>
+                        )}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => handleCopyLink(item.id, item.token)}
@@ -976,7 +1322,10 @@ export function ClientLinksPanel({
                             )}
                           </button>
                           <a
-                            href={`https://wa.me/?text=${encodeURIComponent(
+                            href={`https://wa.me/${(() => {
+                              const raw = (item.whatsapp_number || "").replace(/[^\d]/g, "");
+                              return raw.startsWith("0") ? `62${raw.slice(1)}` : raw;
+                            })()}?text=${encodeURIComponent(
                               `Halo ${item.client_label}, undangan digital Amerta kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
                             )}`}
                             target="_blank"
@@ -995,6 +1344,49 @@ export function ClientLinksPanel({
             );
           })
         )}
+
+        {view === "tracking" && filteredTrackingItems.length > 0 ? (
+          <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-hairline bg-white px-4 py-3 text-xs text-ink-muted sm:flex-row">
+            <p>
+              Menampilkan{" "}
+              <strong className="text-midnight">
+                {(safePage - 1) * TRACKING_PAGE_SIZE + 1}–
+                {Math.min(
+                  safePage * TRACKING_PAGE_SIZE,
+                  filteredTrackingItems.length
+                )}
+              </strong>{" "}
+              dari{" "}
+              <strong className="text-midnight">
+                {filteredTrackingItems.length}
+              </strong>{" "}
+              klien
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="min-h-[34px] rounded-full border border-hairline bg-white px-3.5 font-semibold text-midnight hover:bg-paper disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Sebelumnya
+              </button>
+              <span className="px-2 font-mono text-[11px] text-deep">
+                {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                className="min-h-[34px] rounded-full border border-hairline bg-white px-3.5 font-semibold text-midnight hover:bg-paper disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
