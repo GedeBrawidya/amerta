@@ -388,6 +388,73 @@ export function CatalogManagerPanel({
               </div>
 
               <Field
+                label="Paket undangan"
+                helper={`Otomatis terhubung ke kategori paket di halaman Katalog & Buat Link Klien. Aktif: ${getPackageTierLabel(draft.gaya)}.`}
+              >
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: "Elve Classic", hint: "Clean" },
+                      { id: "Elve Premium", hint: "Luxury / Adat" },
+                      { id: "Elve Custom", hint: "Eksklusif" },
+                    ] as const
+                  ).map((pkg) => {
+                    const currentTier = getPackageTierLabel(draft.gaya);
+                    const active = currentTier === pkg.id;
+                    return (
+                      <button
+                        key={pkg.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setDraft((d) => {
+                            if (!d) return d;
+                            if (pkg.id === "Elve Classic") {
+                              return { ...d, gaya: ["clean"] };
+                            }
+                            if (pkg.id === "Elve Custom") {
+                              const next: ProductStyle[] = d.gaya.includes("custom")
+                                ? d.gaya
+                                : [...d.gaya, "custom"];
+                              return { ...d, gaya: next };
+                            }
+                            const withoutCustom = d.gaya.filter(
+                              (g) => g !== "custom"
+                            );
+                            const hasPremiumStyle = withoutCustom.some(
+                              (g) =>
+                                g === "luxury" || g === "jawa" || g === "bali"
+                            );
+                            const nextPremium: ProductStyle[] = hasPremiumStyle
+                              ? withoutCustom
+                              : ["luxury", ...withoutCustom];
+                            return {
+                              ...d,
+                              gaya: nextPremium,
+                            };
+                          })
+                        }
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
+                          active
+                            ? "border-[var(--adm-primary)] bg-[var(--adm-primary)] text-white"
+                            : "border-[var(--adm-border-strong)] bg-[var(--adm-surface)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
+                        }`}
+                      >
+                        <span>{pkg.id}</span>
+                        <span
+                          className={`text-[11px] ${
+                            active ? "text-white/75" : "text-[var(--adm-text-muted)]"
+                          }`}
+                        >
+                          ({pkg.hint})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+
+              <Field
                 label="Gaya atau kategori"
                 helper="Pilih satu atau lebih gaya yang sesuai."
               >
