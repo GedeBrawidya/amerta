@@ -402,22 +402,26 @@ export function KratonStorybookTemplate({
 }) {
   const assets = WEDDING_DATA.assets;
 
-  const brideFull = data?.brideName || WEDDING_DATA.couple.brideFull;
-  const groomFull = data?.groomName || WEDDING_DATA.couple.groomFull;
+  const hideDemo = Boolean(data?.emptyWhenBlank);
+  const brideFull = data?.brideName?.trim() || (hideDemo ? "" : WEDDING_DATA.couple.brideFull);
+  const groomFull = data?.groomName?.trim() || (hideDemo ? "" : WEDDING_DATA.couple.groomFull);
   const brideShort =
     brideFull.split(",")[0]?.split(" ").slice(-1)[0] ||
-    WEDDING_DATA.couple.brideShort;
+    (hideDemo ? "" : WEDDING_DATA.couple.brideShort);
   const groomShort =
     groomFull.split(",")[0]?.split(" ").slice(-1)[0] ||
-    WEDDING_DATA.couple.groomShort;
+    (hideDemo ? "" : WEDDING_DATA.couple.groomShort);
   const coupleDisplay =
-    data?.coupleTitle?.trim() || `${brideShort} & ${groomShort}`;
-  const monogram = data?.monogram || WEDDING_DATA.couple.monogram;
+    data?.coupleTitle?.trim() ||
+    ([brideShort, groomShort].filter(Boolean).join(" & ") || "");
+  const monogram = data?.monogram?.trim() || (hideDemo ? "" : WEDDING_DATA.couple.monogram);
 
-  const eventDateLabel = data?.eventDateLabel || WEDDING_DATA.event.dateLabel;
+  const eventDateLabel =
+    data?.eventDateLabel?.trim() || (hideDemo ? "" : WEDDING_DATA.event.dateLabel);
   const locationShort =
-    data?.eventLocationLabel || WEDDING_DATA.event.locationShort;
-  const targetDateIso = data?.targetDateIso || WEDDING_DATA.event.targetDateIso;
+    data?.eventLocationLabel?.trim() || (hideDemo ? "" : WEDDING_DATA.event.locationShort);
+  const targetDateIso =
+    data?.targetDateIso?.trim() || (hideDemo ? "" : WEDDING_DATA.event.targetDateIso);
 
   const bridePhoto = data?.bridePhoto?.trim() || assets.brideSolo;
   const groomPhoto = data?.groomPhoto?.trim() || assets.groomSolo;
@@ -677,18 +681,10 @@ export function KratonStorybookTemplate({
           LEFT PANEL (DESKTOP >= 1024px): FULL-BLEED KEN BURNS PORTRAIT
          ================================================================ */}
       <aside className="relative hidden border-r border-[#C59B5F]/40 lg:sticky lg:top-0 lg:block lg:h-screen lg:flex-1 lg:overflow-hidden">
-        <motion.img
+        <img
           src={coupleMainPhoto}
           alt={`Potret Utama ${coupleDisplay}`}
           className="h-full w-full object-cover object-center"
-          initial={{ scale: 1 }}
-          animate={{ scale: [1, 1.07] }}
-          transition={{
-            duration: 22,
-            repeat: Infinity,
-            repeatType: "reverse",
-            ease: "easeInOut",
-          }}
         />
 
         {/* Warm Bottom Gradient Overlay */}
@@ -1948,13 +1944,31 @@ export function KratonStorybookTemplate({
                 Matur Nuwun
               </h2>
               <div className="mt-4 space-y-3 font-sans text-xs leading-relaxed text-[#7A5E4D]">
-                {WEDDING_DATA.closing.paragraphs.map((p, idx) => (
+                {(data?.closingQuote?.trim()
+                  ? data.closingQuote
+                      .split(/\n+/)
+                      .map((p) => p.trim())
+                      .filter(Boolean)
+                  : data?.emptyWhenBlank
+                    ? []
+                    : WEDDING_DATA.closing.paragraphs
+                ).map((p, idx) => (
                   <p key={idx}>{p}</p>
                 ))}
               </div>
-              <p className="mt-5 font-serif text-sm italic text-[#7A5E4D]">
-                {WEDDING_DATA.closing.signOff}
-              </p>
+              {(() => {
+                const signOff =
+                  data?.closingQuoteSource !== undefined
+                    ? data.closingQuoteSource.trim()
+                    : data?.emptyWhenBlank
+                      ? ""
+                      : WEDDING_DATA.closing.signOff;
+                return signOff ? (
+                  <p className="mt-5 font-serif text-sm italic text-[#7A5E4D]">
+                    {signOff}
+                  </p>
+                ) : null;
+              })()}
               <p className="mt-1 font-script text-3xl text-[#154033]">
                 {coupleDisplay}
               </p>
@@ -2049,9 +2063,19 @@ export function KratonStorybookTemplate({
                       <h2 className="font-serif text-xl font-semibold uppercase tracking-[0.14em] text-[#4A3428]">
                         {brideFull} &amp; {groomFull}
                       </h2>
-                      <p className="mt-2 font-sans text-xs font-semibold tracking-wider text-[#154033]">
-                        #{WEDDING_DATA.couple.hashtag}
-                      </p>
+                      {(() => {
+                        const tag =
+                          data?.closingHashtag !== undefined
+                            ? data.closingHashtag.trim().replace(/^#/, "")
+                            : data?.emptyWhenBlank
+                              ? ""
+                              : WEDDING_DATA.couple.hashtag;
+                        return tag ? (
+                          <p className="mt-2 font-sans text-xs font-semibold tracking-wider text-[#154033]">
+                            #{tag}
+                          </p>
+                        ) : null;
+                      })()}
                     </div>
 
                     <button
