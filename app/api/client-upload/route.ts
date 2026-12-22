@@ -47,9 +47,14 @@ export async function POST(request: NextRequest) {
       file.type.toLowerCase().startsWith("audio/") ||
       /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name);
 
+    const clientFolderKey = (submission.client_slug || submission.token)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "-");
+    const targetFolder = `clients/${clientFolderKey}`;
+
     const result = isAudio
-      ? await uploadAudio(file, "client")
-      : await uploadImage(file, "client");
+      ? await uploadAudio(file, targetFolder)
+      : await uploadImage(file, targetFolder);
     return NextResponse.json(result);
   } catch (err) {
     const message =

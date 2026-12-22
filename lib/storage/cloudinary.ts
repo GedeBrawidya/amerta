@@ -43,6 +43,126 @@ export function isCloudinaryConfigured(): boolean {
   return getCloudinaryConfig() !== null;
 }
 
+function sanitizeFolder(folder: string): string {
+  return folder
+    .split("/")
+    .map((seg) => seg.trim().replace(/[^a-zA-Z0-9_-]/g, "-").replace(/-+/g, "-"))
+    .filter(Boolean)
+    .join("/");
+}
+
+/**
+ * Extracts Cloudinary publicId and resourceType from a res.cloudinary.com URL.
+ */
+export function extractCloudinaryAsset(
+  url: string
+): { publicId: string; resourceType: "image" | "video" } | null {
+  if (!url || !url.includes("res.cloudinary.com")) return null;
+  try {
+    const parsed = new URL(url);
+    const match = parsed.pathname.match(
+      /\/(image|video)\/upload\/(?:v\d+\/)?(.+)\.[^./?#]+$/
+    );
+    if (!match) return null;
+    const resourceType = match[1] === "video" ? "video" : "image";
+    const publicId = decodeURIComponent(match[2]);
+    if (!publicId) return null;
+    return { publicId, resourceType };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Recursively collects all Cloudinary URLs from any nested object/array.
+ */
+export function collectCloudinaryUrls(value: unknown): string[] {
+  const found = new Set<string>();
+  const visit = (node: unknown) => {
+    if (!node) return;
+    if (typeof node === "string") {
+      if (node.includes("res.cloudinary.com")) {
+        found.add(node.trim());
+      }
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    if (typeof node === "object") {
+      for (const val of Object.values(node as Record<string, unknown>)) {
+        visit(val);
+      }
+    }
+  };
+  visit(value);
+  return [...found];
+}
+
+/**
+ * Best-effort deletion of a single asset from Cloudinary by URL.
+ */
+export async function deleteCloudinaryUrl(url: string): Promise<boolean> {
+  const config = getCloudinaryConfig();
+  if (!config) return false;
+
+  const asset = extractCloudinaryAsset(url);
+  if (!asset) return false;
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const paramsToSign = `public_id=${asset.publicId}&timestamp=${timestamp}${config.apiSecret}`;
+  const signature = crypto
+    .createHash("sha1")
+    .update(paramsToSign)
+    .digest("hex");
+
+  const form = new FormData();
+  form.append("public_id", asset.publicId);
+  form.append("api_key", config.apiKey);
+  form.append("timestamp", String(timestamp));
+  form.append("signature", signature);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(
+    config.cloudName
+  )}/${asset.resourceType}/destroy`;
+
+  try {
+    const response = await fetch(endpoint, { method: "POST", body: form });
+    if (!response.ok) return false;
+    const payload = (await response.json()) as { result?: string };
+    return payload.result === "ok" || payload.result === "not found";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Best-effort deletion of multiple Cloudinary URLs in parallel.
+ */
+export async function deleteCloudinaryUrls(
+  urls: Iterable<string>
+): Promise<void> {
+  const unique = [
+    ...new Set([...urls].filter((u) => u && u.includes("res.cloudinary.com"))),
+  ];
+  if (unique.length === 0) return;
+  await Promise.allSettled(unique.map((u) => deleteCloudinaryUrl(u)));
+}
+
+/**
+ * Deletes Cloudinary URLs present in `previousUrls` that are no longer present in `nextUrls`.
+ */
+export async function deleteRemovedCloudinaryUrls(
+  previousUrls: Iterable<string>,
+  nextUrls: Iterable<string>
+): Promise<void> {
+  const keep = new Set([...nextUrls].filter(Boolean));
+  const removed = [...new Set([...previousUrls].filter((u) => u && !keep.has(u)))];
+  if (removed.length === 0) return;
+  await deleteCloudinaryUrls(removed);
+}
+
 /**
  * Uploads an already-compressed WebP buffer to Cloudinary via signed upload API.
  */
@@ -57,10 +177,10 @@ export async function uploadToCloudinary(
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const targetFolder = `amerta/${folder}`;
+  const cleanFolder = sanitizeFolder(folder) || "general";
+  const targetFolder = `elve/${cleanFolder}`;
   const publicId = filename.replace(/\.webp$/i, "");
 
-  // Cloudinary signature requires sorted params joined with '&' + apiSecret
   const paramsToSign = `folder=${targetFolder}&public_id=${publicId}&timestamp=${timestamp}${config.apiSecret}`;
   const signature = crypto
     .createHash("sha1")
@@ -118,7 +238,8 @@ export async function uploadAudioToCloudinary(
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const targetFolder = `amerta/${folder}`;
+  const cleanFolder = sanitizeFolder(folder) || "general";
+  const targetFolder = `elve/${cleanFolder}`;
   const publicId = filename.replace(/\.[^.]+$/, "");
 
   const paramsToSign = `folder=${targetFolder}&public_id=${publicId}&timestamp=${timestamp}${config.apiSecret}`;

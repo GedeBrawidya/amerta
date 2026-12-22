@@ -18,7 +18,8 @@ export type UploadFolder =
   | "hero"
   | "reviews"
   | "demo"
-  | "client";
+  | "client"
+  | (string & {});
 
 const ALLOWED_MIME_TYPES = new Set<string>([
   "image/jpeg",
@@ -88,7 +89,7 @@ export async function uploadImage(
       "Storage upload belum aktif di Vercel. Pastikan CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, dan CLOUDINARY_API_SECRET sudah diset lalu redeploy."
     );
   }
-  const targetDir = path.join(process.cwd(), "public", "uploads", folder);
+  const targetDir = path.join(process.cwd(), "public", "uploads", ...folder.split("/"));
   await fs.mkdir(targetDir, { recursive: true });
   await fs.writeFile(path.join(targetDir, filename), webpBuffer);
   return { url: `/uploads/${folder}/${filename}` };
@@ -159,7 +160,7 @@ export async function uploadAudio(
     );
   }
 
-  const targetDir = path.join(process.cwd(), "public", "uploads", folder, "audio");
+  const targetDir = path.join(process.cwd(), "public", "uploads", ...folder.split("/"), "audio");
   await fs.mkdir(targetDir, { recursive: true });
   await fs.writeFile(path.join(targetDir, filename), buffer);
   return { url: `/uploads/${folder}/audio/${filename}` };
