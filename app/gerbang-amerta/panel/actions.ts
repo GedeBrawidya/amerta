@@ -56,12 +56,47 @@ function invalidatePublicSite(): void {
   revalidatePath("/product");
 }
 
+const LOGIN_MAX_ATTEMPTS = 5;
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function getLoginAttemptKey(hdrs: Headers, email: string): string {
+  const forwarded = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  return `${forwarded}:${email.trim().toLowerCase()}`;
+}
+
+function checkLoginRateLimit(key: string): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.delete(key);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= LOGIN_MAX_ATTEMPTS) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function recordFailedLogin(key: string): void {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+    return;
+  }
+  entry.count += 1;
+}
+
 export async function loginAdminAction(
   _prevState: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
   const raw = {
-    email: String(formData.get("email") ?? ""),
+    email: String(formData.get("email") ?? "").trim(),
     password: String(formData.get("password") ?? ""),
   };
 
@@ -73,24 +108,42 @@ export async function loginAdminAction(
     };
   }
 
+  const hdrs = await headers();
+  const rateKey = getLoginAttemptKey(hdrs, parsed.data.email);
+  const limit = checkLoginRateLimit(rateKey);
+  if (!limit.allowed) {
+    const mins = Math.ceil(limit.retryAfterSec / 60);
+    return {
+      ok: false,
+      message: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${mins} menit.`,
+    };
+  }
+
   const res = await authenticateAdmin(parsed.data.email, parsed.data.password);
   if (!res.ok) {
+    recordFailedLogin(rateKey);
     return { ok: false, message: res.error };
   }
 
+  loginAttempts.delete(rateKey);
   redirect("/gerbang-amerta/panel");
 }
 
 export async function requestPasswordResetAction(
   email: string
 ): Promise<ActionResult> {
-  if (!email || !email.includes("@")) {
+  const trimmed = email.trim();
+  const emailCheck = loginSchema.shape.email.safeParse(trimmed);
+  if (!emailCheck.success) {
     return { ok: false, message: "Masukkan alamat email yang valid." };
   }
   const hdrs = await headers();
   const host = hdrs.get("host") || "localhost:3000";
   const proto = hdrs.get("x-forwarded-proto") || "http";
-  const result = await sendAdminPasswordReset(email, `${proto}://${host}`);
+  const result = await sendAdminPasswordReset(
+    emailCheck.data,
+    `${proto}://${host}`
+  );
   return { ok: result.ok, message: result.message };
 }
 

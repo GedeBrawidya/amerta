@@ -198,7 +198,7 @@ export function FaqManagerPanel({ faqs, onNotify }: FaqManagerProps) {
                   {item.pertanyaan}
                 </h3>
                 {!item.is_published ? (
-                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="rounded-full bg-ice/60 px-2 py-0.5 text-[10px] font-semibold">
                     Tersembunyi
                   </span>
                 ) : null}

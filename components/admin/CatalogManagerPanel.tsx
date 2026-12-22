@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   Eye,
@@ -35,6 +36,7 @@ import {
   type ProductStyle,
   type SiteSettings,
 } from "@/lib/types";
+import { hasTemplateInCode } from "@/components/templates/core/template-registry";
 import { formatRupiah } from "@/lib/whatsapp";
 import { ImageUploadField } from "./ImageUploadField";
 
@@ -137,7 +139,9 @@ export function CatalogManagerPanel({
   onNotify,
 }: CatalogManagerPanelProps) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "published" | "draft" | "missing-template"
+  >("all");
   const [packageFilter, setPackageFilter] = useState<
     "all" | "Amerta Classic" | "Amerta Premium" | "Amerta Custom"
   >("all");
@@ -150,11 +154,20 @@ export function CatalogManagerPanel({
   const isDraftDirty =
     draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
 
+  const missingTemplateProducts = useMemo(
+    () => products.filter((p) => !hasTemplateInCode(p.slug, p.id)),
+    [products]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return [...products]
       .filter((p) => {
-        if (statusFilter !== "all" && p.status !== statusFilter) return false;
+        if (statusFilter === "missing-template") {
+          if (hasTemplateInCode(p.slug, p.id)) return false;
+        } else if (statusFilter !== "all" && p.status !== statusFilter) {
+          return false;
+        }
         if (
           packageFilter !== "all" &&
           getPackageTierLabel(p.gaya) !== packageFilter
@@ -253,6 +266,51 @@ export function CatalogManagerPanel({
         </button>
       </div>
 
+      {/* Missing template warning banner */}
+      {missingTemplateProducts.length > 0 ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 text-xs sm:text-sm">
+              <p className="font-semibold">
+                {missingTemplateProducts.length} produk katalog tidak memiliki
+                file template di kode
+              </p>
+              <p className="mt-0.5 break-words text-xs text-amber-900/80">
+                Produk:{" "}
+                <strong>
+                  {missingTemplateProducts
+                    .map((p) => `${p.nama} (${p.slug})`)
+                    .join(", ")}
+                </strong>
+                . Saat dibuka, undangan akan menampilkan halaman &ldquo;Template
+                Tidak Tersedia&rdquo; dengan tombol kembali ke katalog. Sebaiknya
+                sembunyikan (draft) atau hapus dari database.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setStatusFilter((curr) =>
+                curr === "missing-template" ? "all" : "missing-template"
+              )
+            }
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-amber-400 bg-white px-3.5 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+          >
+            {statusFilter === "missing-template"
+              ? "Tampilkan Semua"
+              : "Lihat Produk Terdampak"}
+          </button>
+        </div>
+      ) : null}
+
       {/* Filters bar */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-ice bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
@@ -269,13 +327,24 @@ export function CatalogManagerPanel({
         <select
           value={statusFilter}
           onChange={(e) =>
-            setStatusFilter(e.target.value as "all" | "published" | "draft")
+            setStatusFilter(
+              e.target.value as
+                | "all"
+                | "published"
+                | "draft"
+                | "missing-template"
+            )
           }
           className="min-h-[42px] rounded-xl border border-ice bg-surface-soft px-3 text-sm focus:border-accent focus:outline-none"
         >
           <option value="all">Semua Status</option>
           <option value="published">Published</option>
           <option value="draft">Draft</option>
+          {missingTemplateProducts.length > 0 ? (
+            <option value="missing-template">
+              Template Hilang ({missingTemplateProducts.length})
+            </option>
+          ) : null}
         </select>
 
         <select
@@ -329,6 +398,7 @@ export function CatalogManagerPanel({
       <div className="space-y-3">
         {filtered.map((item) => {
           const promoActive = isProductPromoActive(item);
+          const hasTemplate = hasTemplateInCode(item.slug, item.id);
           const thumb =
             item.media.find((m) => m.type === "image")?.url ??
             "/images/catalog-ivory-clean.jpg";
@@ -336,9 +406,11 @@ export function CatalogManagerPanel({
           return (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-ice bg-white p-4 shadow-xs sm:flex-row sm:items-center"
+              className={`flex flex-col justify-between gap-4 rounded-2xl border bg-white p-4 shadow-xs sm:flex-row sm:items-center ${
+                hasTemplate ? "border-ice" : "border-amber-300 bg-amber-50/30"
+              }`}
             >
-              <div className="flex items-start gap-3.5">
+              <div className="flex min-w-0 items-start gap-3.5">
                 <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-ice bg-surface-soft">
                   <Image
                     src={thumb}
@@ -349,11 +421,17 @@ export function CatalogManagerPanel({
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-serif text-lg font-semibold text-midnight">
                       {item.nama}
                     </h3>
+                    {!hasTemplate ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                        Template Tidak Ada di Kode
+                      </span>
+                    ) : null}
                     <span className="rounded-full border border-ice bg-surface-soft px-2.5 py-0.5 text-[11px] font-semibold text-midnight">
                       {getPackageTierLabel(item.gaya)}
                     </span>
@@ -361,7 +439,7 @@ export function CatalogManagerPanel({
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         item.status === "published"
                           ? "bg-emerald-100 text-emerald-800"
-                          : "bg-slate-200 text-slate-700"
+                          : "bg-ice/60 text-deep"
                       }`}
                     >
                       {item.status}
@@ -549,6 +627,20 @@ export function CatalogManagerPanel({
                     <p className="mt-1 text-[11px] text-midnight/55">
                       Klik tombol untuk mengganti slug dan link demo mengikuti judul. URL lama tidak lagi membuka katalog ini setelah disimpan.
                     </p>
+                    {!hasTemplateInCode(draft.slug, draft.id) ? (
+                      <p className="mt-2 flex items-start gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+                        <AlertTriangle
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          Slug <strong>{draft.slug || "(kosong)"}</strong> belum
+                          memiliki file template di kode. Saat dibuka, halaman
+                          akan menampilkan pesan &ldquo;Template Tidak
+                          Tersedia&rdquo; dengan tombol ke katalog.
+                        </span>
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 
@@ -1092,7 +1184,7 @@ export function CatalogManagerPanel({
                   <button
                     type="submit"
                     disabled={pending || !isDraftDirty}
-                    className="min-h-[44px] rounded-full bg-accent px-6 py-2 text-sm font-semibold text-white shadow-md transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
+                    className="min-h-[44px] rounded-full bg-accent px-6 py-2 text-sm font-semibold text-white shadow-md transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:bg-ice disabled:text-ink-muted disabled:shadow-none"
                   >
                     {pending
                       ? "Menyimpan..."

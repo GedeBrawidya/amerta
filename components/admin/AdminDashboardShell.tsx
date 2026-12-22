@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Award,
   BarChart3,
   CheckCircle2,
   ExternalLink,
@@ -17,7 +18,6 @@ import {
   RefreshCw,
   Tag,
   X,
-  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -88,7 +88,7 @@ const TABS: {
   { id: "brand", label: "Brand & Warna", group: "appearance", icon: Palette },
   { id: "hero", label: "Hero", group: "appearance", icon: ImageIcon },
   { id: "cta", label: "CTA & WhatsApp", group: "appearance", icon: Megaphone },
-  { id: "keunggulan", label: "Keunggulan", group: "appearance", icon: Zap },
+  { id: "keunggulan", label: "Keunggulan", group: "appearance", icon: Award },
   { id: "footer", label: "Footer & Kontak", group: "appearance", icon: LayoutGrid },
 ];
 
@@ -124,7 +124,7 @@ export function AdminDashboardShell({
   const appearanceTabs = TABS.filter((t) => t.group === "appearance");
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F7FA] lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-paper lg:flex-row">
       {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ice/20 bg-midnight px-4 py-3 text-white lg:hidden">
         <div className="flex items-center gap-3">
@@ -161,7 +161,7 @@ export function AdminDashboardShell({
 
       {/* Mobile Nav Drawer */}
       {mobileNavOpen ? (
-        <div className="fixed inset-0 top-[65px] z-20 overflow-y-auto bg-midnight p-4 text-white lg:hidden">
+        <div className="fixed inset-0 top-[65px] z-20 overflow-y-auto overscroll-contain bg-midnight p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white lg:hidden">
           <nav className="space-y-1.5">
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -306,7 +306,7 @@ export function AdminDashboardShell({
       {/* Main Content */}
       <main className="min-w-0 flex-1">
         {/* Sticky Desktop Top Action Bar */}
-        <div className="sticky top-0 z-20 hidden items-center justify-between border-b border-slate-200/80 bg-white/90 px-6 py-4 backdrop-blur-md lg:flex lg:px-8">
+        <div className="sticky top-0 z-20 hidden items-center justify-between border-b border-hairline bg-white/90 px-6 py-4 backdrop-blur-md lg:flex lg:px-8">
           <div>
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
               Panel Admin {brandDisplay}
@@ -320,7 +320,7 @@ export function AdminDashboardShell({
             <Link
               href="/"
               target="_blank"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-midnight transition-colors hover:bg-slate-50"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-hairline bg-white px-4 py-2 text-xs font-semibold text-midnight transition-colors hover:bg-paper"
             >
               <span>Buka Website</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -376,40 +376,40 @@ export function AdminDashboardShell({
           <div className="space-y-6">
             {/* Summary Cards */}
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
+              <div className="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
                   Desain Published
                 </p>
                 <p className="mt-2 font-serif text-3xl font-semibold text-midnight tabular-nums">
                   {publishedCount}{" "}
-                  <span className="text-sm font-normal text-slate-400">
+                  <span className="text-sm font-normal text-sage">
                     / {products.length}
                   </span>
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
+              <div className="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
                   Promo Aktif Saat Ini
                 </p>
                 <p className="mt-2 font-serif text-3xl font-semibold text-deep tabular-nums">
                   {activePromoCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
+              <div className="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
                   Klik CTA WhatsApp
                 </p>
                 <p className="mt-2 font-serif text-3xl font-semibold text-midnight tabular-nums">
                   {analytics.wa_clicks}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
+              <div className="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
                   Klik See Detail / Demo
                 </p>
                 <p className="mt-2 font-serif text-3xl font-semibold text-midnight tabular-nums">
                   {analytics.detail_clicks}{" "}
-                  <span className="text-sm font-normal text-slate-400">
+                  <span className="text-sm font-normal text-sage">
                     / {analytics.demo_clicks}
                   </span>
                 </p>

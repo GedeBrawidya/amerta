@@ -79,7 +79,7 @@ export function PortfolioManagerPanel({
     <div className="space-y-6">
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4"
+        className="rounded-2xl border border-hairline bg-white p-6 shadow-xs space-y-4"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-xl font-semibold text-midnight">
@@ -89,7 +89,7 @@ export function PortfolioManagerPanel({
             <button
               type="button"
               onClick={resetForm}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+              className="text-xs font-semibold text-ink-muted hover:text-midnight"
             >
               Batal Edit
             </button>
@@ -108,7 +108,7 @@ export function PortfolioManagerPanel({
                   e.target.value as "guestbook-dashboard" | "website"
                 )
               }
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm"
             >
               <option value="website">Website</option>
               <option value="guestbook-dashboard">GuestBook Dashboard</option>
@@ -125,7 +125,7 @@ export function PortfolioManagerPanel({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Contoh: Studio Arsitektur Senopati"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm"
             />
           </div>
 
@@ -138,7 +138,7 @@ export function PortfolioManagerPanel({
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               placeholder="https://contoh-website.com"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm"
             />
           </div>
 
@@ -150,7 +150,7 @@ export function PortfolioManagerPanel({
               type="number"
               value={urutan}
               onChange={(e) => setUrutan(Number(e.target.value) || 0)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm"
             />
           </div>
         </div>
@@ -171,7 +171,7 @@ export function PortfolioManagerPanel({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Jelaskan fitur atau konsep proyek ini..."
-            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-hairline bg-paper-alt/70 p-3.5 text-sm"
           />
         </div>
 
@@ -190,10 +190,10 @@ export function PortfolioManagerPanel({
         {portfolios.map((item) => (
           <div
             key={item.id}
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+            className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
           >
             {item.cover_url && (
-              <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-paper-alt">
                 <img
                   src={item.cover_url}
                   alt={item.title}
@@ -202,16 +202,16 @@ export function PortfolioManagerPanel({
               </div>
             )}
             <div className="p-4 space-y-2">
-              <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+              <span className="inline-block rounded-full bg-paper-alt px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-deep">
                 {item.category === "website" ? "Website" : "GuestBook Dashboard"}
               </span>
               <h3 className="font-serif text-lg font-semibold text-midnight">
                 {item.title}
               </h3>
-              <p className="text-xs text-slate-600 line-clamp-2">
+              <p className="text-xs text-ink-muted line-clamp-2">
                 {item.description}
               </p>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-2 border-t border-hairline/70">
                 {item.link_url ? (
                   <a
                     href={item.link_url}
@@ -222,13 +222,13 @@ export function PortfolioManagerPanel({
                     Lihat <ExternalLink className="h-3 w-3" />
                   </a>
                 ) : (
-                  <span className="text-xs text-slate-400">Tanpa link</span>
+                  <span className="text-xs text-sage">Tanpa link</span>
                 )}
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => handleEdit(item)}
-                    className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+                    className="rounded-lg p-1.5 text-ink-muted hover:bg-paper-alt"
                     title="Edit"
                   >
                     <Pencil className="h-3.5 w-3.5" />

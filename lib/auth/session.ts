@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -27,6 +28,12 @@ function isAllowedAdminEmail(email: string): boolean {
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
   return allowed.includes(email.toLowerCase());
+}
+
+function constantTimeEquals(a: string, b: string): boolean {
+  const hashA = createHash("sha256").update(a, "utf8").digest();
+  const hashB = createHash("sha256").update(b, "utf8").digest();
+  return timingSafeEqual(hashA, hashB);
 }
 
 function getLocalAdminCredentials(): { email: string; password: string } | null {
@@ -97,7 +104,7 @@ export async function authenticateAdmin(
   const normalizedEmail = email.trim().toLowerCase();
 
   if (!isAllowedAdminEmail(normalizedEmail)) {
-    return { ok: false, error: "Email ini tidak memiliki akses admin." };
+    return { ok: false, error: "Email atau password salah." };
   }
 
   if (isSupabaseConfigured()) {
@@ -140,10 +147,13 @@ export async function authenticateAdmin(
     };
   }
 
-  if (
-    normalizedEmail !== creds.email.toLowerCase() ||
-    password !== creds.password
-  ) {
+  const emailMatch = constantTimeEquals(
+    normalizedEmail,
+    creds.email.toLowerCase()
+  );
+  const passwordMatch = constantTimeEquals(password, creds.password);
+
+  if (!emailMatch || !passwordMatch) {
     return { ok: false, error: "Email atau password salah." };
   }
 

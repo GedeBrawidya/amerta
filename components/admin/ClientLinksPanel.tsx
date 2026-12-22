@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronUp,
@@ -25,6 +26,7 @@ import {
   toggleClientUnlockAction,
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
+import { hasTemplateInCode } from "@/components/templates/core/template-registry";
 import { getPackageTierLabel, slugifyDesignName } from "@/lib/catalog-logic";
 import type { ClientSubmission, Product } from "@/lib/types";
 
@@ -57,7 +59,11 @@ export function ClientLinksPanel({
   onNotify,
 }: ClientLinksPanelProps) {
   const [clientLabel, setClientLabel] = useState("");
-  const [selectedPackageId, setSelectedPackageId] = useState("classic-photo");
+  const defaultPackage =
+    PACKAGE_OPTIONS.find((pkg) =>
+      products.some((p) => getPackageTierLabel(p.gaya) === pkg.tier)
+    ) ?? PACKAGE_OPTIONS[0];
+  const [selectedPackageId, setSelectedPackageId] = useState(defaultPackage.id);
   const [templateSearch, setTemplateSearch] = useState("");
   const selectedPkgTier =
     PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId)?.tier ?? "Amerta Classic";
@@ -69,10 +75,14 @@ export function ClientLinksPanel({
     return matchesTier && matchesSearch;
   });
   const [selectedProductId, setSelectedProductId] = useState(
-    products.find((p) => getPackageTierLabel(p.gaya) === "Amerta Classic")?.id ??
+    products.find((p) => getPackageTierLabel(p.gaya) === defaultPackage.tier)?.id ??
       products[0]?.id ??
       ""
   );
+  const selectedProduct = products.find((p) => p.id === selectedProductId);
+  const selectedHasTemplate = selectedProduct
+    ? hasTemplateInCode(selectedProduct.slug, selectedProduct.id)
+    : true;
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
@@ -142,7 +152,7 @@ export function ClientLinksPanel({
       {/* Create Client Link Card */}
       <form
         onSubmit={handleCreate}
-        className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs"
+        className="rounded-2xl border border-hairline bg-white p-6 shadow-xs"
       >
         <div className="flex items-center gap-2">
           <Link2 className="h-4 w-4 text-accent" />
@@ -150,7 +160,7 @@ export function ClientLinksPanel({
             Buat Link Pengisian Data &amp; Foto Klien
           </h2>
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-ink-muted">
           Pilih template yang dipesan klien, lalu bagikan URL unik agar klien bisa langsung upload foto dan mengisi kata-kata undangan.
         </p>
 
@@ -165,7 +175,7 @@ export function ClientLinksPanel({
               value={clientLabel}
               onChange={(e) => setClientLabel(e.target.value)}
               placeholder="Contoh: Nadia & Raka"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -186,7 +196,7 @@ export function ClientLinksPanel({
                 );
                 if (firstMatch) setSelectedProductId(firstMatch.id);
               }}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
             >
               {PACKAGE_OPTIONS.map((pkg) => (
                 <option key={pkg.id} value={pkg.id}>
@@ -202,19 +212,19 @@ export function ClientLinksPanel({
             </label>
             <div className="mt-1.5 space-y-1.5">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sage" />
                 <input
                   type="text"
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
                   placeholder={`Cari template ${selectedPkgTier}...`}
-                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs focus:border-accent focus:bg-white focus:outline-none"
+                  className="min-h-[38px] w-full rounded-xl border border-hairline bg-paper-alt/70 pl-8 pr-3 text-xs focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
               <select
                 value={selectedProductId}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               >
                 {filteredTemplates.length === 0 ? (
                   <option value="">Tidak ada template cocok</option>
@@ -222,6 +232,9 @@ export function ClientLinksPanel({
                   filteredTemplates.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nama}
+                      {!hasTemplateInCode(p.slug, p.id)
+                        ? " (Template belum ada di kode)"
+                        : ""}
                     </option>
                   ))
                 )}
@@ -240,12 +253,26 @@ export function ClientLinksPanel({
             </button>
           </div>
         </div>
+        {!selectedHasTemplate && selectedProduct ? (
+          <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+              aria-hidden="true"
+            />
+            <span>
+              Template <strong>{selectedProduct.nama}</strong> ({selectedProduct.slug})
+              belum tersedia di kode. Saat dibuka, halaman akan menampilkan
+              pesan &ldquo;Template Tidak Tersedia&rdquo; dengan tombol ke
+              katalog.
+            </span>
+          </p>
+        ) : null}
       </form>
 
       {/* Existing Client Links List */}
       <div className="space-y-3">
         {submissions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-dashed border-sage/45 bg-white p-10 text-center text-sm text-ink-muted">
             Belum ada link klien. Buat link di atas untuk dibagikan ke klien.
           </div>
         ) : (
@@ -256,7 +283,7 @@ export function ClientLinksPanel({
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs"
+                className="rounded-2xl border border-hairline bg-white p-5 shadow-xs"
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
@@ -273,11 +300,11 @@ export function ClientLinksPanel({
                       >
                         {isSubmitted ? "Sudah Mengisi" : "Menunggu Klien"}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-deep">
+                      <span className="rounded-full bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
                         Template: {item.product_name}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-xs text-slate-500">
+                    <p className="mt-1 font-mono text-xs text-ink-muted">
                       /client/{item.token}
                       {item.package_name ? ` · ${item.package_name}` : ""} · {item.photos.length}/
                       {item.max_photos ?? 20} foto · Revisi{" "}
@@ -333,7 +360,7 @@ export function ClientLinksPanel({
                     <button
                       type="button"
                       onClick={() => handleCopyLink(item.id, item.token)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-slate-50"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-paper"
                     >
                       {copiedId === item.id ? (
                         <>
@@ -352,7 +379,7 @@ export function ClientLinksPanel({
                       href={`/client/${item.token}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-deep hover:bg-slate-50"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 text-xs font-semibold text-deep hover:bg-paper"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>Buka</span>
@@ -363,7 +390,7 @@ export function ClientLinksPanel({
                       onClick={() =>
                         setExpandedId(expanded ? null : item.id)
                       }
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-slate-100 px-3.5 text-xs font-semibold text-midnight hover:bg-slate-200"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-paper-alt px-3.5 text-xs font-semibold text-midnight hover:bg-ice/60"
                     >
                       <span>Detail</span>
                       {expanded ? (
@@ -386,44 +413,44 @@ export function ClientLinksPanel({
                 </div>
 
                 {expanded ? (
-                  <div className="mt-5 border-t border-slate-100 pt-5 text-sm">
+                  <div className="mt-5 border-t border-hairline/70 pt-5 text-sm">
                     {!isSubmitted ? (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-ink-muted">
                         Klien belum mengisi form. Bagikan link `/client/{item.token}` kepada klien.
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                         <div className="space-y-3 lg:col-span-7">
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div className="rounded-xl bg-slate-50 p-3">
-                              <p className="text-[11px] font-semibold uppercase text-slate-400">
+                            <div className="rounded-xl bg-paper p-3">
+                              <p className="text-[11px] font-semibold uppercase text-sage">
                                 Mempelai Pria
                               </p>
                               <p className="mt-0.5 font-medium text-midnight">
                                 {item.groom_name || "-"}
                               </p>
                               {item.groom_parents ? (
-                                <p className="mt-1 text-xs text-slate-500">
+                                <p className="mt-1 text-xs text-ink-muted">
                                   Ortu: {item.groom_parents}
                                 </p>
                               ) : null}
                             </div>
-                            <div className="rounded-xl bg-slate-50 p-3">
-                              <p className="text-[11px] font-semibold uppercase text-slate-400">
+                            <div className="rounded-xl bg-paper p-3">
+                              <p className="text-[11px] font-semibold uppercase text-sage">
                                 Mempelai Wanita
                               </p>
                               <p className="mt-0.5 font-medium text-midnight">
                                 {item.bride_name || "-"}
                               </p>
                               {item.bride_parents ? (
-                                <p className="mt-1 text-xs text-slate-500">
+                                <p className="mt-1 text-xs text-ink-muted">
                                   Ortu: {item.bride_parents}
                                 </p>
                               ) : null}
                             </div>
                           </div>
 
-                          <div className="rounded-xl bg-slate-50 p-3 space-y-2 text-xs">
+                          <div className="rounded-xl bg-paper p-3 space-y-2 text-xs">
                             <p>
                               <strong>Akad:</strong> {item.akad_info || "-"}
                             </p>
@@ -454,7 +481,7 @@ export function ClientLinksPanel({
                             </p>
                           </div>
 
-                          <div className="rounded-xl bg-slate-50 p-3 space-y-2 text-xs">
+                          <div className="rounded-xl bg-paper p-3 space-y-2 text-xs">
                             <p>
                               <strong>Kata Pembuka / Quote:</strong>{" "}
                               {item.opening_quote || "-"}
@@ -470,7 +497,7 @@ export function ClientLinksPanel({
                         </div>
 
                         <div className="lg:col-span-5">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-ink-muted">
                             <ImageIcon className="h-3.5 w-3.5" />
                             <span>Foto Terupload ({item.photos.length})</span>
                           </div>
@@ -482,7 +509,7 @@ export function ClientLinksPanel({
                                   href={photo.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
+                                  className="relative aspect-square overflow-hidden rounded-lg border border-hairline bg-paper-alt"
                                 >
                                   <Image
                                     src={photo.url}
@@ -498,7 +525,7 @@ export function ClientLinksPanel({
                               ))}
                             </div>
                           ) : (
-                            <p className="mt-2 text-xs text-slate-400">
+                            <p className="mt-2 text-xs text-sage">
                               Belum ada foto diunggah.
                             </p>
                           )}
@@ -507,11 +534,11 @@ export function ClientLinksPanel({
                     )}
 
                     {/* Developer Final URL Builder (/nama-client) */}
-                    <div className="mt-5 rounded-2xl border border-ice bg-slate-50/80 p-4">
+                    <div className="mt-5 rounded-2xl border border-ice bg-paper-alt/80 p-4">
                       <p className="text-xs font-semibold uppercase tracking-wider text-deep">
                         URL Undangan Jadi (`/nama-client`)
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-ink-muted">
                         Setelah data klien selesai diinput ke web, isi slug atau URL jadi di bawah ini agar link undangan aktif dan bisa dikirim ke klien.
                       </p>
 
@@ -531,7 +558,7 @@ export function ClientLinksPanel({
                             }))
                           }
                           placeholder="Contoh: nadia-raka atau https://..."
-                          className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-xs focus:border-accent focus:outline-none"
+                          className="min-h-[42px] flex-1 rounded-xl border border-hairline bg-white px-3.5 font-mono text-xs focus:border-accent focus:outline-none"
                         />
                         <button
                           type="button"
@@ -578,7 +605,7 @@ export function ClientLinksPanel({
                                 );
                               }, 2000);
                             }}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-slate-50"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-paper"
                           >
                             {copiedId === `final-${item.id}` ? (
                               <>
