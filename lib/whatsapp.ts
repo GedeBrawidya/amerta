@@ -47,7 +47,7 @@ export function getProductWhatsAppUrl(
   const price = formatRupiahNumber(getEffectivePrice(product, now));
   const template =
     settings.wa_template_product ||
-    "Halo Amerta, aku mau pesan desain *[nama desain]* (Rp *[harga]*).";
+    "Halo Elve, aku mau pesan desain *[nama desain]* (Rp *[harga]*).";
 
   const message = template
     .replace(/\[nama desain\]/gi, product.nama)

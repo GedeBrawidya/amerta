@@ -190,7 +190,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Export rekap kehadiran ke Excel / CSV",
     ],
     waMessage:
-      "Halo Amerta, aku tertarik dengan paket *QR Check-In* (Rp250rb/acara). Boleh info detailnya?",
+      "Halo Elve, aku tertarik dengan paket *QR Check-In* (Rp250rb/acara). Boleh info detailnya?",
   },
   {
     id: "guest-dashboard-pro",
@@ -211,7 +211,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Import daftar tamu massal dari Excel",
     ],
     waMessage:
-      "Halo Amerta, aku tertarik dengan paket *Dashboard Tamu Pro* (Rp550rb/acara). Boleh konsultasi?",
+      "Halo Elve, aku tertarik dengan paket *Dashboard Tamu Pro* (Rp550rb/acara). Boleh konsultasi?",
     highlighted: true,
   },
   {
@@ -231,7 +231,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Integrasi dengan undangan digital Elve",
     ],
     waMessage:
-      "Halo Amerta, aku mau konsultasi paket *Event & Custom Flow* untuk sistem QR & dashboard tamu.",
+      "Halo Elve, aku mau konsultasi paket *Event & Custom Flow* untuk sistem QR & dashboard tamu.",
   },
 ];
 
@@ -254,7 +254,7 @@ export const COMPANY_PROFILE_TIERS: PackageTier[] = [
       "Setup domain & hosting (bantuan deploy)",
     ],
     waMessage:
-      "Halo Amerta, aku tertarik membuat website *Brand Landing* (mulai Rp850rb). Boleh lihat contohnya?",
+      "Halo Elve, aku tertarik membuat website *Brand Landing* (mulai Rp850rb). Boleh lihat contohnya?",
   },
   {
     id: "compro-corporate",
@@ -275,7 +275,7 @@ export const COMPANY_PROFILE_TIERS: PackageTier[] = [
       "Masa garansi maintenance teknis 1 bulan",
     ],
     waMessage:
-      "Halo Amerta, aku tertarik paket *Corporate Multi-Page* (Rp1,8jt) untuk company profile.",
+      "Halo Elve, aku tertarik paket *Corporate Multi-Page* (Rp1,8jt) untuk company profile.",
     highlighted: true,
   },
   {
@@ -295,7 +295,7 @@ export const COMPANY_PROFILE_TIERS: PackageTier[] = [
       "Arsitektur Next.js cepat & aman",
     ],
     waMessage:
-      "Halo Amerta, aku tertarik membuat website *Editorial + CMS* untuk perusahaan kami.",
+      "Halo Elve, aku tertarik membuat website *Editorial + CMS* untuk perusahaan kami.",
   },
 ];
 
@@ -337,7 +337,7 @@ export const CUSTOM_WEB_TIERS: PackageTier[] = [
       "Desain antarmuka clean sesuai identitas brand",
     ],
     waMessage:
-      "Halo Amerta, aku butuh pembuatan *Booking & Portal Klien* custom. Boleh diskusi alurnya?",
+      "Halo Elve, aku butuh pembuatan *Booking & Portal Klien* custom. Boleh diskusi alurnya?",
     highlighted: true,
   },
   {
@@ -357,7 +357,7 @@ export const CUSTOM_WEB_TIERS: PackageTier[] = [
       "Dokumentasi & serah terima source code / deploy",
     ],
     waMessage:
-      "Halo Amerta, aku punya kebutuhan *Custom Web App* dan ingin jadwalkan diskusi brief.",
+      "Halo Elve, aku punya kebutuhan *Custom Web App* dan ingin jadwalkan diskusi brief.",
   },
 ];
 
