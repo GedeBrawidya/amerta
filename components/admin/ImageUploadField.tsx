@@ -1,11 +1,13 @@
 "use client";
 
-import { ImagePlus, Loader2, Upload } from "lucide-react";
+import { Search } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { Button, Field, Input } from "./ui";
 
 interface ImageUploadFieldProps {
   label: string;
+  helper?: string;
   value: string;
   onChange: (url: string) => void;
   folder: "catalog" | "brand" | "hero" | "reviews";
@@ -15,9 +17,6 @@ interface ImageUploadFieldProps {
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/**
- * Compresses large JPG/PNG images client-side into WebP (max 1600px) before upload per PRD 16.1.
- */
 async function compressImageIfNeeded(file: File): Promise<File> {
   if (!ALLOWED_TYPES.has(file.type)) {
     throw new Error("Format gambar harus JPG, PNG, atau WebP.");
@@ -54,9 +53,7 @@ async function compressImageIfNeeded(file: File): Promise<File> {
             return;
           }
           const baseName = file.name.replace(/\.[^.]+$/, "");
-          resolve(
-            new File([blob], `${baseName}.webp`, { type: "image/webp" })
-          );
+          resolve(new File([blob], `${baseName}.webp`, { type: "image/webp" }));
         },
         "image/webp",
         0.86
@@ -72,6 +69,7 @@ async function compressImageIfNeeded(file: File): Promise<File> {
 
 export function ImageUploadField({
   label,
+  helper,
   value,
   onChange,
   folder,
@@ -109,32 +107,35 @@ export function ImageUploadField({
   };
 
   return (
-    <div className="space-y-2">
-      <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-        {label}
-      </label>
-
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-ice bg-surface-soft flex items-center justify-center">
+    <Field label={label} helper={helper} error={error ?? undefined}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
           {value ? (
             <Image
               src={value}
               alt={label}
               fill
-              sizes="56px"
+              unoptimized
+              sizes="48px"
               className="object-cover"
             />
           ) : (
-            <ImagePlus className="h-5 w-5 text-accent/60" aria-hidden="true" />
+            <Search
+              className="h-4 w-4 text-[var(--adm-text-muted)] opacity-40"
+              aria-hidden="true"
+            />
           )}
         </div>
 
-        <input
+        <Input
           type="text"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            if (error) setError(null);
+            onChange(e.target.value);
+          }}
           placeholder={placeholder}
-          className="min-h-[44px] flex-1 rounded-xl border border-ice bg-white px-3.5 py-2 text-sm text-midnight focus:border-accent focus:outline-none"
+          className="flex-1"
         />
 
         <input
@@ -145,22 +146,14 @@ export function ImageUploadField({
           className="hidden"
         />
 
-        <button
-          type="button"
-          disabled={uploading}
+        <Button
+          variant="secondary"
+          loading={uploading}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-deep/20 bg-surface-soft px-4 py-2 text-xs font-semibold text-deep transition-colors hover:bg-ice/60 disabled:opacity-50"
         >
-          {uploading ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Upload className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>{uploading ? "Mengunggah..." : "Upload"}</span>
-        </button>
+          {uploading ? "Mengunggah..." : "Unggah"}
+        </Button>
       </div>
-
-      {error ? <p className="text-xs font-medium text-red-600">{error}</p> : null}
-    </div>
+    </Field>
   );
 }

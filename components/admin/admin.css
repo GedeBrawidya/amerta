@@ -1,0 +1,40 @@
+/* Scoped design tokens for /gerbang-amerta/panel */
+.amerta-admin {
+  --adm-bg: #f8f9f8;
+  --adm-surface: #ffffff;
+  --adm-surface-subtle: #f2f4f2;
+  --adm-border: #e3e6e2;
+  --adm-border-strong: #cdd2cb;
+  --adm-sidebar: #0f2920;
+  --adm-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --adm-sidebar-text: rgba(244, 245, 243, 0.86);
+  --adm-sidebar-muted: rgba(244, 245, 243, 0.56);
+  --adm-accent-gold: #a27a41;
+  --adm-primary: #1c4d3c;
+  --adm-primary-hover: #092119;
+  --adm-text: #141c18;
+  --adm-text-muted: #4e5a52;
+  --adm-danger: #b42318;
+  --adm-danger-bg: #fef3f2;
+  --adm-danger-border: #fecdca;
+  --adm-warning: #9a5b13;
+  --adm-warning-bg: #fffaeb;
+  --adm-warning-border: #fedf89;
+  --adm-success: #166534;
+  --adm-success-bg: #f0fdf4;
+  --adm-success-border: #bbf7d0;
+  --adm-radius: 6px;
+  --adm-radius-lg: 8px;
+
+  background-color: var(--adm-bg);
+  color: var(--adm-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+.amerta-admin-focus:focus-visible {
+  outline: 2px solid var(--adm-primary);
+  outline-offset: 2px;
+}
