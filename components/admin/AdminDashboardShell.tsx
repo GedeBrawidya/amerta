@@ -333,7 +333,7 @@ export function AdminDashboardShell({
                       onClick={() => onPick(item.id)}
                       className={`relative flex h-9 w-full items-center justify-between rounded-[10px] px-3 text-left text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-primary)] ${
                         active
-                          ? "bg-[var(--adm-surface)] font-semibold text-[var(--adm-text)] shadow-[var(--adm-shadow-sm)] border border-[var(--adm-border)]"
+                          ? "border border-[#cfe0d7] bg-[var(--adm-tint-emerald)] font-semibold text-[#0d241c] shadow-[var(--adm-shadow-sm)]"
                           : "border border-transparent font-medium text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-[var(--adm-text)]"
                       }`}
                     >
@@ -341,7 +341,7 @@ export function AdminDashboardShell({
                         {active ? (
                           <span
                             aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--adm-accent-gold)]"
+                            className="h-2 w-2 shrink-0 rounded-full bg-[var(--adm-primary)] ring-2 ring-[var(--adm-accent-gold)]/40"
                           />
                         ) : null}
                         <span className="truncate">{item.label}</span>
@@ -376,7 +376,7 @@ export function AdminDashboardShell({
         <div className={sidebarCollapsed ? "hidden" : "flex flex-1 flex-col justify-between"}>
           <div>
             <div className="flex items-center gap-2.5 px-3 pt-1 pb-5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--adm-primary)] font-serif text-[16px] font-semibold text-white">
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--adm-primary)] font-serif text-[16px] font-semibold text-white ring-2 ring-[var(--adm-accent-gold)]/30">
                 {brandDisplay.charAt(0)}
               </span>
               <div className="min-w-0">
@@ -438,7 +438,7 @@ export function AdminDashboardShell({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--adm-border)] bg-[var(--adm-surface)] px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#dde5e0] bg-[var(--adm-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2">
             {/* Mobile drawer toggle */}
             <button

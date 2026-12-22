@@ -178,8 +178,9 @@ export function AdminOverviewView({
         >
           <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-5 sm:gap-x-4">
             <div>
-              <p className="text-[12px] text-[var(--adm-text-muted)]">
-                Desain tampil
+              <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-primary)]" aria-hidden="true" />
+                <span>Desain tampil</span>
               </p>
               <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)]">
@@ -191,32 +192,36 @@ export function AdminOverviewView({
               </p>
             </div>
             <div>
-              <p className="text-[12px] text-[var(--adm-text-muted)]">
-                Promo aktif
+              <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-accent-gold)]" aria-hidden="true" />
+                <span>Promo aktif</span>
               </p>
-              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)] tabular-nums">
+              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#7a5a2b] tabular-nums">
                 {activePromoCount}
               </p>
             </div>
             <div>
-              <p className="text-[12px] text-[var(--adm-text-muted)]">
-                Klik detail
+              <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-sage)]" aria-hidden="true" />
+                <span>Klik detail</span>
               </p>
               <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)] tabular-nums">
                 {analytics.detail_clicks}
               </p>
             </div>
             <div>
-              <p className="text-[12px] text-[var(--adm-text-muted)]">
-                Klik demo
+              <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[#a8b3a4]" aria-hidden="true" />
+                <span>Klik demo</span>
               </p>
               <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)] tabular-nums">
                 {analytics.demo_clicks}
               </p>
             </div>
             <div className="col-span-2 sm:col-span-1">
-              <p className="text-[12px] text-[var(--adm-text-muted)]">
-                Klik WhatsApp
+              <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-primary)]" aria-hidden="true" />
+                <span>Klik WhatsApp</span>
               </p>
               <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-primary)] tabular-nums">
                 {analytics.wa_clicks}
@@ -230,16 +235,27 @@ export function AdminOverviewView({
           aria-labelledby="sec-top-designs"
           className="amerta-admin-card p-5 sm:p-6"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="sec-top-designs"
               className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
             >
               Desain paling sering dilihat
             </h2>
-            <span className="text-[12px] text-[var(--adm-text-muted)]">
-              Total interaksi
-            </span>
+            <div className="flex items-center gap-3 text-[11px] text-[var(--adm-text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-primary)]" />
+                #1
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-accent-gold)]" />
+                #2
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-[var(--adm-sage)]" />
+                Lainnya
+              </span>
+            </div>
           </div>
 
           {analytics.top_products.length > 0 ? (
@@ -286,14 +302,20 @@ export function AdminOverviewView({
           aria-labelledby="sec-action-needed"
           className="amerta-admin-card overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--adm-border)] px-5 py-4 sm:px-6">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--adm-border)] bg-[var(--adm-tint-gold)]/55 px-5 py-4 sm:px-6">
             <h2
               id="sec-action-needed"
-              className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
+              className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
             >
-              Perlu ditindak{" "}
-              <span className="font-normal text-[var(--adm-text-muted)] tabular-nums">
-                ({actionItems.length})
+              <span
+                aria-hidden="true"
+                className="h-4 w-1 rounded-full bg-[var(--adm-accent-gold)]"
+              />
+              <span>
+                Perlu ditindak{" "}
+                <span className="font-normal text-[var(--adm-text-muted)] tabular-nums">
+                  ({actionItems.length})
+                </span>
               </span>
             </h2>
             {actionItems.length > 0 ? (

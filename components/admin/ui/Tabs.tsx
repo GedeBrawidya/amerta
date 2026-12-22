@@ -55,7 +55,7 @@ export function Tabs<T extends string>({
             {active ? (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--adm-accent-gold)]"
+                className="absolute inset-x-0 bottom-0 h-[2px] rounded-t-full bg-[var(--adm-primary)]"
               />
             ) : null}
           </button>
