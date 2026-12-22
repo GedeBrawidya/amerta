@@ -173,12 +173,14 @@ export async function getRawDataBundle() {
     };
   }
 
-  const [settingsRows, productRows, reviewRows, faqRows] = await Promise.all([
-    db.select().from(siteSettings).where(eq(siteSettings.id, "default")).limit(1),
-    db.select().from(products).orderBy(asc(products.urutan)),
-    db.select().from(reviews).orderBy(asc(reviews.urutan)),
-    db.select().from(faqs).orderBy(asc(faqs.urutan)),
-  ]);
+  const settingsRows = await db
+    .select()
+    .from(siteSettings)
+    .where(eq(siteSettings.id, "default"))
+    .limit(1);
+  const productRows = await db.select().from(products).orderBy(asc(products.urutan));
+  const reviewRows = await db.select().from(reviews).orderBy(asc(reviews.urutan));
+  const faqRows = await db.select().from(faqs).orderBy(asc(faqs.urutan));
 
   const settings = mapDbSettings(settingsRows[0]);
   const mappedProducts =
@@ -763,31 +765,29 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
   const db = getDb();
 
   if (db) {
-    const [eventCounts, topRows] = await Promise.all([
-      db
-        .select({
-          event_name: analyticsEvents.eventName,
-          count: sql<number>`count(*)::int`,
-        })
-        .from(analyticsEvents)
-        .groupBy(analyticsEvents.eventName),
-      db
-        .select({
-          product_id: analyticsEvents.productId,
-          product_name: analyticsEvents.productName,
-          count: sql<number>`count(*)::int`,
-        })
-        .from(analyticsEvents)
-        .where(
-          and(
-            isNotNull(analyticsEvents.productId),
-            isNotNull(analyticsEvents.productName)
-          )
+    const eventCounts = await db
+      .select({
+        event_name: analyticsEvents.eventName,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(analyticsEvents)
+      .groupBy(analyticsEvents.eventName);
+    const topRows = await db
+      .select({
+        product_id: analyticsEvents.productId,
+        product_name: analyticsEvents.productName,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(analyticsEvents)
+      .where(
+        and(
+          isNotNull(analyticsEvents.productId),
+          isNotNull(analyticsEvents.productName)
         )
-        .groupBy(analyticsEvents.productId, analyticsEvents.productName)
-        .orderBy(desc(sql`count(*)`))
-        .limit(5),
-    ]);
+      )
+      .groupBy(analyticsEvents.productId, analyticsEvents.productName)
+      .orderBy(desc(sql`count(*)`))
+      .limit(5);
 
     let wa_clicks = 0;
     let detail_clicks = 0;
