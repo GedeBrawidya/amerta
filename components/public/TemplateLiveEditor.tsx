@@ -767,7 +767,8 @@ export function TemplateLiveEditor({
       {panelOpen && (
         <aside
           aria-label="Editor Data Undangan"
-          className={`fixed z-[170] flex flex-col border shadow-[0_-8px_32px_rgba(15,23,42,0.16)] md:shadow-[4px_0_24px_rgba(15,23,42,0.08)] inset-x-0 bottom-0 rounded-t-3xl md:inset-y-0 md:left-0 md:right-auto md:h-[100dvh] md:max-h-[100dvh] md:w-[400px] md:rounded-none md:border-y-0 md:border-l-0 transition-[height,max-height] duration-300 ${
+          data-lenis-prevent
+          className={`fixed z-[170] flex flex-col overflow-hidden border shadow-[0_-8px_32px_rgba(15,23,42,0.16)] md:shadow-[4px_0_24px_rgba(15,23,42,0.08)] inset-x-0 bottom-0 rounded-t-3xl md:inset-y-0 md:left-0 md:right-auto md:h-[100dvh] md:max-h-[100dvh] md:w-[400px] md:rounded-none md:border-y-0 md:border-l-0 transition-[height,max-height] duration-300 ${
             onboardingStep === 2 || onboardingStep === 3
               ? "h-[68dvh] max-h-[68dvh]"
               : "h-[84dvh] max-h-[84dvh]"
@@ -903,7 +904,8 @@ export function TemplateLiveEditor({
           {/* Form Body */}
           <div
             ref={formScrollRef}
-            className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4"
+            data-lenis-prevent
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4"
           >
             {activeTab === "mempelai" && (
               <>
