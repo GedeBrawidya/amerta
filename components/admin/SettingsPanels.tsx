@@ -11,7 +11,7 @@ import {
   updateHeroSettingsAction,
   updateKeunggulanAction,
   type ActionResult,
-} from "@/app/gerbang-amerta/panel/actions";
+} from "@/app/gerbang-elve/panel/actions";
 import { isSupportedVideoUrl } from "@/lib/media";
 import type { SiteSettings } from "@/lib/types";
 import { ImageUploadField } from "./ImageUploadField";

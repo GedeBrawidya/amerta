@@ -19,7 +19,7 @@ import {
   loginAdminAction,
   requestPasswordResetAction,
   type ActionResult,
-} from "@/app/gerbang-amerta/panel/actions";
+} from "@/app/gerbang-elve/panel/actions";
 
 interface AdminLoginClientProps {
   brandName: string;

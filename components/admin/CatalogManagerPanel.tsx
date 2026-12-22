@@ -9,7 +9,7 @@ import {
   saveProductAction,
   toggleProductStatusAction,
   type ActionResult,
-} from "@/app/gerbang-amerta/panel/actions";
+} from "@/app/gerbang-elve/panel/actions";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
 import {
   getEffectivePrice,

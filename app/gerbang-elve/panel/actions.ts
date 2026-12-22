@@ -129,7 +129,7 @@ export async function loginAdminAction(
   }
 
   loginAttempts.delete(rateKey);
-  redirect("/gerbang-amerta/panel");
+  redirect("/gerbang-elve/panel");
 }
 
 export async function requestPasswordResetAction(
@@ -152,7 +152,7 @@ export async function requestPasswordResetAction(
 
 export async function logoutAdminAction(): Promise<void> {
   await signOutAdmin();
-  redirect("/gerbang-amerta");
+  redirect("/gerbang-elve");
 }
 
 export async function updateBrandSettingsAction(
@@ -178,7 +178,7 @@ export async function updateBrandSettingsAction(
     session.email
   );
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
 
   return { ok: true, message: "Pengaturan Brand disimpan & langsung tayang." };
 }
@@ -197,7 +197,7 @@ export async function updateHeroSettingsAction(
 
   await updateSiteSettings(parsed.data, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
 
   return { ok: true, message: "Konten Hero berhasil diperbarui & tayang." };
 }
@@ -216,7 +216,7 @@ export async function updateCtaSettingsAction(
 
   await updateSiteSettings(parsed.data, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
 
   return {
     ok: true,
@@ -242,7 +242,7 @@ export async function updateKeunggulanAction(
     session.email
   );
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
 
   return { ok: true, message: "4 poin keunggulan berhasil diperbarui." };
 }
@@ -261,7 +261,7 @@ export async function updateFooterSettingsAction(
 
   await updateSiteSettings(parsed.data, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
 
   return { ok: true, message: "Footer & kontak berhasil diperbarui." };
 }
@@ -327,7 +327,7 @@ export async function resetSettingsSectionAction(
   }
 
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return {
     ok: true,
     message: `Pengaturan ${section} dikembalikan ke nilai bawaan.`,
@@ -384,7 +384,7 @@ export async function saveProductAction(input: unknown): Promise<ActionResult> {
   );
 
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: `Desain "${data.nama}" berhasil disimpan.` };
 }
 
@@ -399,7 +399,7 @@ export async function toggleProductStatusAction(
   const nextStatus = target.status === "published" ? "draft" : "published";
   await saveProductRecord({ ...target, status: nextStatus }, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
 
   return {
     ok: true,
@@ -434,7 +434,7 @@ export async function duplicateProductAction(
   );
 
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: `Berhasil menduplikasi "${target.nama}" sebagai draft.` };
 }
 
@@ -442,7 +442,7 @@ export async function deleteProductAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
   await deleteProductRecord(id, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Desain katalog telah dihapus." };
 }
 
@@ -458,7 +458,7 @@ export async function saveFaqAction(input: unknown): Promise<ActionResult> {
 
   await saveFaqRecord(parsed.data, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "FAQ berhasil disimpan." };
 }
 
@@ -466,7 +466,7 @@ export async function deleteFaqAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
   await deleteFaqRecord(id, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "FAQ berhasil dihapus." };
 }
 
@@ -488,7 +488,7 @@ export async function saveReviewAction(input: unknown): Promise<ActionResult> {
     session.email
   );
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Review klien berhasil disimpan." };
 }
 
@@ -496,7 +496,7 @@ export async function deleteReviewAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
   await deleteReviewRecord(id, session.email);
   invalidatePublicSite();
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Review berhasil dihapus." };
 }
 
@@ -509,7 +509,7 @@ export async function publishAllChangesAction(): Promise<ActionResult> {
     entity_type: "site",
     entity_label: "Mempublikasikan pembaruan cache website publik",
   });
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return {
     ok: true,
     message: "Seluruh halaman publik berhasil di-revalidate dan ditayangkan.",
@@ -592,7 +592,7 @@ export async function createClientLinkAction(input: {
     },
     session.email
   );
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return {
     ok: true,
     token: created.token,
@@ -610,7 +610,7 @@ export async function toggleClientUnlockAction(
   if (!updated) {
     return { ok: false, message: "Data klien tidak ditemukan." };
   }
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   revalidatePath(`/client/${updated.token}`);
   return {
     ok: true,
@@ -630,7 +630,7 @@ export async function toggleClientUrlPausedAction(
   if (!updated) {
     return { ok: false, message: "Data klien tidak ditemukan." };
   }
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   revalidatePath(`/client/${updated.token}`);
   if (updated.client_slug) {
     revalidatePath(`/${updated.client_slug}`);
@@ -693,7 +693,7 @@ export async function saveClientPublishedUrlAction(input: {
     return { ok: false, message: "Data klien tidak ditemukan." };
   }
 
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   revalidatePath(`/client/${updated.token}`);
   revalidatePath(`/${normalizedSlug}`);
   if (previousSlug && previousSlug !== normalizedSlug) {
@@ -756,7 +756,7 @@ export async function savePortfolioAction(input: {
     session.email
   );
   revalidatePath("/product");
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Portofolio berhasil disimpan." };
 }
 
@@ -764,13 +764,13 @@ export async function deletePortfolioAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
   await deletePortfolioItemRecord(id, session.email);
   revalidatePath("/product");
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Portofolio berhasil dihapus." };
 }
 
 export async function deleteClientLinkAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
   await deleteClientSubmissionRecord(id, session.email);
-  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Link klien berhasil dihapus." };
 }

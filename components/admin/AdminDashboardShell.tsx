@@ -15,7 +15,7 @@ import {
   logoutAdminAction,
   publishAllChangesAction,
   type ActionResult,
-} from "@/app/gerbang-amerta/panel/actions";
+} from "@/app/gerbang-elve/panel/actions";
 import type { AdminSession } from "@/lib/auth/session";
 import { isProductPromoActive } from "@/lib/catalog-logic";
 import type {

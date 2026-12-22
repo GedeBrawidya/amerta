@@ -18,7 +18,7 @@ async function LoginContent({
 
   const isExpired = params.expired === "1";
   if (session && !isExpired) {
-    redirect("/gerbang-amerta/panel");
+    redirect("/gerbang-elve/panel");
   }
 
   const heroImageUrl =
@@ -42,7 +42,7 @@ async function LoginContent({
 }
 
 export default function AdminLoginPage(
-  props: PageProps<"/gerbang-amerta">
+  props: PageProps<"/gerbang-elve">
 ) {
   return (
     <Suspense

@@ -91,7 +91,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
 export async function requireAdminSession(): Promise<AdminSession> {
   const session = await getAdminSession();
   if (!session) {
-    redirect("/gerbang-amerta");
+    redirect("/gerbang-elve");
   }
   return session;
 }
@@ -217,7 +217,7 @@ export async function sendAdminPasswordReset(
     return { ok: false, message: "Klien autentikasi tidak tersedia." };
   }
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${origin}/gerbang-amerta`,
+    redirectTo: `${origin}/gerbang-elve`,
   });
   if (error) {
     return { ok: false, message: error.message };
