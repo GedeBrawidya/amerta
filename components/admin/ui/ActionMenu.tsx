@@ -113,7 +113,7 @@ export function ActionMenu({
                 bottom: pos.bottom,
                 right: pos.right,
               }}
-              className="z-[90] min-w-[180px] rounded-[10px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-1 shadow-[var(--adm-shadow-md)]"
+              className="z-[90] min-w-[188px] rounded-[12px] border border-[#ddd2c1] bg-white p-1.5 text-[#092119] shadow-[0_14px_34px_-10px_rgba(9,33,25,0.18),0_2px_8px_rgba(9,33,25,0.08)]"
             >
               {items.map((item) => (
                 <button
@@ -125,10 +125,10 @@ export function ActionMenu({
                     setOpen(false);
                     item.onClick();
                   }}
-                  className={`flex w-full items-center rounded-[6px] px-3 py-2 text-left text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                     item.danger
-                      ? "text-[var(--adm-danger)] hover:bg-[var(--adm-danger-bg)]"
-                      : "text-[var(--adm-text)] hover:bg-[var(--adm-tint-emerald)]"
+                      ? "text-[#b42318] hover:bg-[#fef3f2]"
+                      : "text-[#092119] hover:bg-[#eaf1ec]"
                   }`}
                 >
                   {item.label}
