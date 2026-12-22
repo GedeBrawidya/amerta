@@ -14,11 +14,14 @@ async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
     (sum, s) => sum + (s.guests?.length ?? 0),
     0
   );
-  const publishedCount =
-    totalGuests > 0
-      ? totalGuests
-      : submissions.filter((s) => Boolean(s.published_url || s.client_slug))
-          .length;
+  const totalOpens = submissions.reduce(
+    (sum, s) => sum + (s.open_count ?? 0),
+    0
+  );
+  const publishedLinks = submissions.filter((s) =>
+    Boolean(s.published_url || s.client_slug)
+  ).length;
+  const publishedCount = totalGuests + totalOpens || publishedLinks;
 
   return (
     <section className="border-y border-hairline bg-paper py-8 sm:py-10">

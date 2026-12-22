@@ -10,6 +10,7 @@ import type { InvitationData } from "@/components/templates/core/invitation-type
 import {
   getClientSubmissionBySlug,
   getRawDataBundle,
+  incrementClientSlugOpenCount,
 } from "@/lib/db/repository";
 
 function isSubmissionExpired(expiresAt: string | null): boolean {
@@ -54,6 +55,28 @@ async function ClientInvitationContent({
   if (!submission || isSubmissionExpired(submission.expires_at)) {
     notFound();
   }
+
+  if (submission.is_paused) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 py-16 text-center text-midnight">
+        <div className="max-w-md rounded-2xl border border-hairline bg-white p-8 shadow-sm">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+            Sedang Dijeda
+          </p>
+          <h1 className="mt-3 font-serif text-3xl font-semibold text-midnight">
+            {submission.client_label}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+            Undangan ini sedang dalam peninjauan atau dijeda sementara. Silakan
+            hubungi mempelai atau admin untuk informasi lebih lanjut.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  // Count each real visit to the published client invitation URL
+  void incrementClientSlugOpenCount(slug).catch(() => {});
 
   const product = bundle.products.find((p) => p.id === submission.product_id);
   const uploadedUrls = submission.photos.map((p) => p.url);
