@@ -253,6 +253,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   const [activeSwatch, setActiveSwatch] = useState(0);
   const [giftOpen, setGiftOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [nearBottom, setNearBottom] = useState(false);
   const [toast, setToast] = useState("");
   const [guestbook, setGuestbook] = useState<GuestEntry[]>([
     ...BALI.initialGuestbook,
@@ -347,7 +348,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
       baseEvent.address,
     mapsUrl: data?.mapsUrl?.trim() || baseEvent.mapsUrl,
   };
-  const countdownTarget = data?.targetDateIso?.trim() || BALI.event.targetDateIso;
+  const hideDemo = Boolean(data?.emptyWhenBlank);
+  const countdownTarget =
+    data?.targetDateIso?.trim() || (hideDemo ? "" : BALI.event.targetDateIso);
   const dressCodeSwatches = useMemo(() => {
     if (data?.dressCodeColors?.length) {
       return data.dressCodeColors.map((swatch, idx) => ({
@@ -362,37 +365,55 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
     return [...BALI.dressCode.swatches];
   }, [data?.dressCodeColors]);
   const dressCodeTitle =
-    data?.dressCodeTitle?.trim() || "Warna Kehangatan Bali";
+    data?.dressCodeTitle?.trim() || (hideDemo ? "Dress Code" : "Warna Kehangatan Bali");
   const dressCodeDescription =
-    data?.dressCodeDescription?.trim() || BALI.dressCode.description;
+    data?.dressCodeDescription?.trim() ||
+    (hideDemo ? "" : BALI.dressCode.description);
   const closingParagraphs = useMemo(() => {
     const raw = data?.closingQuote?.trim();
-    if (!raw) return [...BALI.closing.paragraphs];
+    if (!raw) return hideDemo ? [] : [...BALI.closing.paragraphs];
     return raw
       .split(/\n+/)
       .map((line) => line.trim())
       .filter(Boolean);
-  }, [data?.closingQuote]);
+  }, [data?.closingQuote, hideDemo]);
   const closingSignOff =
-    data?.closingQuoteSource?.trim() || BALI.closing.signOff;
+    data?.closingQuoteSource !== undefined
+      ? data.closingQuoteSource.trim()
+      : hideDemo
+        ? ""
+        : BALI.closing.signOff;
   const closingGreeting =
     data?.closingGreeting !== undefined
       ? data.closingGreeting.trim()
-      : "Om Shanti Shanti Shanti Om";
+      : hideDemo
+        ? ""
+        : "Om Shanti Shanti Shanti Om";
   const closingHashtag =
-    data?.closingHashtag?.trim().replace(/^#/, "") || BALI.couple.hashtag;
+    data?.closingHashtag !== undefined
+      ? data.closingHashtag.trim().replace(/^#/, "")
+      : hideDemo
+        ? ""
+        : BALI.couple.hashtag;
   const title =
     data?.coupleTitle?.trim() ||
-    `${BALI.couple.groomShort} & ${BALI.couple.brideShort}`;
-  const dateLabel = data?.eventDateLabel?.trim() || BALI.event.dateLabel;
+    (hideDemo ? "" : `${BALI.couple.groomShort} & ${BALI.couple.brideShort}`);
+  const dateLabel =
+    data?.eventDateLabel?.trim() || (hideDemo ? "" : BALI.event.dateLabel);
   const locationShort =
-    data?.eventLocationLabel?.trim() || BALI.event.locationShort;
-  const verse = data?.quote3Lines?.trim() || BALI.event.verse;
-  const verseSource = data?.quoteSource?.trim() || BALI.event.verseSource;
-  const groomFull = data?.groomName?.trim() || BALI.couple.groomFull;
-  const groomParents = data?.groomParents?.trim() || BALI.couple.groomParents;
-  const brideFull = data?.brideName?.trim() || BALI.couple.brideFull;
-  const brideParents = data?.brideParents?.trim() || BALI.couple.brideParents;
+    data?.eventLocationLabel?.trim() ||
+    (hideDemo ? "" : BALI.event.locationShort);
+  const verse = data?.quote3Lines?.trim() || (hideDemo ? "" : BALI.event.verse);
+  const verseSource =
+    data?.quoteSource?.trim() || (hideDemo ? "" : BALI.event.verseSource);
+  const groomFull =
+    data?.groomName?.trim() || (hideDemo ? "" : BALI.couple.groomFull);
+  const groomParents =
+    data?.groomParents?.trim() || (hideDemo ? "" : BALI.couple.groomParents);
+  const brideFull =
+    data?.brideName?.trim() || (hideDemo ? "" : BALI.couple.brideFull);
+  const brideParents =
+    data?.brideParents?.trim() || (hideDemo ? "" : BALI.couple.brideParents);
   const viewport = {
     root: isDesktop ? scrollRef : undefined,
     once: true,
@@ -429,6 +450,28 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    if (!opened) return;
+    const threshold = 90;
+    const checkScroll = () => {
+      if (isDesktop && scrollRef.current) {
+        const el = scrollRef.current;
+        const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+        setNearBottom(dist < threshold);
+      } else {
+        const dist =
+          document.documentElement.scrollHeight -
+          window.scrollY -
+          window.innerHeight;
+        setNearBottom(dist < threshold);
+      }
+    };
+    const target = isDesktop ? scrollRef.current : window;
+    target?.addEventListener("scroll", checkScroll, { passive: true });
+    checkScroll();
+    return () => target?.removeEventListener("scroll", checkScroll);
+  }, [opened, isDesktop]);
 
   useEffect(() => {
     if (data.guestName) {
@@ -607,21 +650,11 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               fetchPriority="high"
               decoding="async"
               style={{ objectPosition: heroSlides[heroSlide].position }}
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 1.03 }}
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : {
-                      opacity: 1,
-                      scale: [1, 1.055, 1],
-                      x: ["-1.2%", "1.2%", "-1.2%"],
-                    }
-              }
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={prefersReducedMotion ? {} : { opacity: 0 }}
               transition={{
-                opacity: { duration: prefersReducedMotion ? 0 : 1.2 },
-                scale: { duration: 22, repeat: Infinity, ease: "easeInOut" },
-                x: { duration: 22, repeat: Infinity, ease: "easeInOut" },
+                opacity: { duration: prefersReducedMotion ? 0 : 1.0 },
               }}
               className="absolute inset-0 h-full w-full object-cover"
             />
@@ -1235,16 +1268,24 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 <p className="mt-2 text-[11px] leading-5 text-[#6B5548]">
                   {groomParents}
                   <br />
-                  {BALI.couple.groomOrigin}
+                  {hideDemo ? null : BALI.couple.groomOrigin}
                 </p>
-                <a
-                  href={BALI.couple.groomInstagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9C4A33] underline decoration-[#C2954E]/70 underline-offset-4"
-                >
-                  Instagram
-                </a>
+                {(() => {
+                  const ig =
+                    data?.groomInstagram?.trim() ||
+                    (hideDemo ? "" : BALI.couple.groomInstagram);
+                  if (!ig) return null;
+                  return (
+                    <a
+                      href={ig.startsWith("http") ? ig : `https://instagram.com/${ig.replace(/^@/, "")}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9C4A33] underline decoration-[#C2954E]/70 underline-offset-4"
+                    >
+                      Instagram
+                    </a>
+                  );
+                })()}
               </motion.article>
 
               {/* Penghubung di tengah antara Pria & Wanita */}
@@ -1339,16 +1380,24 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 <p className="mt-2 text-[11px] leading-5 text-[#6B5548]">
                   {brideParents}
                   <br />
-                  {BALI.couple.brideOrigin}
+                  {hideDemo ? null : BALI.couple.brideOrigin}
                 </p>
-                <a
-                  href={BALI.couple.brideInstagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9C4A33] underline decoration-[#C2954E]/70 underline-offset-4"
-                >
-                  Instagram
-                </a>
+                {(() => {
+                  const ig =
+                    data?.brideInstagram?.trim() ||
+                    (hideDemo ? "" : BALI.couple.brideInstagram);
+                  if (!ig) return null;
+                  return (
+                    <a
+                      href={ig.startsWith("http") ? ig : `https://instagram.com/${ig.replace(/^@/, "")}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9C4A33] underline decoration-[#C2954E]/70 underline-offset-4"
+                    >
+                      Instagram
+                    </a>
+                  );
+                })()}
               </motion.article>
 
               <motion.img
@@ -2159,7 +2208,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                           className="h-16 w-16 object-contain"
                         />
                         <span className="pointer-events-none absolute font-cinzel text-[11px] font-bold tracking-wider text-[#E6C586]">
-                          {BALI.couple.monogram}
+                          {data?.monogram?.trim() || (hideDemo ? "" : BALI.couple.monogram)}
                         </span>
                       </button>
                     </motion.div>
@@ -2650,7 +2699,11 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
         {/* ==================== FLOATING CONTROLS ==================== */}
         {opened ? (
           <div
-            className={`${isDesktop ? "absolute" : "fixed"} bottom-4 right-4 z-[70] flex flex-col items-end gap-2`}
+            className={`${isDesktop ? "absolute" : "fixed"} bottom-4 right-4 z-[70] flex flex-col items-end gap-2 transition-all duration-300 ${
+              nearBottom
+                ? "pointer-events-none translate-y-3 opacity-0"
+                : "translate-y-0 opacity-100"
+            }`}
           >
             <AnimatePresence>
               {navOpen ? (
