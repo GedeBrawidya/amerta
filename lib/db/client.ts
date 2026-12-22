@@ -21,11 +21,17 @@ export function getPgClient(): ReturnType<typeof postgres> | null {
     const isLocal = url.includes("localhost") || url.includes("127.0.0.1");
     globalThis.__amertaPgClient = postgres(url, {
       prepare: false,
+      fetch_types: false,
+      max_pipeline: 1,
       ssl: isLocal ? false : "require",
-      max: process.env.VERCEL ? 1 : 10,
+      max: process.env.VERCEL ? 2 : 10,
       idle_timeout: 5,
-      connect_timeout: 5,
+      connect_timeout: 4,
+      query_timeout: 5,
+      queue_timeout: 4,
+      cancel_timeout: 2,
       max_lifetime: 60,
+      onnotice: false,
     });
   }
   return globalThis.__amertaPgClient;

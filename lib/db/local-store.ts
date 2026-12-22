@@ -69,6 +69,7 @@ let writeLock: Promise<void> = Promise.resolve();
 
 export async function readLocalStore(): Promise<LocalStoreData> {
   const pg = getPgClient();
+  let pgFailed = false;
   if (pg) {
     try {
       const rows = await pg<{ value: Partial<LocalStoreData> }[]>`
@@ -80,8 +81,12 @@ export async function readLocalStore(): Promise<LocalStoreData> {
       const initial = createInitialStore();
       await writeLocalStore(initial).catch(() => {});
       return initial;
-    } catch {
-      // fallback to file store if PG query fails
+    } catch (err) {
+      pgFailed = true;
+      console.warn(
+        "[amerta/kv] readLocalStore PG failed, falling back:",
+        err instanceof Error ? err.message : String(err)
+      );
     }
   }
 
@@ -90,7 +95,12 @@ export async function readLocalStore(): Promise<LocalStoreData> {
     return normalizeStore(JSON.parse(raw) as Partial<LocalStoreData>);
   } catch {
     const initial = createInitialStore();
-    await writeLocalStore(initial).catch(() => {});
+    if (!pgFailed) {
+      await fs
+        .mkdir(path.dirname(STORE_FILE_PATH), { recursive: true })
+        .then(() => fs.writeFile(STORE_FILE_PATH, JSON.stringify(initial, null, 2), "utf8"))
+        .catch(() => {});
+    }
     return initial;
   }
 }
