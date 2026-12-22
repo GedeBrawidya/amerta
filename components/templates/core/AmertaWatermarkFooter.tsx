@@ -16,13 +16,11 @@ interface AmertaWatermarkFooterProps {
   theme: AmertaWatermarkTheme;
   instagramUrl?: string;
   whatsappUrl?: string;
-  tiktokUrl?: string;
   message?: string;
 }
 
 const DEFAULT_INSTAGRAM = "https://instagram.com/amerta.invitation";
 const DEFAULT_WHATSAPP = "https://wa.me/6281234567890";
-const DEFAULT_TIKTOK = "https://tiktok.com/@amerta.invitation";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -43,36 +41,20 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
-function TikTokIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.12V9.4a6.34 6.34 0 0 0-.86-.06A6.33 6.33 0 0 0 3 15.67 6.33 6.33 0 0 0 9.33 22a6.33 6.33 0 0 0 6.33-6.33V8.76a8.26 8.26 0 0 0 4.82 1.55V6.86a4.84 4.84 0 0 1-.89-.17Z" />
-    </svg>
-  );
-}
-
 export function AmertaWatermarkFooter({
   coupleTitle,
   theme,
   instagramUrl = DEFAULT_INSTAGRAM,
   whatsappUrl = DEFAULT_WHATSAPP,
-  tiktokUrl = DEFAULT_TIKTOK,
   message,
 }: AmertaWatermarkFooterProps) {
   const isDark = theme.isDark ?? true;
   const logoSrc = isDark ? "/images/amerta-white.png" : "/images/amerta-dark.webp";
-  const wishText =
-    message ||
-    `Selamat menempuh hidup baru, ${coupleTitle}. Semoga langkah kalian selalu dipenuhi kebahagiaan & berkah.`;
+  const wishText = message || `Selamat berbahagia, ${coupleTitle}.`;
 
   return (
     <div
-      className="relative z-20 w-full px-4 py-4"
+      className="relative z-20 w-full px-4 py-3.5"
       style={{
         backgroundColor: theme.bg,
         borderTop: `1px solid ${theme.border}`,
@@ -92,27 +74,27 @@ export function AmertaWatermarkFooter({
           <img
             src={logoSrc}
             alt="Amerta Studio"
-            className="h-7 w-auto max-w-[68px] object-contain"
+            className="h-6 w-auto max-w-[66px] object-contain"
           />
         </a>
 
-        {/* Tengah: Ucapan dari Amerta untuk Mempelai */}
+        {/* Tengah: Ucapan singkat */}
         <div className="min-w-0 flex-1 text-center">
           <p
-            className="text-[10px] leading-snug"
+            className="truncate text-[10px] leading-tight"
             style={{ color: theme.muted }}
           >
             {wishText}
           </p>
           <p
-            className="mt-1 font-mono text-[8px] uppercase tracking-[0.2em]"
+            className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.2em]"
             style={{ color: theme.accent }}
           >
             Made with love · Amerta
           </p>
         </div>
 
-        {/* Kanan: Instagram, WhatsApp, TikTok */}
+        {/* Kanan: Instagram & WhatsApp */}
         <div className="flex shrink-0 items-center gap-1.5">
           <a
             href={instagramUrl}
@@ -139,19 +121,6 @@ export function AmertaWatermarkFooter({
             }}
           >
             <MessageCircle className="h-3.5 w-3.5" />
-          </a>
-          <a
-            href={tiktokUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="TikTok Amerta"
-            className="flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{
-              border: `1px solid ${theme.border}`,
-              color: theme.accent,
-            }}
-          >
-            <TikTokIcon className="h-3.5 w-3.5" />
           </a>
         </div>
       </div>
