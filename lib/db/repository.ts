@@ -836,12 +836,14 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
       LIMIT 5
     `;
 
+    let website_visits = 0;
     let wa_clicks = 0;
     let detail_clicks = 0;
     let demo_clicks = 0;
     let filter_uses = 0;
 
     for (const row of eventCounts) {
+      if (row.event_name === "page_view") website_visits = row.count;
       if (row.event_name === "cta_whatsapp") wa_clicks = row.count;
       if (row.event_name === "see_detail") detail_clicks = row.count;
       if (row.event_name === "view_demo") demo_clicks = row.count;
@@ -858,12 +860,13 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
         count: r.count,
       }));
 
-    return { wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+    return { website_visits, wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
   }
 
   const store = await readLocalStore();
   const rows = store.analytics;
 
+  let website_visits = 0;
   let wa_clicks = 0;
   let detail_clicks = 0;
   let demo_clicks = 0;
@@ -871,6 +874,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
   const productMap = new Map<string, { product_id: string; product_name: string; count: number }>();
 
   for (const row of rows) {
+    if (row.event_name === "page_view") website_visits++;
     if (row.event_name === "cta_whatsapp") wa_clicks++;
     if (row.event_name === "see_detail") detail_clicks++;
     if (row.event_name === "view_demo") demo_clicks++;
@@ -894,7 +898,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
-  return { wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+  return { website_visits, wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
 }
 
 export async function getPortfolioItems(): Promise<PortfolioItem[]> {

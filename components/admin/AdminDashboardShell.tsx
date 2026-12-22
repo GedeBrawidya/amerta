@@ -367,10 +367,12 @@ export function AdminDashboardShell({
 
   return (
     <div className="amerta-admin flex min-h-screen">
-      {/* Desktop Emerald Amerta Sidebar */}
+      {/* Desktop Floating Wide Emerald Amerta Sidebar */}
       <aside
-        className={`hidden shrink-0 flex-col justify-between border-r border-[#1c4d3c]/40 bg-[var(--adm-sidebar)] text-white transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto ${
-          sidebarCollapsed ? "lg:w-0 lg:overflow-hidden lg:border-r-0 lg:p-0" : "lg:w-[244px] lg:p-4"
+        className={`hidden shrink-0 flex-col justify-between bg-[var(--adm-sidebar)] text-white transition-all duration-200 lg:sticky lg:top-3 lg:my-3 lg:ml-3 lg:flex lg:h-[calc(100vh-1.5rem)] lg:overflow-y-auto lg:rounded-[16px] lg:border lg:border-[#1c4d3c]/40 lg:shadow-[var(--adm-shadow-md)] ${
+          sidebarCollapsed
+            ? "lg:m-0 lg:w-0 lg:overflow-hidden lg:border-0 lg:p-0 lg:shadow-none"
+            : "lg:w-[272px] lg:p-5"
         }`}
       >
         <div className={sidebarCollapsed ? "hidden" : "flex flex-1 flex-col justify-between"}>

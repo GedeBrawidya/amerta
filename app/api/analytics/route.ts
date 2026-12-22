@@ -5,6 +5,7 @@ import { getAnalyticsSummary, recordAnalyticsEvent } from "@/lib/db/repository";
 
 const analyticsPayloadSchema = z.object({
   event_name: z.enum([
+    "page_view",
     "cta_whatsapp",
     "see_detail",
     "view_demo",

@@ -176,18 +176,27 @@ export function AdminOverviewView({
           aria-label="Statistik ringkas"
           className="amerta-admin-card px-5 py-4 sm:px-6"
         >
-          <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-5 sm:gap-x-4">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
             <div>
               <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--adm-primary)]" aria-hidden="true" />
+                <span>Kunjungan web</span>
+              </p>
+              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-primary)] tabular-nums">
+                {analytics.website_visits ?? 0}
+              </p>
+            </div>
+            <div>
+              <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[#2e6b55]" aria-hidden="true" />
                 <span>Desain tampil</span>
               </p>
-              <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+              <p className="mt-1 flex items-baseline gap-1 tabular-nums">
                 <span className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)]">
                   {publishedCount}
                 </span>
                 <span className="text-[12px] text-[var(--adm-text-muted)]">
-                  / {products.length} total
+                  / {products.length}
                 </span>
               </p>
             </div>
@@ -218,7 +227,7 @@ export function AdminOverviewView({
                 {analytics.demo_clicks}
               </p>
             </div>
-            <div className="col-span-2 sm:col-span-1">
+            <div>
               <p className="flex items-center gap-1.5 text-[12px] text-[var(--adm-text-muted)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--adm-primary)]" aria-hidden="true" />
                 <span>Klik WhatsApp</span>

@@ -107,6 +107,7 @@ export interface AdminLogItem {
 }
 
 export interface AnalyticsCounts {
+  website_visits?: number;
   wa_clicks: number;
   detail_clicks: number;
   demo_clicks: number;
