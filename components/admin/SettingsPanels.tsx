@@ -275,7 +275,7 @@ export function SettingsPanels({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Form */}
           <div
-            className={`space-y-5 lg:col-span-7 ${
+            className={`amerta-admin-card space-y-5 p-5 sm:p-6 lg:col-span-7 ${
               mobilePane === "preview" ? "hidden lg:block" : ""
             }`}
           >
@@ -684,7 +684,7 @@ export function SettingsPanels({
               mobilePane === "form" ? "hidden lg:block" : ""
             }`}
           >
-            <div className="sticky top-20 space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] p-5">
+            <div className="amerta-admin-card sticky top-20 space-y-3 p-5">
               <p className="text-[13px] font-semibold text-[var(--adm-text)]">
                 Preview
               </p>

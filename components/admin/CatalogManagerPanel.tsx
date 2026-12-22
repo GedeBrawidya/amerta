@@ -908,7 +908,7 @@ export function CatalogManagerPanel({
       ) : null}
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="amerta-admin-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[var(--adm-text-muted)]"

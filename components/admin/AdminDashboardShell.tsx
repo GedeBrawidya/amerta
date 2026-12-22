@@ -308,7 +308,7 @@ export function AdminDashboardShell({
               type="button"
               onClick={() => toggleGroup(group.id)}
               aria-expanded={!isCollapsed}
-              className="flex w-full items-center justify-between px-3 py-1.5 text-[12px] font-medium text-[var(--adm-sidebar-muted)] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
+              className="flex w-full items-center justify-between px-3 py-1.5 text-[12px] font-medium text-[var(--adm-sidebar-muted)] transition-colors duration-150 hover:text-[var(--adm-text)] focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)]"
             >
               <span>{group.label}</span>
               <ChevronDown
@@ -331,23 +331,25 @@ export function AdminDashboardShell({
                       type="button"
                       aria-current={active ? "page" : undefined}
                       onClick={() => onPick(item.id)}
-                      className={`relative flex h-9 w-full items-center justify-between rounded-[6px] px-3 text-left text-[14px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-accent-gold)] ${
+                      className={`relative flex h-9 w-full items-center justify-between rounded-[10px] px-3 text-left text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-primary)] ${
                         active
-                          ? "bg-[var(--adm-sidebar-hover)] font-semibold text-white"
-                          : "font-normal text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-white"
+                          ? "bg-[var(--adm-surface)] font-semibold text-[var(--adm-text)] shadow-[var(--adm-shadow-sm)] border border-[var(--adm-border)]"
+                          : "border border-transparent font-medium text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-[var(--adm-text)]"
                       }`}
                     >
-                      {active ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r bg-[var(--adm-accent-gold)]"
-                        />
-                      ) : null}
-                      <span className="truncate">{item.label}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        {active ? (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--adm-accent-gold)]"
+                          />
+                        ) : null}
+                        <span className="truncate">{item.label}</span>
+                      </span>
                       {showBadge ? (
                         <span
                           aria-label={`${readyCount} klien perlu diproses`}
-                          className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-[6px] bg-[var(--adm-accent-gold)] px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white tabular-nums"
+                          className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--adm-accent-gold)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums"
                         >
                           {readyCount}
                         </span>
@@ -365,34 +367,39 @@ export function AdminDashboardShell({
 
   return (
     <div className="amerta-admin flex min-h-screen">
-      {/* Desktop Sidebar */}
+      {/* Desktop Light Airy Sidebar */}
       <aside
-        className={`hidden shrink-0 flex-col justify-between bg-[var(--adm-sidebar)] text-white transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto ${
-          sidebarCollapsed ? "lg:w-0 lg:overflow-hidden lg:p-0" : "lg:w-[244px] lg:p-4"
+        className={`hidden shrink-0 flex-col justify-between border-r border-[var(--adm-border)] bg-[var(--adm-sidebar)] text-[var(--adm-text)] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto ${
+          sidebarCollapsed ? "lg:w-0 lg:overflow-hidden lg:border-r-0 lg:p-0" : "lg:w-[244px] lg:p-4"
         }`}
       >
         <div className={sidebarCollapsed ? "hidden" : "flex flex-1 flex-col justify-between"}>
           <div>
-            <div className="border-b border-white/10 px-3 pt-1 pb-4">
-              <span className="font-serif text-[22px] font-semibold tracking-tight text-white">
-                {brandDisplay}
+            <div className="flex items-center gap-2.5 px-3 pt-1 pb-5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--adm-primary)] font-serif text-[16px] font-semibold text-white">
+                {brandDisplay.charAt(0)}
               </span>
-              <p className="mt-0.5 text-[12px] text-[var(--adm-sidebar-muted)]">
-                Panel Studio
-              </p>
+              <div className="min-w-0">
+                <span className="block truncate font-serif text-[19px] font-semibold leading-none text-[var(--adm-text)]">
+                  {brandDisplay}
+                </span>
+                <p className="mt-0.5 text-[11px] text-[var(--adm-sidebar-muted)]">
+                  Panel Studio
+                </p>
+              </div>
             </div>
 
-            <div className="mt-4">{renderNavGroups(requestTabChange)}</div>
+            <div className="mt-1">{renderNavGroups(requestTabChange)}</div>
           </div>
 
-          <div className="mt-6 space-y-2 border-t border-white/10 pt-4">
+          <div className="mt-6 space-y-2 border-t border-[var(--adm-border)] pt-4">
             <p className="truncate px-3 text-[12px] text-[var(--adm-sidebar-muted)]">
               {session.email}
             </p>
             <form action={logoutAdminAction}>
               <button
                 type="submit"
-                className="flex h-9 w-full items-center rounded-[6px] px-3 text-left text-[13px] font-medium text-[#fca5a5] transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
+                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[var(--adm-danger)] transition-colors duration-150 hover:bg-[var(--adm-danger-bg)] focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)]"
               >
                 Keluar
               </button>
@@ -410,16 +417,16 @@ export function AdminDashboardShell({
         side="left"
         widthClass="max-w-[290px]"
       >
-        <div className="flex h-full flex-col justify-between -mx-5 -my-5 bg-[var(--adm-sidebar)] p-4 text-white">
+        <div className="-mx-5 -my-5 flex h-full flex-col justify-between bg-[var(--adm-sidebar)] p-4 text-[var(--adm-text)]">
           <div className="overflow-y-auto">{renderNavGroups(requestTabChange)}</div>
-          <div className="mt-6 space-y-2 border-t border-white/10 pt-4">
+          <div className="mt-6 space-y-2 border-t border-[var(--adm-border)] pt-4">
             <p className="truncate px-3 text-[12px] text-[var(--adm-sidebar-muted)]">
               {session.email}
             </p>
             <form action={logoutAdminAction}>
               <button
                 type="submit"
-                className="flex h-9 w-full items-center rounded-[6px] px-3 text-left text-[13px] font-medium text-[#fca5a5] hover:bg-white/5"
+                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[var(--adm-danger)] hover:bg-[var(--adm-danger-bg)]"
               >
                 Keluar
               </button>
@@ -477,12 +484,14 @@ export function AdminDashboardShell({
               onClick={() => setCommandOpen(true)}
               aria-label="Cari halaman atau klien (Ctrl+K)"
               title="Cari cepat (Ctrl+K)"
-              className="inline-flex h-8 items-center gap-2 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-bg)] px-2.5 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:bg-[var(--adm-surface-subtle)] hover:text-[var(--adm-text)]"
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-border-strong)] hover:bg-[var(--adm-surface)] hover:text-[var(--adm-text)] sm:min-w-[190px] sm:justify-between"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Cari</span>
-              <span className="hidden rounded-[4px] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1 text-[11px] leading-tight md:inline">
-                Ctrl+K
+              <span className="inline-flex items-center gap-2">
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Cari cepat...</span>
+              </span>
+              <span className="hidden rounded-[5px] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1.5 py-0.5 text-[10px] leading-none md:inline">
+                ⌘K
               </span>
             </button>
 

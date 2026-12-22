@@ -162,283 +162,328 @@ export function AdminOverviewView({
     return list;
   }, [featured.items]);
 
+  const maxInteraction = Math.max(
+    1,
+    ...analytics.top_products.map((tp) => tp.count)
+  );
+
   return (
-    <div className="space-y-8">
-      {/* 1. Perlu ditindak */}
-      <section aria-labelledby="sec-action-needed" className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2
-            id="sec-action-needed"
-            className="text-[16px] font-semibold text-[var(--adm-text)]"
-          >
-            Perlu ditindak{" "}
-            <span className="font-normal text-[var(--adm-text-muted)] tabular-nums">
-              ({actionItems.length})
-            </span>
-          </h2>
-          {actionItems.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => onGoTracking()}
-              className="text-[13px] font-medium text-[var(--adm-primary)] hover:underline"
-            >
-              Lihat semua di Tracking Klien
-            </button>
-          ) : null}
-        </div>
-
-        {actionItems.length === 0 ? (
-          <EmptyState
-            title="Tidak ada tindakan tertunda"
-            description="Semua klien saat ini dalam kondisi aman. Link baru atau data yang masuk akan muncul di sini."
-          />
-        ) : (
-          <div className="divide-y divide-[var(--adm-border)] rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)]">
-            {actionItems.slice(0, 6).map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-[14px] font-semibold text-[var(--adm-text)]">
-                      {item.client.client_label}
-                    </span>
-                    <Badge tone={item.tone}>{item.label}</Badge>
-                  </div>
-                  <p className="text-[13px] text-[var(--adm-text-muted)]">
-                    {item.reason} — {item.client.product_name}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {item.primaryAction === "copy" ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onCopyClientLink(item.client.token)}
-                    >
-                      Salin link
-                    </Button>
-                  ) : null}
-                  <Button
-                    variant={item.primaryAction === "open" ? "primary" : "ghost"}
-                    size="sm"
-                    onClick={() => onGoTracking(item.client.id)}
-                  >
-                    Buka
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 2. Statistik satu baris ringkas */}
-      <section aria-labelledby="sec-stats" className="space-y-3 border-t border-[var(--adm-border)] pt-6">
-        <h2
-          id="sec-stats"
-          className="text-[16px] font-semibold text-[var(--adm-text)]"
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Main Left Column */}
+      <div className="space-y-5 lg:col-span-8">
+        {/* 1. Clean Inline Stats Card (reference style) */}
+        <section
+          aria-label="Statistik ringkas"
+          className="amerta-admin-card px-5 py-4 sm:px-6"
         >
-          Statistik ringkas
-        </h2>
-        <div className="grid grid-cols-2 divide-y divide-[var(--adm-border)] border-y border-[var(--adm-border)] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
-          <div className="py-4 sm:px-4 sm:first:pl-0">
-            <p className="text-[22px] font-semibold text-[var(--adm-text)] tabular-nums">
-              {publishedCount}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--adm-text-muted)]">
-              Desain tampil (dari {products.length} total)
-            </p>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-5 sm:gap-x-4">
+            <div>
+              <p className="text-[12px] text-[var(--adm-text-muted)]">
+                Desain tampil
+              </p>
+              <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)]">
+                  {publishedCount}
+                </span>
+                <span className="text-[12px] text-[var(--adm-text-muted)]">
+                  / {products.length} total
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className="text-[12px] text-[var(--adm-text-muted)]">
+                Promo aktif
+              </p>
+              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)] tabular-nums">
+                {activePromoCount}
+              </p>
+            </div>
+            <div>
+              <p className="text-[12px] text-[var(--adm-text-muted)]">
+                Klik detail
+              </p>
+              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)] tabular-nums">
+                {analytics.detail_clicks}
+              </p>
+            </div>
+            <div>
+              <p className="text-[12px] text-[var(--adm-text-muted)]">
+                Klik demo
+              </p>
+              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-text)] tabular-nums">
+                {analytics.demo_clicks}
+              </p>
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <p className="text-[12px] text-[var(--adm-text-muted)]">
+                Klik WhatsApp
+              </p>
+              <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--adm-primary)] tabular-nums">
+                {analytics.wa_clicks}
+              </p>
+            </div>
           </div>
-          <div className="py-4 sm:px-4">
-            <p className="text-[22px] font-semibold text-[var(--adm-text)] tabular-nums">
-              {activePromoCount}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--adm-text-muted)]">
-              Promo sedang aktif
-            </p>
-          </div>
-          <div className="py-4 sm:px-4">
-            <p className="text-[22px] font-semibold text-[var(--adm-text)] tabular-nums">
-              {analytics.detail_clicks}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--adm-text-muted)]">
-              Klik lihat detail desain
-            </p>
-          </div>
-          <div className="py-4 sm:px-4">
-            <p className="text-[22px] font-semibold text-[var(--adm-text)] tabular-nums">
-              {analytics.demo_clicks}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--adm-text-muted)]">
-              Klik coba demo
-            </p>
-          </div>
-          <div className="col-span-2 py-4 sm:col-span-1 sm:px-4 sm:last:pr-0">
-            <p className="text-[22px] font-semibold text-[var(--adm-text)] tabular-nums">
-              {analytics.wa_clicks}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[var(--adm-text-muted)]">
-              Klik tombol WhatsApp
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3. Katalog Pilihan (4 slot) */}
-      <section aria-labelledby="sec-featured" className="space-y-3 border-t border-[var(--adm-border)] pt-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
+        {/* 2. Top Designs Clean Bar Chart Card */}
+        <section
+          aria-labelledby="sec-top-designs"
+          className="amerta-admin-card p-5 sm:p-6"
+        >
+          <div className="flex items-center justify-between gap-2">
             <h2
-              id="sec-featured"
-              className="text-[16px] font-semibold text-[var(--adm-text)]"
+              id="sec-top-designs"
+              className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
             >
-              Katalog pilihan di beranda
+              Desain paling sering dilihat
             </h2>
-            <p className="mt-0.5 text-[13px] text-[var(--adm-text-muted)]">
-              Mode aktif:{" "}
-              {featured.hasActivePromo
-                ? "2 Best Seller dan 2 Promo"
-                : "4 Best Seller (belum ada promo aktif)"}
-            </p>
+            <span className="text-[12px] text-[var(--adm-text-muted)]">
+              Total interaksi
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={onGoCatalog}
-            className="text-[13px] font-medium text-[var(--adm-primary)] hover:underline"
-          >
-            Atur di Katalog &amp; Promo
-          </button>
-        </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {slots.map((entry, idx) => {
-            if (!entry) {
-              return (
-                <div
-                  key={`empty-slot-${idx}`}
-                  className="flex min-h-[210px] flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--adm-border-strong)] bg-[var(--adm-surface-subtle)]/70 p-5 text-center"
-                >
-                  <div>
-                    <p className="text-[13px] font-semibold text-[var(--adm-text)]">
-                      Slot {idx + 1} kosong
-                    </p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-[var(--adm-text-muted)]">
-                      Tambahkan desain published atau aktifkan promo untuk mengisi slot ini.
-                    </p>
-                  </div>
-                  <div className="mt-3.5">
-                    <Button variant="secondary" size="sm" onClick={onGoCatalog}>
-                      Atur katalog
-                    </Button>
-                  </div>
-                </div>
-              );
-            }
-
-            const hasTpl = hasTemplateInCode(
-              entry.product.slug,
-              entry.product.id
-            );
-            const thumb =
-              entry.product.media.find((m) => m.type === "image")?.url ??
-              "/images/catalog-ivory-clean.jpg";
-            return (
-              <div
-                key={entry.product.id}
-                className="overflow-hidden rounded-[12px] border border-[var(--adm-border)] bg-[var(--adm-surface)] shadow-[var(--adm-shadow-sm)] transition-all duration-150 hover:border-[var(--adm-border-strong)]"
-              >
-                <div className="relative aspect-[16/10] w-full bg-[var(--adm-surface-subtle)]">
-                  <Image
-                    src={thumb}
-                    alt={entry.product.nama}
-                    fill
-                    unoptimized
-                    sizes="(max-width: 640px) 100vw, 25vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                    <Badge tone={entry.badgeType === "promo" ? "gold" : "neutral"}>
-                      {entry.badgeType === "promo" ? "Promo" : "Best Seller"}
-                    </Badge>
-                    {!hasTpl ? (
-                      <Badge tone="warning">Template hilang</Badge>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="space-y-1 p-3.5">
-                  <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
-                    {entry.product.nama}
-                  </p>
-                  <p className="text-[13px] font-medium text-[var(--adm-primary)] tabular-nums">
-                    {formatRupiah(getEffectivePrice(entry.product, referenceTime))}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. Desain paling dilihat & Riwayat */}
-      <div className="grid grid-cols-1 gap-8 border-t border-[var(--adm-border)] pt-6 lg:grid-cols-2">
-        <section aria-labelledby="sec-top-designs" className="space-y-3">
-          <h2
-            id="sec-top-designs"
-            className="text-[16px] font-semibold text-[var(--adm-text)]"
-          >
-            Desain paling sering dilihat
-          </h2>
           {analytics.top_products.length > 0 ? (
-            <ul className="divide-y divide-[var(--adm-border)] border-y border-[var(--adm-border)]">
-              {analytics.top_products.map((tp) => (
-                <li
-                  key={tp.product_id}
-                  className="flex items-center justify-between gap-3 py-2.5 text-[14px]"
-                >
-                  <span className="truncate font-medium text-[var(--adm-text)]">
-                    {tp.product_name}
-                  </span>
-                  <span className="shrink-0 text-[13px] text-[var(--adm-text-muted)] tabular-nums">
-                    {tp.count} interaksi
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-5 space-y-3.5">
+              {analytics.top_products.map((tp, idx) => {
+                const pct = Math.max(8, Math.round((tp.count / maxInteraction) * 100));
+                return (
+                  <div key={tp.product_id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="truncate font-medium text-[var(--adm-text)]">
+                        {tp.product_name}
+                      </span>
+                      <span className="shrink-0 font-semibold text-[var(--adm-text)] tabular-nums">
+                        {tp.count}
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--adm-surface-subtle)]">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            idx === 0
+                              ? "var(--adm-primary)"
+                              : idx === 1
+                                ? "var(--adm-accent-gold)"
+                                : "#768772",
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
-            <p className="text-[13px] text-[var(--adm-text-muted)]">
+            <p className="mt-4 text-[13px] text-[var(--adm-text-muted)]">
               Belum ada interaksi tercatat. Data bertambah otomatis saat pengunjung membuka detail, demo, atau tombol WhatsApp.
             </p>
           )}
         </section>
 
-        <section aria-labelledby="sec-recent-logs" className="space-y-3">
+        {/* 3. Action Needed Card */}
+        <section
+          aria-labelledby="sec-action-needed"
+          className="amerta-admin-card overflow-hidden"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--adm-border)] px-5 py-4 sm:px-6">
+            <h2
+              id="sec-action-needed"
+              className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
+            >
+              Perlu ditindak{" "}
+              <span className="font-normal text-[var(--adm-text-muted)] tabular-nums">
+                ({actionItems.length})
+              </span>
+            </h2>
+            {actionItems.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onGoTracking()}
+                className="text-[13px] font-medium text-[var(--adm-primary)] hover:underline"
+              >
+                Lihat semua
+              </button>
+            ) : null}
+          </div>
+
+          {actionItems.length === 0 ? (
+            <div className="p-5 sm:p-6">
+              <EmptyState
+                title="Tidak ada tindakan tertunda"
+                description="Semua klien saat ini dalam kondisi aman."
+              />
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--adm-border)]">
+              {actionItems.slice(0, 6).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--adm-bg)]/60 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[14px] font-semibold text-[var(--adm-text)]">
+                        {item.client.client_label}
+                      </span>
+                      <Badge tone={item.tone}>{item.label}</Badge>
+                    </div>
+                    <p className="text-[13px] text-[var(--adm-text-muted)]">
+                      {item.reason} — {item.client.product_name}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {item.primaryAction === "copy" ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onCopyClientLink(item.client.token)}
+                      >
+                        Salin link
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant={
+                        item.primaryAction === "open" ? "primary" : "ghost"
+                      }
+                      size="sm"
+                      onClick={() => onGoTracking(item.client.id)}
+                    >
+                      Buka
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Right Summary Rail (reference style) */}
+      <div className="space-y-5 lg:col-span-4">
+        {/* Featured 2x2 Grid Card ("Top Posts" style) */}
+        <section
+          aria-labelledby="sec-featured"
+          className="amerta-admin-card p-5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2
+                id="sec-featured"
+                className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
+              >
+                Katalog pilihan
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[var(--adm-text-muted)]">
+                {featured.hasActivePromo
+                  ? "2 Best Seller · 2 Promo"
+                  : "4 Best Seller aktif"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onGoCatalog}
+              className="text-[12px] font-medium text-[var(--adm-primary)] hover:underline"
+            >
+              Atur
+            </button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {slots.map((entry, idx) => {
+              if (!entry) {
+                return (
+                  <button
+                    key={`empty-slot-${idx}`}
+                    type="button"
+                    onClick={onGoCatalog}
+                    className="flex aspect-[4/3] flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--adm-border-strong)] bg-[var(--adm-input-bg)] p-2 text-center transition-colors hover:border-[var(--adm-primary)]"
+                  >
+                    <span className="text-[12px] font-medium text-[var(--adm-text-muted)]">
+                      Slot {idx + 1} kosong
+                    </span>
+                    <span className="mt-0.5 text-[11px] text-[var(--adm-primary)]">
+                      Atur katalog
+                    </span>
+                  </button>
+                );
+              }
+              const thumb =
+                entry.product.media.find((m) => m.type === "image")?.url ??
+                "/images/catalog-ivory-clean.jpg";
+              const hasTpl = hasTemplateInCode(
+                entry.product.slug,
+                entry.product.id
+              );
+              return (
+                <div key={entry.product.id} className="space-y-1.5">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
+                    <Image
+                      src={thumb}
+                      alt={entry.product.nama}
+                      fill
+                      unoptimized
+                      sizes="160px"
+                      className="object-cover"
+                    />
+                    <div className="absolute top-1.5 left-1.5">
+                      <Badge
+                        tone={
+                          !hasTpl
+                            ? "warning"
+                            : entry.badgeType === "promo"
+                              ? "gold"
+                              : "neutral"
+                        }
+                        className="px-1.5 py-0 text-[10px]"
+                      >
+                        {!hasTpl
+                          ? "Hilang"
+                          : entry.badgeType === "promo"
+                            ? "Promo"
+                            : "Best"}
+                      </Badge>
+                    </div>
+                  </div>
+                  <p className="truncate text-[12px] font-semibold text-[var(--adm-text)]">
+                    {entry.product.nama}
+                  </p>
+                  <p className="text-[11px] text-[var(--adm-text-muted)] tabular-nums">
+                    {formatRupiah(getEffectivePrice(entry.product, referenceTime))}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Recent Activity Card */}
+        <section
+          aria-labelledby="sec-recent-logs"
+          className="amerta-admin-card p-5"
+        >
           <h2
             id="sec-recent-logs"
-            className="text-[16px] font-semibold text-[var(--adm-text)]"
+            className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]"
           >
-            Riwayat perubahan terbaru
+            Aktivitas terbaru
           </h2>
           {groupedLogs.length > 0 ? (
-            <ul className="divide-y divide-[var(--adm-border)] border-y border-[var(--adm-border)]">
+            <ul className="mt-4 divide-y divide-[var(--adm-border)]">
               {groupedLogs.map((log) => (
-                <li
-                  key={log.key}
-                  className="flex items-start justify-between gap-4 py-2.5"
-                >
-                  <p className="min-w-0 text-[13px] leading-snug text-[var(--adm-text)]">
+                <li key={log.key} className="py-2.5 first:pt-0 last:pb-0">
+                  <p className="text-[13px] leading-snug text-[var(--adm-text)]">
                     {log.count > 1 ? `${log.count} kali: ` : ""}
                     {log.text}
                   </p>
-                  <span className="shrink-0 whitespace-nowrap text-[12px] text-[var(--adm-text-muted)] tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-[var(--adm-text-muted)] tabular-nums">
                     {log.time}
-                  </span>
+                  </p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-[var(--adm-text-muted)]">
+            <p className="mt-3 text-[13px] text-[var(--adm-text-muted)]">
               Belum ada riwayat perubahan.
             </p>
           )}

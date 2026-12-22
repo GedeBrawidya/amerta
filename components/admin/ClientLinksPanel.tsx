@@ -512,10 +512,10 @@ export function ClientLinksPanel({
           </div>
         ) : null}
 
-        <form onSubmit={handleCreate} className="space-y-8">
+        <form onSubmit={handleCreate} className="space-y-5">
           {/* 1. Data klien */}
-          <section className="space-y-4">
-            <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+          <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
               1. Data klien
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -547,8 +547,8 @@ export function ClientLinksPanel({
           </section>
 
           {/* 2. Paket undangan */}
-          <section className="space-y-4 border-t border-[var(--adm-border)] pt-6">
-            <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+          <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
               2. Paket undangan
             </h2>
             <div className="max-w-lg">
@@ -575,10 +575,10 @@ export function ClientLinksPanel({
           </section>
 
           {/* 3. Pilih tema */}
-          <section className="space-y-4 border-t border-[var(--adm-border)] pt-6">
+          <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
                   3. Pilih tema undangan ({filteredTemplates.length})
                 </h2>
                 {selectedTierCount === 0 ? (
@@ -718,11 +718,11 @@ export function ClientLinksPanel({
           </section>
 
           {/* 4. Ringkasan & Buat Link */}
-          <section className="space-y-4 border-t border-[var(--adm-border)] pt-6">
-            <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+          <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
               4. Ringkasan
             </h2>
-            <div className="flex flex-col gap-4 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 rounded-[12px] bg-[var(--adm-input-bg)] p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1 text-[14px]">
                 <p className="text-[var(--adm-text)]">
                   Pasangan:{" "}
