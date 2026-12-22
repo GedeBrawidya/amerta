@@ -439,90 +439,76 @@ export function AdminDashboardShell({
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#dde5e0] bg-[var(--adm-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2">
-            {/* Mobile drawer toggle */}
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Buka menu navigasi"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[var(--adm-border)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)] lg:hidden"
-            >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            {/* Desktop sidebar collapse toggle */}
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              aria-label={
-                sidebarCollapsed ? "Tampilkan sidebar" : "Ciutkan sidebar"
-              }
-              title={sidebarCollapsed ? "Tampilkan sidebar" : "Ciutkan sidebar"}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[var(--adm-border)] text-[var(--adm-text-muted)] transition-colors hover:bg-[var(--adm-surface-subtle)] hover:text-[var(--adm-text)] lg:inline-flex"
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-
-            <span className="truncate text-[13px] font-medium text-[var(--adm-text-muted)] sm:hidden">
-              {activeTabMeta.label}
-            </span>
-            <span className="hidden truncate text-[13px] text-[var(--adm-text-muted)] sm:inline">
-              {activeTabMeta.group} /{" "}
-              <span className="font-medium text-[var(--adm-text)]">
-                {activeTabMeta.label}
-              </span>
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              aria-label="Cari halaman atau klien (Ctrl+K)"
-              title="Cari cepat (Ctrl+K)"
-              className="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-border-strong)] hover:bg-[var(--adm-surface)] hover:text-[var(--adm-text)] sm:min-w-[180px] sm:justify-between"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Cari cepat...</span>
-              </span>
-              <span className="hidden rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1.5 py-0.5 text-[10px] leading-none md:inline">
-                ⌘K
-              </span>
-            </button>
-
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3.5 text-[13px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
-            >
-              <span className="hidden sm:inline">Lihat Website</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-
-            <Button
-              variant={publishState === "error" ? "danger" : "primary"}
-              size="sm"
-              loading={publishing}
-              onClick={handlePublish}
-            >
-              {publishLabel}
-            </Button>
-          </div>
-        </header>
-
         {/* Main Content Container (left-aligned, max 1200px) */}
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="w-full max-w-[1200px] space-y-6">
+        <main className="min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-4">
+          <div className="w-full max-w-[1200px] space-y-5">
             <PageHeader
               title={activeTabMeta.label}
               description={activeTabMeta.description}
+              leading={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(true)}
+                    aria-label="Buka menu navigasi"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--adm-border)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)] lg:hidden"
+                  >
+                    <Menu className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarCollapsed((c) => !c)}
+                    aria-label={
+                      sidebarCollapsed ? "Tampilkan sidebar" : "Ciutkan sidebar"
+                    }
+                    title={
+                      sidebarCollapsed ? "Tampilkan sidebar" : "Ciutkan sidebar"
+                    }
+                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--adm-border)] text-[var(--adm-text-muted)] transition-colors hover:bg-[var(--adm-surface-subtle)] hover:text-[var(--adm-text)] lg:inline-flex"
+                  >
+                    {sidebarCollapsed ? (
+                      <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </>
+              }
+              actions={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCommandOpen(true)}
+                    aria-label="Cari halaman atau klien (Ctrl+K)"
+                    title="Cari cepat (Ctrl+K)"
+                    className="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-border-strong)] hover:bg-[var(--adm-surface)] hover:text-[var(--adm-text)]"
+                  >
+                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Cari</span>
+                    <span className="hidden rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1.5 py-0.5 text-[10px] leading-none md:inline">
+                      ⌘K
+                    </span>
+                  </button>
+
+                  <Link
+                    href="/"
+                    target="_blank"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3.5 text-[13px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
+                  >
+                    <span>Lihat Website</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+
+                  <Button
+                    variant={publishState === "error" ? "danger" : "primary"}
+                    size="sm"
+                    loading={publishing}
+                    onClick={handlePublish}
+                  >
+                    {publishLabel}
+                  </Button>
+                </>
+              }
             />
 
             {activeTab === "overview" ? (
