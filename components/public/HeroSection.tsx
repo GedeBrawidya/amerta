@@ -188,8 +188,8 @@ export function HeroSection({ settings }: HeroSectionProps) {
             </motion.span>
           </h1>
 
-          {/* Rotating Wedding Subheadline Centered Between Title & Buttons */}
-          <div className="hero-entrance w-full overflow-hidden">
+          {/* Rotating Wedding Subheadline Centered Visually Between Title & Buttons */}
+          <div className="hero-entrance -mt-10 mb-2 w-full overflow-hidden sm:-mt-16 sm:mb-3">
             <AnimatePresence mode="wait">
               <motion.p
                 key={headlineIndex}
