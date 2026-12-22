@@ -206,11 +206,11 @@ export function ClientPortalForm({
           {isLocked ? (
             <p>
               <strong>Data sudah terkunci.</strong> Kesempatan perbaikan data ({revisionsAllowed}x) untuk paket{" "}
-              <strong>{submission.product_name}</strong> sudah digunakan. Hubungi tim Amerta via WhatsApp jika butuh revisi tambahan.
+              <strong>{submission.product_name}</strong> sudah digunakan. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.
             </p>
           ) : (
             <p>
-              <strong>Data sudah diterima tim Amerta.</strong> Anda masih memiliki{" "}
+              <strong>Data sudah diterima tim Elve.</strong> Anda masih memiliki{" "}
               <strong>{revisionsLeft}x kesempatan</strong> jika ingin memperbaiki data atau mengganti foto sebelum/sesudah diproses.
             </p>
           )}
@@ -422,7 +422,7 @@ export function ClientPortalForm({
                 4. Upload Foto Undangan ({photos.length}/{maxPhotos})
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
-                Format JPG, PNG, atau WebP (maks. 10 MB per foto). Foto otomatis dikonversi ke WebP ringan &amp; tersimpan ke storage Amerta.
+                Format JPG, PNG, atau WebP (maks. 10 MB per foto). Foto otomatis dikonversi ke WebP ringan &amp; tersimpan ke storage Elve.
               </p>
             </div>
             {!isLocked ? (
@@ -494,7 +494,7 @@ export function ClientPortalForm({
                 ? "Menyimpan..."
                 : isSubmitted
                   ? `Simpan Perbaikan Data (Sisa ${revisionsLeft}x)`
-                  : "Kirim Data & Foto ke Amerta"}
+                  : "Kirim Data & Foto ke Elve"}
             </button>
           </div>
         ) : null}

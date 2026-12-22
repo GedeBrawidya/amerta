@@ -62,25 +62,25 @@ type TrackingFilter = "all" | ClientLifecycleStatus;
 const PACKAGE_OPTIONS = [
   {
     id: "classic-text",
-    tier: "Amerta Classic",
+    tier: "Elve Classic",
     shortLabel: "Classic — Teks Saja",
     meta: "4 bulan, 0 foto, 1 kali revisi",
   },
   {
     id: "classic-photo",
-    tier: "Amerta Classic",
+    tier: "Elve Classic",
     shortLabel: "Classic — Dengan Foto",
     meta: "4 bulan, 9 foto, 1 kali revisi",
   },
   {
     id: "premium",
-    tier: "Amerta Premium",
+    tier: "Elve Premium",
     shortLabel: "Premium — Lengkap",
     meta: "6 bulan, 20 foto, 2 kali revisi",
   },
   {
     id: "custom",
-    tier: "Amerta Custom",
+    tier: "Elve Custom",
     shortLabel: "Custom — Eksklusif",
     meta: "12 bulan, 30 foto, 5 kali revisi",
   },
@@ -493,7 +493,7 @@ export function ClientLinksPanel({
               </Button>
               <a
                 href={`https://wa.me/${normalizeWa(createdResult.whatsapp_number)}?text=${encodeURIComponent(
-                  `Halo ${createdResult.client_label}, silakan lengkapi data & foto undangan digital Amerta melalui link berikut: ${getFullClientFormUrl(createdResult.token)}`
+                  `Halo ${createdResult.client_label}, silakan lengkapi data & foto undangan digital Elve melalui link berikut: ${getFullClientFormUrl(createdResult.token)}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -708,7 +708,7 @@ export function ClientLinksPanel({
                           </span>
                         </div>
                         <p className="truncate text-[12px] text-[var(--adm-text-muted)]">
-                          Paket {getPackageTierLabel(p.gaya).replace("Amerta ", "")}
+                          Paket {getPackageTierLabel(p.gaya).replace("Elve ", "")}
                         </p>
                         <Badge tone={hasTemplate ? "success" : "warning"}>
                           {hasTemplate ? "Siap" : "Template hilang"}
@@ -1213,7 +1213,7 @@ export function ClientLinksPanel({
                         </Button>
                         <a
                           href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
-                            `Halo ${item.client_label}, undangan digital Amerta kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
+                            `Halo ${item.client_label}, undangan digital Elve kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"

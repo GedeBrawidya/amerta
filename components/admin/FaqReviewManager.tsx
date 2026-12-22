@@ -552,7 +552,7 @@ export function ReviewManagerPanel({
               >
                 <Textarea
                   rows={3}
-                  placeholder="Tulis pengalaman pasangan menggunakan Amerta..."
+                  placeholder="Tulis pengalaman pasangan menggunakan Elve..."
                   {...form.register("teks")}
                 />
               </Field>

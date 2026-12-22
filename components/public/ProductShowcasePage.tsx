@@ -125,7 +125,7 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
     ],
     portfolio: [
       {
-        title: "Amerta Signature Editorial",
+        title: "Elve Signature Editorial",
         clientType: "Wedding Editorial · Jakarta",
         summary:
           "Undangan bernuansa editorial klasik dengan galeri prewedding hingga 20 foto, video highlight, dan penjadwalan akad serta resepsi.",
@@ -467,7 +467,7 @@ export function ProductShowcasePage({
     posterSrc;
   const activeWaHref = buildWhatsAppUrl(
     settings.whatsapp_number,
-    `Halo Amerta, saya tertarik dengan produk ${activeProduct.label}.`
+    `Halo Elve, saya tertarik dengan produk ${activeProduct.label}.`
   );
   const getRevealProps = (yOffset: number, delay: number) =>
     prefersReducedMotion
@@ -483,7 +483,7 @@ export function ProductShowcasePage({
       {/* SECTION 1: FULL-BLEED HERO VIDEO WITH NOTCHED SHAPE & "SEE OUR PRODUCT" BUTTON */}
       <section
         data-header-theme="dark"
-        aria-label="Video pengenalan produk Amerta"
+        aria-label="Video pengenalan produk Elve"
         className="relative flex h-[100dvh] min-h-[600px] w-full items-center justify-center overflow-hidden bg-midnight text-white"
       >
         {/* Video / Poster Layer */}
@@ -508,7 +508,7 @@ export function ProductShowcasePage({
           ) : (
             <iframe
               src={videoSource.embedUrl}
-              title="Amerta Product Showcase Video"
+              title="Elve Product Showcase Video"
               allow="autoplay; fullscreen; picture-in-picture"
               className="pointer-events-none absolute inset-0 h-full w-full scale-[1.15] border-0 object-cover"
             />
@@ -516,7 +516,7 @@ export function ProductShowcasePage({
         ) : (
           <Image
             src={posterSrc}
-            alt="Amerta Product Showcase"
+            alt="Elve Product Showcase"
             fill
             priority
             sizes="100vw"
@@ -568,7 +568,7 @@ export function ProductShowcasePage({
       {/* SECTION 2: 3 PRODUCTS SELECTOR, STAGGERED PORTFOLIO CARDS & DESCRIPTION BELOW */}
       <section
         data-header-theme="light"
-        aria-label="Pilihan 3 produk utama Amerta"
+        aria-label="Pilihan 3 produk utama Elve"
         className="bg-paper pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pb-24"
       >
         <div
@@ -584,7 +584,7 @@ export function ProductShowcasePage({
               Tiga Produk <span className="italic text-deep">&amp;</span>{" "}
               Layanan
               <br />
-              Unggulan Amerta
+              Unggulan Elve
             </h2>
           </div>
 
@@ -703,7 +703,7 @@ export function ProductShowcasePage({
                       </span>
                       <div className="text-left">
                         <p className="text-xs font-semibold text-white">
-                          {settings.brand_name?.trim() || "Amerta"} Studio
+                          By Elve
                         </p>
                         <p className="text-[11px] text-ice/85">
                           {activeProduct.heroBadge}
@@ -765,7 +765,7 @@ export function ProductShowcasePage({
                     <div className="grid grid-cols-1 items-stretch gap-4 rounded-[26px] border border-ice/20 bg-white/[0.04] p-4 sm:grid-cols-12">
                       <div className="flex flex-col justify-between sm:col-span-6">
                         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
-                          {settings.brand_name?.trim() || "Amerta"}
+                          {settings.brand_name?.trim() || "Elve"}
                         </span>
                         <div className="mt-6">
                           <p className="font-sans text-4xl font-semibold tracking-tight text-white sm:text-5xl tabular-nums">

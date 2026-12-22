@@ -18,11 +18,11 @@ export function getStyleLabel(style: ProductStyle): string {
 }
 
 export function getPackageTierLabel(gaya: ProductStyle[]): string {
-  if (gaya.includes("custom")) return "Amerta Custom";
+  if (gaya.includes("custom")) return "Elve Custom";
   if (gaya.some((g) => g === "luxury" || g === "jawa" || g === "bali")) {
-    return "Amerta Premium";
+    return "Elve Premium";
   }
-  return "Amerta Classic";
+  return "Elve Classic";
 }
 
 /**

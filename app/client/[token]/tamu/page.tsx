@@ -8,7 +8,7 @@ import {
 } from "@/lib/db/repository";
 
 export const metadata: Metadata = {
-  title: "Kelola Tamu & Share WA — Amerta",
+  title: "Kelola Tamu & Share WA — Elve",
   robots: { index: false, follow: false },
 };
 

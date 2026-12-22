@@ -456,7 +456,7 @@ export function TemplateLiveEditor({
   const waOrderUrl = useMemo(() => {
     const num = (data.giftConfirmWaNumber || "6281234567890").replace(/\D/g, "");
     const text = encodeURIComponent(
-      `Halo Amerta, saya tertarik memesan template undangan "${productName}" setelah mencoba Live Demo.`
+      `Halo Elve, saya tertarik memesan template undangan "${productName}" setelah mencoba Live Demo.`
     );
     return `https://wa.me/${num}?text=${text}`;
   }, [data.giftConfirmWaNumber, productName]);
@@ -844,7 +844,7 @@ export function TemplateLiveEditor({
                   Batas Revisi Tercapai ({revisionsUsed}/{revisionsAllowed})
                 </p>
                 <p className="mt-0.5 text-[11px] text-rose-800">
-                  Fitur ubah data sedang dikunci. Hubungi admin Amerta jika butuh revisi tambahan.
+                  Fitur ubah data sedang dikunci. Hubungi admin Elve jika butuh revisi tambahan.
                 </p>
               </div>
             ) : (

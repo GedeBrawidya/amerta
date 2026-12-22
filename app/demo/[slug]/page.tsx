@@ -167,7 +167,7 @@ export default function DemoPage(props: PageProps<"/demo/[slug]">) {
         <div className="flex min-h-screen items-center justify-center bg-midnight">
           <Image
             src="/images/amerta-white.png"
-            alt="Amerta"
+            alt="Elve"
             width={180}
             height={71}
             priority

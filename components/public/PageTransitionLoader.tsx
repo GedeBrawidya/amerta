@@ -244,7 +244,7 @@ export function PageTransitionLoader() {
       >
         <Image
           src="/images/amerta-white.png"
-          alt="Amerta"
+          alt="Elve"
           fill
           priority
           sizes="128px"

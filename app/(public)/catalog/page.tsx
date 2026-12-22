@@ -7,7 +7,7 @@ import { PRODUCT_STYLES, type ProductStyle } from "@/lib/types";
 export const metadata: Metadata = {
   title: "Katalog Desain Undangan Digital",
   description:
-    "Jelajahi seluruh koleksi desain undangan pernikahan digital Amerta: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+    "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
 };
 
 const VALID_STYLE_SET = new Set<string>(PRODUCT_STYLES.map((s) => s.value));

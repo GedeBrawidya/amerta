@@ -27,9 +27,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   cta_footer_text: "Buat Undangan",
   cta_modal_text: "Pesan",
   wa_template_general:
-    "Halo Amerta, aku tertarik membuat undangan pernikahan.",
+    "Halo Elve, aku tertarik membuat undangan pernikahan.",
   wa_template_product:
-    "Halo Amerta, aku mau pesan desain *[nama desain]* (Rp *[harga]*).",
+    "Halo Elve, aku mau pesan desain *[nama desain]* (Rp *[harga]*).",
   keunggulan_items: [
     {
       key: "harga",
@@ -64,7 +64,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   instagram_url: "https://instagram.com/amerta.invitation",
   email: "halo@amerta.id",
   service_hours: "Setiap hari, 09.00 – 21.00 WIB",
-  copyright_text: "© 2026 Amerta. Seluruh hak cipta dilindungi.",
+  copyright_text: "© 2026 Elve. Seluruh hak cipta dilindungi.",
   updated_at: "2026-12-01T09:00:00.000Z",
   updated_by: "system",
 };
@@ -223,7 +223,7 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     kota: "Jakarta Selatan",
     tanggal_acara: "14 November 2026",
     rating: 5,
-    teks: "Kami butuh undangan cepat untuk akad intim sekaligus resepsi, dan tim Amerta benar-benar menyelesaikannya dalam hitungan menit. Tamu banyak memuji desain Clara Ivory yang bersih dan gampang dibaca orang tua.",
+    teks: "Kami butuh undangan cepat untuk akad intim sekaligus resepsi, dan tim Elve benar-benar menyelesaikannya dalam hitungan menit. Tamu banyak memuji desain Clara Ivory yang bersih dan gampang dibaca orang tua.",
     foto_url:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761888/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_5.jpg",
     urutan: 1,
@@ -275,9 +275,9 @@ export const DEFAULT_FAQS: FaqItem[] = [
   {
     id: "faq-1",
     urutan: 1,
-    pertanyaan: "Bagaimana cara memesan undangan pernikahan di Amerta?",
+    pertanyaan: "Bagaimana cara memesan undangan pernikahan di Elve?",
     jawaban:
-      "Pilih desain yang kamu suka di katalog, klik See Detail untuk melihat fitur dan demo langsung, lalu tekan tombol Pesan. Kamu akan langsung terhubung ke WhatsApp tim Amerta dengan format pesanan otomatis agar bisa kami proses secepatnya.",
+      "Pilih desain yang kamu suka di katalog, klik See Detail untuk melihat fitur dan demo langsung, lalu tekan tombol Pesan. Kamu akan langsung terhubung ke WhatsApp tim Elve dengan format pesanan otomatis agar bisa kami proses secepatnya.",
     is_published: true,
     created_at: "2026-10-01T08:00:00.000Z",
   },
@@ -352,7 +352,7 @@ export const DEFAULT_LOGS: AdminLogItem[] = [
     actor_email: "system@amerta.id",
     action: "SEED",
     entity_type: "system",
-    entity_label: "Inisialisasi katalog awal Amerta (3 desain, 4 review, 8 FAQ)",
+    entity_label: "Inisialisasi katalog awal Elve (3 desain, 4 review, 8 FAQ)",
     created_at: "2026-12-01T09:00:00.000Z",
   },
 ];

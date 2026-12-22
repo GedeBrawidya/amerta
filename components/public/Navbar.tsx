@@ -177,7 +177,7 @@ export function Navbar({ settings }: NavbarProps) {
                 <Image
                   key={activeLogoSrc}
                   src={activeLogoSrc}
-                  alt={settings.brand_name || "Amerta"}
+                  alt={settings.brand_name || "Elve"}
                   fill
                   sizes="112px"
                   className="object-contain object-left"
@@ -295,7 +295,7 @@ export function Navbar({ settings }: NavbarProps) {
                   <div className="relative h-9 w-24 overflow-hidden rounded-[2px]">
                     <Image
                       src={settings.footer_logo_url || settings.logo_url || ""}
-                      alt={settings.brand_name || "Amerta"}
+                      alt={settings.brand_name || "Elve"}
                       fill
                       sizes="96px"
                       className="object-contain object-left"
@@ -379,7 +379,7 @@ export function Navbar({ settings }: NavbarProps) {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ice/25 pt-4 font-mono text-[11px] uppercase tracking-wider text-white/70">
-                <span>{settings.brand_name?.trim() || "Amerta"} Studio</span>
+                <span>By Elve</span>
                 <span>{settings.email}</span>
                 <span>{settings.service_hours}</span>
               </div>

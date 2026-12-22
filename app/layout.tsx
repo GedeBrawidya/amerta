@@ -89,7 +89,7 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublicSiteBundle();
-  const brandName = settings.brand_name?.trim() || "Amerta";
+  const brandName = settings.brand_name?.trim() || "Elve";
   const title = `${brandName} — Jasa Undangan Pernikahan Digital`;
   const description = settings.hero_subheadline || settings.tagline;
 

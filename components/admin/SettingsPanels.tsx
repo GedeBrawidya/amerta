@@ -837,7 +837,7 @@ export function SettingsPanels({
         onClose={() => setConfirmReset(false)}
         loading={pending}
         title="Reset pengaturan ke bawaan?"
-        description="Seluruh nilai pada bagian ini akan dikembalikan ke pengaturan awal Amerta."
+        description="Seluruh nilai pada bagian ini akan dikembalikan ke pengaturan awal Elve."
         confirmLabel="Ya, reset"
         onConfirm={handleResetDefault}
       />

@@ -179,7 +179,7 @@ export function CatalogShowcaseSection({
             <h2 className="mt-2.5 text-editorial-display text-white">
               Katalog{" "}
               <span className="font-serif italic text-ice">Pilihan</span>{" "}
-              {settings.brand_name?.trim() || "Amerta"}
+              {settings.brand_name?.trim() || "Elve"}
             </h2>
           </div>
 

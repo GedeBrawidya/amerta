@@ -58,7 +58,7 @@ export async function submitClientPortalAction(
     return {
       ok: false,
       message:
-        "Kesempatan perbaikan data untuk paket ini sudah habis. Hubungi tim Amerta via WhatsApp jika butuh revisi tambahan.",
+        "Kesempatan perbaikan data untuk paket ini sudah habis. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.",
     };
   }
 
@@ -72,8 +72,8 @@ export async function submitClientPortalAction(
     ok: true,
     message:
       submission.revisions_used > 0
-        ? "Perbaikan data undangan berhasil disimpan! Tim Amerta telah menerima pembaruan Anda."
-        : "Data & foto undangan berhasil dikirim! Tim Amerta akan segera memproses undanganmu.",
+        ? "Perbaikan data undangan berhasil disimpan! Tim Elve telah menerima pembaruan Anda."
+        : "Data & foto undangan berhasil dikirim! Tim Elve akan segera memproses undanganmu.",
   };
 }
 

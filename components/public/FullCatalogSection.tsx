@@ -39,7 +39,7 @@ interface FullCatalogSectionProps {
   initialStyles?: ProductStyle[];
 }
 
-const PACKAGE_TIERS = ["Amerta Classic", "Amerta Premium", "Amerta Custom"] as const;
+const PACKAGE_TIERS = ["Elve Classic", "Elve Premium", "Elve Custom"] as const;
 
 const PRICE_OPTIONS: { value: PriceSortOption; label: string }[] = [
   { value: "popular", label: "Paling Diminati" },
@@ -561,7 +561,7 @@ export function FullCatalogSection({
                   Belum ada desain yang cocok
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-                  Reset kombinasi filter atau konsultasikan desain custom eksklusif bersama tim {settings.brand_name?.trim() || "Amerta"}.
+                  Reset kombinasi filter atau konsultasikan desain custom eksklusif bersama tim By Elve.
                 </p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
                   <button

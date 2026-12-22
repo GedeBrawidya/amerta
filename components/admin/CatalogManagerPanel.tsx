@@ -150,7 +150,7 @@ export function CatalogManagerPanel({
     "all" | "published" | "draft" | "missing-template"
   >("all");
   const [packageFilter, setPackageFilter] = useState<
-    "all" | "Amerta Classic" | "Amerta Premium" | "Amerta Custom"
+    "all" | "Elve Classic" | "Elve Premium" | "Elve Custom"
   >("all");
   const [styleFilter, setStyleFilter] = useState<"all" | ProductStyle>("all");
   const [sortBy, setSortBy] = useState<"urutan" | "terlaris" | "harga">("urutan");
@@ -952,16 +952,16 @@ export function CatalogManagerPanel({
             setPackageFilter(
               e.target.value as
                 | "all"
-                | "Amerta Classic"
-                | "Amerta Premium"
-                | "Amerta Custom"
+                | "Elve Classic"
+                | "Elve Premium"
+                | "Elve Custom"
             )
           }
         >
           <option value="all">Semua paket</option>
-          <option value="Amerta Classic">Amerta Classic</option>
-          <option value="Amerta Premium">Amerta Premium</option>
-          <option value="Amerta Custom">Amerta Custom</option>
+          <option value="Elve Classic">Elve Classic</option>
+          <option value="Elve Premium">Elve Premium</option>
+          <option value="Elve Custom">Elve Custom</option>
         </Select>
         <Select
           value={styleFilter}
@@ -1066,7 +1066,7 @@ export function CatalogManagerPanel({
                     </p>
                   </Td>
                   <Td className="whitespace-nowrap text-[13px] text-[var(--adm-text-muted)]">
-                    {getPackageTierLabel(item.gaya).replace("Amerta ", "")}
+                    {getPackageTierLabel(item.gaya).replace("Elve ", "")}
                   </Td>
                   <Td className="whitespace-nowrap tabular-nums">
                     <p className="font-medium text-[var(--adm-text)]">

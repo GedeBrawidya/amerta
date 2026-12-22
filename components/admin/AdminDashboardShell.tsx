@@ -136,7 +136,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         id: "keunggulan",
         label: "Keunggulan",
-        description: "Sesuaikan 4 poin keunggulan utama layanan Amerta.",
+        description: "Sesuaikan 4 poin keunggulan utama layanan Elve.",
       },
       {
         id: "faq",
@@ -294,7 +294,7 @@ export function AdminDashboardShell({
     [mergedClientSubmissions, referenceTime]
   );
 
-  const brandDisplay = settings.brand_name?.trim() || "Amerta";
+  const brandDisplay = settings.brand_name?.trim() || "Elve";
   const publishedCount = products.filter((p) => p.status === "published").length;
   const activePromoCount = products.filter((p) =>
     isProductPromoActive(p, referenceTime)

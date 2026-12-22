@@ -6,7 +6,7 @@ import { getPortfolioItems, getPublicSiteBundle } from "@/lib/db/repository";
 export const metadata: Metadata = {
   title: "Produk — Wedding Invitation, GuestBook Dashboard & Website",
   description:
-    "Jelajahi 3 produk utama Amerta: Wedding Invitation, GuestBook Dashboard, dan Website lengkap dengan portofolio dan daftar harga.",
+    "Jelajahi 3 produk utama Elve: Wedding Invitation, GuestBook Dashboard, dan Website lengkap dengan portofolio dan daftar harga.",
 };
 
 async function ProductPageContent() {

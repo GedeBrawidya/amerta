@@ -143,7 +143,7 @@ export function PackageAddonsSection({
     { scope: contentRef, dependencies: [activeTab] }
   );
 
-  // Micro-transition when switching Amerta Classic variant
+  // Micro-transition when switching Elve Classic variant
   const handleClassicVariantChange = (next: ClassicVariant) => {
     if (next === classicVariant) return;
     setClassicVariant(next);
@@ -228,7 +228,7 @@ export function PackageAddonsSection({
                     isClassic ? (
                       <div
                         role="group"
-                        aria-label="Pilih versi Amerta Classic"
+                        aria-label="Pilih versi Elve Classic"
                         className="mt-4 grid min-h-[52px] w-full grid-cols-2 items-center rounded-full border border-hairline bg-paper p-1"
                       >
                         <button
@@ -676,7 +676,7 @@ export function PackageAddonsSection({
               <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-hairline pt-6 sm:flex-row sm:items-center">
                 <p className="text-xs text-ink-muted">
                   Butuh kombinasi add-ons khusus? Konsultasikan langsung dengan
-                  tim {settings.brand_name?.trim() || "Amerta"}.
+                  tim By Elve.
                 </p>
                 <a
                   href={waUrl}

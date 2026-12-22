@@ -593,7 +593,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               </nav>
 
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ice/60">
-                Amerta Digital Atelier · {data.eventDateLabel}
+                By Elve · {data.eventDateLabel}
               </p>
             </motion.div>
           ) : null}

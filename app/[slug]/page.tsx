@@ -33,7 +33,7 @@ export async function generateMetadata({
     };
   }
   return {
-    title: `${submission.client_label} — Undangan Digital Amerta`,
+    title: `${submission.client_label} — Undangan Digital Elve`,
     description:
       submission.opening_quote ||
       `Undangan pernikahan digital ${submission.client_label}.`,

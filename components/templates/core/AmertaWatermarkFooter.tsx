@@ -67,13 +67,13 @@ export function AmertaWatermarkFooter({
           href={instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Amerta Studio"
+          aria-label="By Elve"
           className="flex shrink-0 items-center transition-opacity hover:opacity-90"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logoSrc}
-            alt="Amerta Studio"
+            alt="By Elve"
             className="h-6 w-auto max-w-[66px] object-contain"
           />
         </a>
@@ -90,7 +90,7 @@ export function AmertaWatermarkFooter({
             className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.2em]"
             style={{ color: theme.accent }}
           >
-            Made with love · Amerta
+            Made with love · By Elve
           </p>
         </div>
 
@@ -100,7 +100,7 @@ export function AmertaWatermarkFooter({
             href={instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Instagram Amerta"
+            aria-label="Instagram By Elve"
             className="flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
             style={{
               border: `1px solid ${theme.border}`,
@@ -113,7 +113,7 @@ export function AmertaWatermarkFooter({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="WhatsApp Amerta"
+            aria-label="WhatsApp By Elve"
             className="flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
             style={{
               border: `1px solid ${theme.border}`,
