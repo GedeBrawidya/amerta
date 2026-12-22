@@ -1,7 +1,8 @@
 "use client";
 
-import { RotateCcw, Save } from "lucide-react";
-import { useState, useTransition } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useState, useTransition } from "react";
 import {
   resetSettingsSectionAction,
   updateBrandSettingsAction,
@@ -11,14 +12,24 @@ import {
   updateKeunggulanAction,
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
-import type { SiteSettings } from "@/lib/types";
 import { isSupportedVideoUrl } from "@/lib/media";
+import type { SiteSettings } from "@/lib/types";
 import { ImageUploadField } from "./ImageUploadField";
+import {
+  Button,
+  ConfirmDialog,
+  Field,
+  Input,
+  StickySaveBar,
+  Tabs,
+  Textarea,
+} from "./ui";
 
 interface SettingsPanelProps {
   settings: SiteSettings;
   section: "brand" | "hero" | "cta" | "keunggulan" | "footer";
   onNotify: (res: ActionResult) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const AMERTA_ACCENT_PRESETS = [
@@ -32,11 +43,13 @@ export function SettingsPanels({
   settings,
   section,
   onNotify,
+  onDirtyChange,
 }: SettingsPanelProps) {
   const [pending, startTransition] = useTransition();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"form" | "preview">("form");
 
-  // Brand state
+  // Brand
   const [brandName, setBrandName] = useState(settings.brand_name);
   const [logoUrl, setLogoUrl] = useState(settings.logo_url ?? "");
   const [footerLogoUrl, setFooterLogoUrl] = useState(
@@ -45,7 +58,7 @@ export function SettingsPanels({
   const [faviconUrl, setFaviconUrl] = useState(settings.favicon_url ?? "");
   const [accentColor, setAccentColor] = useState(settings.accent_color);
 
-  // Hero state
+  // Hero
   const [heroType, setHeroType] = useState<"image" | "video">(
     isSupportedVideoUrl(settings.hero_media_url) ? "video" : "image"
   );
@@ -59,7 +72,7 @@ export function SettingsPanels({
     settings.hero_scroll_label
   );
 
-  // CTA state
+  // CTA
   const [whatsappNumber, setWhatsappNumber] = useState(
     settings.whatsapp_number
   );
@@ -69,10 +82,10 @@ export function SettingsPanels({
   const [waGeneral, setWaGeneral] = useState(settings.wa_template_general);
   const [waProduct, setWaProduct] = useState(settings.wa_template_product);
 
-  // Keunggulan state
+  // Keunggulan
   const [keunggulan, setKeunggulan] = useState(settings.keunggulan_items);
 
-  // Footer state
+  // Footer
   const [tagline, setTagline] = useState(settings.tagline);
   const [footerCtaTitle, setFooterCtaTitle] = useState(
     settings.footer_cta_title
@@ -112,7 +125,58 @@ export function SettingsPanels({
     serviceHours !== settings.service_hours ||
     copyrightText !== settings.copyright_text;
 
-  const handleReset = () => {
+  const isDirty =
+    section === "brand"
+      ? isBrandDirty
+      : section === "hero"
+        ? isHeroDirty
+        : section === "cta"
+          ? isCtaDirty
+          : section === "keunggulan"
+            ? isKeunggulanDirty
+            : isFooterDirty;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
+  const resetLocalToSaved = () => {
+    if (section === "brand") {
+      setBrandName(settings.brand_name);
+      setLogoUrl(settings.logo_url ?? "");
+      setFooterLogoUrl(settings.footer_logo_url ?? "");
+      setFaviconUrl(settings.favicon_url ?? "");
+      setAccentColor(settings.accent_color);
+    } else if (section === "hero") {
+      setHeroType(
+        isSupportedVideoUrl(settings.hero_media_url) ? "video" : "image"
+      );
+      setHeroMediaUrl(settings.hero_media_url);
+      setHeroPosterUrl(settings.hero_poster_url);
+      setHeroHeadline(settings.hero_headline);
+      setHeroSubheadline(settings.hero_subheadline);
+      setHeroScrollLabel(settings.hero_scroll_label);
+    } else if (section === "cta") {
+      setWhatsappNumber(settings.whatsapp_number);
+      setCtaNavbarText(settings.cta_navbar_text);
+      setCtaFooterText(settings.cta_footer_text);
+      setCtaModalText(settings.cta_modal_text);
+      setWaGeneral(settings.wa_template_general);
+      setWaProduct(settings.wa_template_product);
+    } else if (section === "keunggulan") {
+      setKeunggulan(settings.keunggulan_items);
+    } else {
+      setTagline(settings.tagline);
+      setFooterCtaTitle(settings.footer_cta_title);
+      setInstagramUrl(settings.instagram_url);
+      setEmail(settings.email);
+      setServiceHours(settings.service_hours);
+      setCopyrightText(settings.copyright_text);
+    }
+  };
+
+  const handleResetDefault = () => {
     startTransition(async () => {
       const res = await resetSettingsSectionAction(section);
       setConfirmReset(false);
@@ -120,659 +184,663 @@ export function SettingsPanels({
     });
   };
 
-  const renderResetButton = () =>
-    confirmReset ? (
-      <div className="inline-flex items-center gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={handleReset}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-        >
-          <span>Ya, Reset</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmReset(false)}
-          className="inline-flex min-h-[40px] items-center rounded-full border border-ice bg-white px-4 py-2 text-xs font-semibold text-midnight hover:bg-surface-soft"
-        >
-          Batal
-        </button>
-      </div>
-    ) : (
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => setConfirmReset(true)}
-        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep hover:bg-surface-soft disabled:opacity-50"
-      >
-        <RotateCcw className="h-3.5 w-3.5" />
-        <span>Reset Bawaan</span>
-      </button>
-    );
+  const handleMoveKeunggulan = (idx: number, direction: -1 | 1) => {
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= keunggulan.length) return;
+    setKeunggulan((prev) => {
+      const copy = [...prev];
+      const temp = copy[idx];
+      copy[idx] = copy[targetIdx];
+      copy[targetIdx] = temp;
+      return copy;
+    });
+  };
 
-  if (section === "brand") {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          startTransition(async () => {
-            const res = await updateBrandSettingsAction({
-              brand_name: brandName,
-              logo_url: logoUrl || null,
-              footer_logo_url: footerLogoUrl || null,
-              favicon_url: faviconUrl || null,
-              accent_color: accentColor,
-            });
-            onNotify(res);
-          });
-        }}
-        className="space-y-6 rounded-2xl border border-ice bg-white p-6 shadow-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-midnight">
-              Modul Brand &amp; Warna
-            </h2>
-            <p className="text-sm text-midnight/70">
-              Ubah nama brand, logo navbar &amp; footer, favicon, dan warna aksen utama.
-            </p>
-          </div>
-          {renderResetButton()}
-        </div>
+  const heroCanSave =
+    (heroType === "video" ? isSupportedVideoUrl(heroMediaUrl) : Boolean(heroMediaUrl.trim()));
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Nama Brand
-            </label>
-            <input
-              type="text"
-              required
-              value={brandName}
-              onChange={(e) => setBrandName(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Warna Aksen Utama
-            </label>
-            <div className="mt-1.5 flex items-center gap-2">
-              <input
-                type="color"
-                value={/^#[0-9A-Fa-f]{6}$/.test(accentColor) ? accentColor : "#A27A41"}
-                onChange={(e) => setAccentColor(e.target.value.toUpperCase())}
-                aria-label="Pilih warna aksen"
-                className="h-[44px] w-12 cursor-pointer rounded-xl border border-ice bg-white p-1"
-              />
-              <input
-                type="text"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                placeholder="#A27A41"
-                className="min-h-[44px] flex-1 rounded-xl border border-ice px-3.5 font-mono text-sm uppercase"
-              />
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {AMERTA_ACCENT_PRESETS.map((preset) => (
-                <button
-                  key={preset.hex}
-                  type="button"
-                  onClick={() => setAccentColor(preset.hex)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                    accentColor.toUpperCase() === preset.hex
-                      ? "border-midnight bg-paper-alt text-midnight"
-                      : "border-ice bg-white text-ink-muted hover:border-accent"
-                  }`}
-                >
-                  <span
-                    className="h-2.5 w-2.5 rounded-full border border-black/10"
-                    style={{ backgroundColor: preset.hex }}
-                  />
-                  <span>{preset.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <ImageUploadField
-          label="Logo Navbar"
-          value={logoUrl}
-          onChange={setLogoUrl}
-          folder="brand"
-        />
-        <ImageUploadField
-          label="Logo Footer"
-          value={footerLogoUrl}
-          onChange={setFooterLogoUrl}
-          folder="brand"
-        />
-        <ImageUploadField
-          label="Favicon"
-          value={faviconUrl}
-          onChange={setFaviconUrl}
-          folder="brand"
-        />
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={pending || !isBrandDirty}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : isBrandDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
-          </button>
-        </div>
-      </form>
-    );
-  }
-
-  if (section === "hero") {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          startTransition(async () => {
-            const res = await updateHeroSettingsAction({
-              hero_type: heroType,
-              hero_media_url: heroMediaUrl,
-              hero_poster_url: heroPosterUrl,
-              hero_headline: heroHeadline,
-              hero_subheadline: heroSubheadline,
-              hero_scroll_label: heroScrollLabel,
-            });
-            onNotify(res);
-          });
-        }}
-        className="space-y-5 rounded-2xl border border-ice bg-white p-6 shadow-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-midnight">
-              Modul Hero (Full Screen)
-            </h2>
-            <p className="text-sm text-midnight/70">
-              Pilih latar belakang gambar atau link video embed beserta teks pemancing scroll.
-            </p>
-          </div>
-          {renderResetButton()}
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Tipe Media Hero
-          </label>
-          {heroType !== settings.hero_type ? (
-            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-              Tipe tersimpan sebelumnya tidak cocok dengan URL medianya. Form memilih {heroType === "image" ? "Gambar" : "Video"} secara otomatis; simpan untuk memperbaikinya.
-            </p>
-          ) : null}
-          <div className="mt-2 flex gap-3">
-            {(["image", "video"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={heroType === t}
-                onClick={() => {
-                  if (t === heroType) return;
-                  if (t === "image") {
-                    setHeroType("image");
-                    setHeroMediaUrl(
-                      isSupportedVideoUrl(heroMediaUrl)
-                        ? heroPosterUrl
-                        : heroMediaUrl
-                    );
-                  } else {
-                    setHeroType("video");
-                    if (!isSupportedVideoUrl(heroMediaUrl)) setHeroMediaUrl("");
-                  }
-                }}
-                className={`min-h-[42px] rounded-xl border px-5 text-xs font-semibold uppercase ${
-                  heroType === t
-                    ? "border-accent bg-accent text-white"
-                    : "border-ice bg-surface-soft text-deep"
-                }`}
-              >
-                {t === "image" ? "Gambar" : "Video Embed Link"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {heroType === "image" ? (
-          <ImageUploadField
-            label="Media Gambar Hero"
-            value={heroMediaUrl}
-            onChange={(url) => {
-              setHeroMediaUrl(url);
-              setHeroPosterUrl(url);
-            }}
-            folder="hero"
-          />
-        ) : (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-                Link Video Embed (YouTube / Vimeo / MP4)
-              </label>
-              <input
-                type="text"
-                required
-                value={heroMediaUrl}
-                onChange={(e) => setHeroMediaUrl(e.target.value)}
-                placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-              />
-              {heroMediaUrl && !isSupportedVideoUrl(heroMediaUrl) ? (
-                <p className="mt-1.5 text-xs text-red-700">
-                  URL ini bukan sumber video. Gunakan link YouTube, Vimeo, Google Drive, atau file MP4/WebM/OGG.
-                </p>
-              ) : null}
-            </div>
-            <ImageUploadField
-              label="Gambar Poster Fallback (jika video gagal dimuat)"
-              value={heroPosterUrl}
-              onChange={setHeroPosterUrl}
-              folder="hero"
-            />
-          </div>
-        )}
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Headline Pemancing Scroll
-          </label>
-          <input
-            type="text"
-            required
-            value={heroHeadline}
-            onChange={(e) => setHeroHeadline(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Sub-Headline
-          </label>
-          <textarea
-            rows={2}
-            required
-            value={heroSubheadline}
-            onChange={(e) => setHeroSubheadline(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-ice p-3 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Teks Indikator Scroll
-          </label>
-          <input
-            type="text"
-            required
-            value={heroScrollLabel}
-            onChange={(e) => setHeroScrollLabel(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={
-              pending ||
-              !isHeroDirty ||
-              (heroType === "video" && !isSupportedVideoUrl(heroMediaUrl)) ||
-              (heroType === "image" && !heroMediaUrl.trim())
-            }
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : isHeroDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
-          </button>
-        </div>
-      </form>
-    );
-  }
-
-  if (section === "cta") {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          startTransition(async () => {
-            const res = await updateCtaSettingsAction({
-              whatsapp_number: whatsappNumber,
-              cta_navbar_text: ctaNavbarText,
-              cta_footer_text: ctaFooterText,
-              cta_modal_text: ctaModalText,
-              wa_template_general: waGeneral,
-              wa_template_product: waProduct,
-            });
-            onNotify(res);
-          });
-        }}
-        className="space-y-5 rounded-2xl border border-ice bg-white p-6 shadow-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-midnight">
-              Modul CTA &amp; WhatsApp
-            </h2>
-            <p className="text-sm text-midnight/70">
-              Semua tombol WhatsApp di website akan mengikuti nomor dan template di sini.
-            </p>
-          </div>
-          {renderResetButton()}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Nomor WhatsApp (cth: 6281234567890)
-            </label>
-            <input
-              type="text"
-              required
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Teks CTA Navbar
-            </label>
-            <input
-              type="text"
-              required
-              value={ctaNavbarText}
-              onChange={(e) => setCtaNavbarText(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Teks CTA Footer
-            </label>
-            <input
-              type="text"
-              required
-              value={ctaFooterText}
-              onChange={(e) => setCtaFooterText(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Teks Tombol Pesan di Modal
-            </label>
-            <input
-              type="text"
-              required
-              value={ctaModalText}
-              onChange={(e) => setCtaModalText(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Template Pesan Umum (Navbar / Footer / FAQ)
-          </label>
-          <textarea
-            rows={2}
-            required
-            value={waGeneral}
-            onChange={(e) => setWaGeneral(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-ice p-3 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Template Pesan Produk (Gunakan [nama desain] dan [harga])
-          </label>
-          <textarea
-            rows={2}
-            required
-            value={waProduct}
-            onChange={(e) => setWaProduct(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-ice p-3 text-sm"
-          />
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={pending || !isCtaDirty}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : isCtaDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
-          </button>
-        </div>
-      </form>
-    );
-  }
-
-  if (section === "keunggulan") {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          startTransition(async () => {
-            const res = await updateKeunggulanAction({
-              keunggulan_items: keunggulan,
-            });
-            onNotify(res);
-          });
-        }}
-        className="space-y-5 rounded-2xl border border-ice bg-white p-6 shadow-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-midnight">
-              Modul 4 Poin Keunggulan
-            </h2>
-            <p className="text-sm text-midnight/70">
-              Sesuaikan teks harga mulai, kecepatan pengerjaan, masa aktif, dan kebebasan edit.
-            </p>
-          </div>
-          {renderResetButton()}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {keunggulan.map((item, idx) => (
-            <div
-              key={item.key}
-              className="space-y-3 rounded-2xl border border-ice bg-surface-soft p-4"
-            >
-              <span className="text-xs font-bold uppercase tracking-wider text-accent">
-                Kartu {idx + 1}
-              </span>
-              <input
-                type="text"
-                required
-                value={item.label}
-                onChange={(e) =>
-                  setKeunggulan((prev) =>
-                    prev.map((p, i) =>
-                      i === idx ? { ...p, label: e.target.value } : p
-                    )
-                  )
-                }
-                placeholder="Label (cth: Harga)"
-                className="min-h-[40px] w-full rounded-xl border border-ice bg-white px-3 text-xs font-semibold"
-              />
-              <input
-                type="text"
-                required
-                value={item.value}
-                onChange={(e) =>
-                  setKeunggulan((prev) =>
-                    prev.map((p, i) =>
-                      i === idx ? { ...p, value: e.target.value } : p
-                    )
-                  )
-                }
-                placeholder="Judul Utama (cth: Mulai dari Rp69k)"
-                className="min-h-[42px] w-full rounded-xl border border-ice bg-white px-3 text-sm font-semibold"
-              />
-              <textarea
-                rows={2}
-                required
-                value={item.description}
-                onChange={(e) =>
-                  setKeunggulan((prev) =>
-                    prev.map((p, i) =>
-                      i === idx ? { ...p, description: e.target.value } : p
-                    )
-                  )
-                }
-                className="w-full rounded-xl border border-ice bg-white p-2.5 text-xs"
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={pending || !isKeunggulanDirty}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>{pending ? "Menyimpan..." : isKeunggulanDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
-          </button>
-        </div>
-      </form>
-    );
-  }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    startTransition(async () => {
+      let res: ActionResult;
+      if (section === "brand") {
+        res = await updateBrandSettingsAction({
+          brand_name: brandName,
+          logo_url: logoUrl || null,
+          footer_logo_url: footerLogoUrl || null,
+          favicon_url: faviconUrl || null,
+          accent_color: accentColor,
+        });
+      } else if (section === "hero") {
+        res = await updateHeroSettingsAction({
+          hero_type: heroType,
+          hero_media_url: heroMediaUrl,
+          hero_poster_url: heroPosterUrl,
+          hero_headline: heroHeadline,
+          hero_subheadline: heroSubheadline,
+          hero_scroll_label: heroScrollLabel,
+        });
+      } else if (section === "cta") {
+        res = await updateCtaSettingsAction({
+          whatsapp_number: whatsappNumber,
+          cta_navbar_text: ctaNavbarText,
+          cta_footer_text: ctaFooterText,
+          cta_modal_text: ctaModalText,
+          wa_template_general: waGeneral,
+          wa_template_product: waProduct,
+        });
+      } else if (section === "keunggulan") {
+        res = await updateKeunggulanAction({ keunggulan_items: keunggulan });
+      } else {
+        res = await updateFooterSettingsAction({
+          tagline,
+          footer_cta_title: footerCtaTitle,
+          instagram_url: instagramUrl,
+          email,
+          service_hours: serviceHours,
+          copyright_text: copyrightText,
+        });
+      }
+      onNotify(res);
+    });
+  };
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        startTransition(async () => {
-          const res = await updateFooterSettingsAction({
-            tagline,
-            footer_cta_title: footerCtaTitle,
-            instagram_url: instagramUrl,
-            email,
-            service_hours: serviceHours,
-            copyright_text: copyrightText,
-          });
-          onNotify(res);
-        });
-      }}
-      className="space-y-5 rounded-2xl border border-ice bg-white p-6 shadow-xs"
-    >
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-serif text-2xl font-semibold text-midnight">
-            Modul Footer &amp; Kontak
-          </h2>
-          <p className="text-sm text-midnight/70">
-            Atur tagline, teks ajakan akhir, sosial media, jam layanan, dan hak cipta.
-          </p>
+        <div className="lg:hidden">
+          <Tabs
+            items={[
+              { id: "form", label: "Form" },
+              { id: "preview", label: "Preview" },
+            ]}
+            value={mobilePane}
+            onChange={setMobilePane}
+            ariaLabel="Tampilan pengaturan"
+          />
         </div>
-        {renderResetButton()}
+        <div className="ml-auto">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={pending}
+            onClick={() => setConfirmReset(true)}
+          >
+            Reset bawaan
+          </Button>
+        </div>
       </div>
 
-      <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-          Judul Ajakan Akhir Footer
-        </label>
-        <input
-          type="text"
-          required
-          value={footerCtaTitle}
-          onChange={(e) => setFooterCtaTitle(e.target.value)}
-          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
+      <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Left: Form */}
+          <div
+            className={`space-y-5 lg:col-span-7 ${
+              mobilePane === "preview" ? "hidden lg:block" : ""
+            }`}
+          >
+            {section === "brand" ? (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label="Nama brand" required>
+                    <Input
+                      type="text"
+                      required
+                      value={brandName}
+                      onChange={(e) => setBrandName(e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label="Warna aksen utama"
+                    helper="Format hex 6 digit, misalnya #A27A41."
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={
+                          /^#[0-9A-Fa-f]{6}$/.test(accentColor)
+                            ? accentColor
+                            : "#A27A41"
+                        }
+                        onChange={(e) =>
+                          setAccentColor(e.target.value.toUpperCase())
+                        }
+                        aria-label="Pilih warna aksen"
+                        className="h-10 w-11 cursor-pointer rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] p-1"
+                      />
+                      <Input
+                        type="text"
+                        value={accentColor}
+                        onChange={(e) => setAccentColor(e.target.value)}
+                        placeholder="#A27A41"
+                      />
+                    </div>
+                  </Field>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {AMERTA_ACCENT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.hex}
+                      type="button"
+                      onClick={() => setAccentColor(preset.hex)}
+                      className={`inline-flex h-8 items-center gap-2 rounded-[6px] border px-2.5 text-[12px] font-medium transition-colors ${
+                        accentColor.toUpperCase() === preset.hex
+                          ? "border-[var(--adm-primary)] bg-[var(--adm-surface)] text-[var(--adm-text)]"
+                          : "border-[var(--adm-border)] bg-[var(--adm-surface)] text-[var(--adm-text-muted)] hover:border-[var(--adm-border-strong)]"
+                      }`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-[3px] border border-black/10"
+                        style={{ backgroundColor: preset.hex }}
+                      />
+                      <span>{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <ImageUploadField
+                  label="Logo navbar"
+                  value={logoUrl}
+                  onChange={setLogoUrl}
+                  folder="brand"
+                />
+                <ImageUploadField
+                  label="Logo footer"
+                  value={footerLogoUrl}
+                  onChange={setFooterLogoUrl}
+                  folder="brand"
+                />
+                <ImageUploadField
+                  label="Favicon"
+                  value={faviconUrl}
+                  onChange={setFaviconUrl}
+                  folder="brand"
+                />
+              </>
+            ) : null}
+
+            {section === "hero" ? (
+              <>
+                <Field
+                  label="Tipe media hero"
+                  helper={
+                    heroType !== settings.hero_type
+                      ? `Tipe sebelumnya disesuaikan otomatis ke ${heroType === "image" ? "Gambar" : "Video"}. Simpan untuk memperbarui.`
+                      : undefined
+                  }
+                >
+                  <div className="flex gap-2">
+                    {(["image", "video"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={heroType === t}
+                        onClick={() => {
+                          if (t === heroType) return;
+                          if (t === "image") {
+                            setHeroType("image");
+                            setHeroMediaUrl(
+                              isSupportedVideoUrl(heroMediaUrl)
+                                ? heroPosterUrl
+                                : heroMediaUrl
+                            );
+                          } else {
+                            setHeroType("video");
+                            if (!isSupportedVideoUrl(heroMediaUrl)) {
+                              setHeroMediaUrl("");
+                            }
+                          }
+                        }}
+                        className={`h-9 rounded-[6px] border px-4 text-[13px] font-medium transition-colors ${
+                          heroType === t
+                            ? "border-[var(--adm-primary)] bg-[var(--adm-primary)] text-white"
+                            : "border-[var(--adm-border-strong)] bg-[var(--adm-surface)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
+                        }`}
+                      >
+                        {t === "image" ? "Gambar" : "Video embed"}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+
+                {heroType === "image" ? (
+                  <ImageUploadField
+                    label="Media gambar hero"
+                    value={heroMediaUrl}
+                    onChange={(url) => {
+                      setHeroMediaUrl(url);
+                      setHeroPosterUrl(url);
+                    }}
+                    folder="hero"
+                  />
+                ) : (
+                  <>
+                    <Field
+                      label="Link video embed"
+                      helper="Gunakan tautan YouTube, Vimeo, Google Drive, atau file MP4/WebM/OGG."
+                      error={
+                        heroMediaUrl && !isSupportedVideoUrl(heroMediaUrl)
+                          ? "URL ini belum dikenali sebagai sumber video yang didukung."
+                          : undefined
+                      }
+                      required
+                    >
+                      <Input
+                        type="text"
+                        required
+                        value={heroMediaUrl}
+                        onChange={(e) => setHeroMediaUrl(e.target.value)}
+                        placeholder="https://youtube.com/watch?v=..."
+                      />
+                    </Field>
+                    <ImageUploadField
+                      label="Gambar poster cadangan"
+                      helper="Tampil jika video gagal dimuat."
+                      value={heroPosterUrl}
+                      onChange={setHeroPosterUrl}
+                      folder="hero"
+                    />
+                  </>
+                )}
+
+                <Field label="Headline utama" required>
+                  <Input
+                    type="text"
+                    required
+                    value={heroHeadline}
+                    onChange={(e) => setHeroHeadline(e.target.value)}
+                  />
+                </Field>
+                <Field label="Sub-headline" required>
+                  <Textarea
+                    rows={2}
+                    required
+                    value={heroSubheadline}
+                    onChange={(e) => setHeroSubheadline(e.target.value)}
+                  />
+                </Field>
+                <Field label="Teks indikator scroll" required>
+                  <Input
+                    type="text"
+                    required
+                    value={heroScrollLabel}
+                    onChange={(e) => setHeroScrollLabel(e.target.value)}
+                  />
+                </Field>
+              </>
+            ) : null}
+
+            {section === "cta" ? (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Nomor WhatsApp"
+                    helper="Gunakan format internasional, contoh 6281234567890."
+                    required
+                  >
+                    <Input
+                      type="text"
+                      required
+                      value={whatsappNumber}
+                      onChange={(e) => setWhatsappNumber(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Teks tombol navbar" required>
+                    <Input
+                      type="text"
+                      required
+                      value={ctaNavbarText}
+                      onChange={(e) => setCtaNavbarText(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Teks tombol footer" required>
+                    <Input
+                      type="text"
+                      required
+                      value={ctaFooterText}
+                      onChange={(e) => setCtaFooterText(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Teks tombol di detail desain" required>
+                    <Input
+                      type="text"
+                      required
+                      value={ctaModalText}
+                      onChange={(e) => setCtaModalText(e.target.value)}
+                    />
+                  </Field>
+                </div>
+
+                <Field
+                  label="Template pesan umum"
+                  helper="Dipakai oleh tombol di navbar, footer, dan FAQ."
+                  required
+                >
+                  <Textarea
+                    rows={2}
+                    required
+                    value={waGeneral}
+                    onChange={(e) => setWaGeneral(e.target.value)}
+                  />
+                </Field>
+                <Field
+                  label="Template pesan produk"
+                  helper="Gunakan [nama desain] dan [harga] sebagai variabel otomatis."
+                  required
+                >
+                  <Textarea
+                    rows={2}
+                    required
+                    value={waProduct}
+                    onChange={(e) => setWaProduct(e.target.value)}
+                  />
+                </Field>
+              </>
+            ) : null}
+
+            {section === "keunggulan" ? (
+              <div className="space-y-4">
+                {keunggulan.map((item, idx) => (
+                  <div
+                    key={item.key}
+                    className="space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[13px] font-semibold text-[var(--adm-text)]">
+                        Poin {idx + 1}
+                      </p>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => handleMoveKeunggulan(idx, -1)}
+                          aria-label="Geser ke atas"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--adm-border)] text-[var(--adm-text-muted)] hover:bg-[var(--adm-surface-subtle)] disabled:opacity-35"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === keunggulan.length - 1}
+                          onClick={() => handleMoveKeunggulan(idx, 1)}
+                          aria-label="Geser ke bawah"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[var(--adm-border)] text-[var(--adm-text-muted)] hover:bg-[var(--adm-surface-subtle)] disabled:opacity-35"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Field label="Label singkat" required>
+                        <Input
+                          type="text"
+                          required
+                          value={item.label}
+                          onChange={(e) =>
+                            setKeunggulan((prev) =>
+                              prev.map((p, i) =>
+                                i === idx ? { ...p, label: e.target.value } : p
+                              )
+                            )
+                          }
+                        />
+                      </Field>
+                      <Field label="Judul utama" required>
+                        <Input
+                          type="text"
+                          required
+                          value={item.value}
+                          onChange={(e) =>
+                            setKeunggulan((prev) =>
+                              prev.map((p, i) =>
+                                i === idx ? { ...p, value: e.target.value } : p
+                              )
+                            )
+                          }
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Penjelasan" required>
+                      <Textarea
+                        rows={2}
+                        required
+                        value={item.description}
+                        onChange={(e) =>
+                          setKeunggulan((prev) =>
+                            prev.map((p, i) =>
+                              i === idx
+                                ? { ...p, description: e.target.value }
+                                : p
+                            )
+                          )
+                        }
+                      />
+                    </Field>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {section === "footer" ? (
+              <>
+                <Field label="Judul ajakan akhir footer" required>
+                  <Input
+                    type="text"
+                    required
+                    value={footerCtaTitle}
+                    onChange={(e) => setFooterCtaTitle(e.target.value)}
+                  />
+                </Field>
+                <Field label="Tagline brand" required>
+                  <Textarea
+                    rows={2}
+                    required
+                    value={tagline}
+                    onChange={(e) => setTagline(e.target.value)}
+                  />
+                </Field>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label="Link Instagram" required>
+                    <Input
+                      type="text"
+                      required
+                      value={instagramUrl}
+                      onChange={(e) => setInstagramUrl(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Email kontak" required>
+                    <Input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Jam layanan" required>
+                    <Input
+                      type="text"
+                      required
+                      value={serviceHours}
+                      onChange={(e) => setServiceHours(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Teks hak cipta" required>
+                    <Input
+                      type="text"
+                      required
+                      value={copyrightText}
+                      onChange={(e) => setCopyrightText(e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {/* Right: Live Preview */}
+          <div
+            className={`lg:col-span-5 ${
+              mobilePane === "form" ? "hidden lg:block" : ""
+            }`}
+          >
+            <div className="sticky top-20 space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] p-5">
+              <p className="text-[13px] font-semibold text-[var(--adm-text)]">
+                Preview
+              </p>
+
+              {section === "brand" ? (
+                <div className="space-y-4 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5">
+                  <div className="flex items-center gap-3">
+                    {logoUrl ? (
+                      <div className="relative h-10 w-24">
+                        <Image
+                          src={logoUrl}
+                          alt={brandName}
+                          fill
+                          unoptimized
+                          className="object-contain object-left"
+                        />
+                      </div>
+                    ) : null}
+                    <span className="font-serif text-[22px] font-semibold text-[var(--adm-text)]">
+                      {brandName || "Nama brand"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 border-t border-[var(--adm-border)] pt-3">
+                    <span
+                      className="h-6 w-6 rounded-[4px] border border-black/10"
+                      style={{
+                        backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(accentColor)
+                          ? accentColor
+                          : "#A27A41",
+                      }}
+                    />
+                    <span className="text-[13px] text-[var(--adm-text-muted)]">
+                      Aksen aktif: {accentColor}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+
+              {section === "hero" ? (
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[#092119] text-white">
+                  {heroType === "image" && heroMediaUrl ? (
+                    <Image
+                      src={heroMediaUrl}
+                      alt={heroHeadline}
+                      fill
+                      unoptimized
+                      className="object-cover opacity-55"
+                    />
+                  ) : heroPosterUrl ? (
+                    <Image
+                      src={heroPosterUrl}
+                      alt={heroHeadline}
+                      fill
+                      unoptimized
+                      className="object-cover opacity-55"
+                    />
+                  ) : null}
+                  <div className="relative z-10 flex h-full flex-col justify-end p-5">
+                    <p className="font-serif text-[18px] font-semibold leading-snug">
+                      {heroHeadline || "Headline hero"}
+                    </p>
+                    <p className="mt-1 text-[12px] text-white/80">
+                      {heroSubheadline || "Sub-headline hero"}
+                    </p>
+                    <p className="mt-3 text-[11px] font-medium text-[#e7dccc]">
+                      {heroScrollLabel || "Gulir ke bawah"}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {section === "cta" ? (
+                <div className="space-y-4 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="rounded-[6px] bg-[var(--adm-primary)] px-3 py-1.5 text-[12px] font-medium text-white">
+                      {ctaNavbarText || "Tombol navbar"}
+                    </span>
+                    <span className="rounded-[6px] border border-[var(--adm-border-strong)] px-3 py-1.5 text-[12px] font-medium text-[var(--adm-text)]">
+                      {ctaFooterText || "Tombol footer"}
+                    </span>
+                    <span className="rounded-[6px] bg-[#faf5ec] px-3 py-1.5 text-[12px] font-medium text-[#7a5a2b]">
+                      {ctaModalText || "Tombol detail"}
+                    </span>
+                  </div>
+                  <div className="space-y-2 border-t border-[var(--adm-border)] pt-3 text-[12px]">
+                    <p className="text-[var(--adm-text-muted)]">
+                      Nomor: <strong className="text-[var(--adm-text)]">{whatsappNumber}</strong>
+                    </p>
+                    <p className="rounded-[6px] bg-[var(--adm-surface-subtle)] p-2.5 text-[var(--adm-text)]">
+                      {waGeneral}
+                    </p>
+                    <p className="rounded-[6px] bg-[var(--adm-surface-subtle)] p-2.5 text-[var(--adm-text)]">
+                      {waProduct}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {section === "keunggulan" ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                  {keunggulan.map((item) => (
+                    <div
+                      key={item.key}
+                      className="rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-3.5"
+                    >
+                      <p className="text-[12px] font-medium text-[var(--adm-accent-gold)]">
+                        {item.label}
+                      </p>
+                      <p className="mt-0.5 text-[14px] font-semibold text-[var(--adm-text)]">
+                        {item.value}
+                      </p>
+                      <p className="mt-1 text-[12px] text-[var(--adm-text-muted)]">
+                        {item.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {section === "footer" ? (
+                <div className="space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[#0f2920] p-5 text-white">
+                  <p className="font-serif text-[18px] font-semibold">
+                    {footerCtaTitle || "Judul ajakan akhir"}
+                  </p>
+                  <p className="text-[12px] text-white/75">
+                    {tagline || "Tagline brand"}
+                  </p>
+                  <div className="space-y-1 border-t border-white/15 pt-3 text-[12px] text-white/80">
+                    <p>{email}</p>
+                    <p>{serviceHours}</p>
+                    <p className="pt-2 text-white/55">{copyrightText}</p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <StickySaveBar
+          dirty={isDirty}
+          saving={pending}
+          canSave={section === "hero" ? heroCanSave : true}
+          onReset={resetLocalToSaved}
+          saveLabel="Simpan"
         />
-      </div>
+      </form>
 
-      <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-          Tagline Brand
-        </label>
-        <textarea
-          rows={2}
-          required
-          value={tagline}
-          onChange={(e) => setTagline(e.target.value)}
-          className="mt-1.5 w-full rounded-xl border border-ice p-3 text-sm"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Link Instagram
-          </label>
-          <input
-            type="text"
-            required
-            value={instagramUrl}
-            onChange={(e) => setInstagramUrl(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Email Kontak
-          </label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Jam Layanan
-          </label>
-          <input
-            type="text"
-            required
-            value={serviceHours}
-            onChange={(e) => setServiceHours(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Teks Hak Cipta
-          </label>
-          <input
-            type="text"
-            required
-            value={copyrightText}
-            onChange={(e) => setCopyrightText(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
-        </div>
-      </div>
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={pending || !isFooterDirty}
-          className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-deep disabled:opacity-50"
-        >
-          <Save className="h-4 w-4" />
-          <span>{pending ? "Menyimpan..." : isFooterDirty ? "Simpan & Publish" : "Tidak ada perubahan"}</span>
-        </button>
-      </div>
-    </form>
+      <ConfirmDialog
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        loading={pending}
+        title="Reset pengaturan ke bawaan?"
+        description="Seluruh nilai pada bagian ini akan dikembalikan ke pengaturan awal Amerta."
+        confirmLabel="Ya, reset"
+        onConfirm={handleResetDefault}
+      />
+    </div>
   );
 }
