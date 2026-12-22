@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  /* Official Amerta Palette */
-  --amerta-midnight: #1B262C;
-  --amerta-deep: #0F4C75;
-  --amerta-accent: #3282B8;
-  --amerta-ice: #BBE1FA;
+  /* Official Amerta Palette — Emerald & Champagne Gold */
+  --amerta-midnight: #092119;
+  --amerta-deep: #1C4D3C;
+  --amerta-accent: #A27A41;
+  --amerta-ice: #E7DCCC;
+  --amerta-sage: #768772;
 
   /* Architectural Paper & Ink Tokens derived from Amerta Palette */
-  --amerta-paper: #F4F7FA;
-  --amerta-paper-alt: #EBF2F8;
-  --amerta-ink-secondary: #546876;
-  --amerta-hairline: #D9E4EE;
-  --amerta-hairline-dark: rgba(187, 225, 250, 0.2);
+  --amerta-paper: #F7F3EC;
+  --amerta-paper-alt: #EFE8DC;
+  --amerta-ink-secondary: #5B6B58;
+  --amerta-hairline: #DDD2C1;
+  --amerta-hairline-dark: rgba(231, 220, 204, 0.22);
 
   /* Strict Corner Radii */
   --radius-sm: 2px;
@@ -28,19 +29,34 @@
   --color-deep: var(--amerta-deep);
   --color-accent: var(--amerta-accent);
   --color-ice: var(--amerta-ice);
+  --color-sage: var(--amerta-sage);
   --color-paper: var(--amerta-paper);
   --color-paper-alt: var(--amerta-paper-alt);
+  --color-surface-soft: var(--amerta-paper-alt);
   --color-ink-muted: var(--amerta-ink-secondary);
   --color-hairline: var(--amerta-hairline);
 
-  --font-display: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
+  --font-display: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-script: var(--font-great-vibes), "Great Vibes", cursive;
   --font-cinzel: var(--font-cinzel-google), "Cinzel", Georgia, serif;
   --font-allura: var(--font-allura-google), "Allura", cursive;
   --font-dm-sans: var(--font-dm-sans-google), "DM Sans", sans-serif;
+}
+
+.font-poppins {
+  font-family: var(--font-poppins);
+}
+
+.font-calligraphy {
+  font-family: var(--font-allura-google), var(--font-great-vibes), cursive;
+}
+
+.font-bodoni {
+  font-family: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
 }
 
 .font-cinzel {
@@ -93,28 +109,28 @@ body {
   padding-inline: clamp(1.25rem, 4vw, 3.5rem);
 }
 
-/* Fluid Editorial Display Scale (refined wedding atelier hierarchy) */
+/* Fluid Editorial Display Scale (Plus Jakarta Sans & Poppins hierarchy) */
 .text-editorial-hero {
-  font-family: var(--font-serif);
-  font-size: clamp(2.65rem, 5.4vw, 5.25rem);
-  font-weight: 500;
-  line-height: 1.03;
-  letter-spacing: -0.02em;
+  font-family: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4.75rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
 }
 
 .text-editorial-display {
-  font-family: var(--font-sans);
-  font-size: clamp(1.85rem, 3.3vw, 3.1rem);
-  font-weight: 400;
-  line-height: 1.14;
-  letter-spacing: -0.024em;
+  font-family: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.85rem, 3.2vw, 3rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
 }
 
 .text-editorial-title {
-  font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
-  font-weight: 500;
-  line-height: 1.18;
+  font-family: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.22;
   letter-spacing: -0.015em;
 }
 
@@ -152,25 +168,25 @@ body {
   border-radius: var(--radius-sm);
 }
 
-/* Signature Stacked Paper 3D Shadow Formula (adapted to Amerta Ice/Midnight palette) */
+/* Signature Stacked Paper 3D Shadow Formula (adapted to Emerald & Champagne Gold palette) */
 .shadow-paper-3d {
   box-shadow:
-    1px 1px 0 #dce8f2,
-    2px 2px 0 #c7d9e8,
-    3px 3px 0 #b2c9dd,
-    4px 4px 0 #9db9d1,
-    0 22px 44px -12px rgba(27, 38, 44, 0.24),
-    0 8px 18px -6px rgba(27, 38, 44, 0.14);
+    1px 1px 0 #ede5d8,
+    2px 2px 0 #e2d6c3,
+    3px 3px 0 #d5c6ae,
+    4px 4px 0 #c6b496,
+    0 22px 44px -12px rgba(9, 33, 25, 0.24),
+    0 8px 18px -6px rgba(9, 33, 25, 0.14);
 }
 
 .shadow-paper-dark {
   box-shadow:
-    1px 1px 0 rgba(187, 225, 250, 0.34),
-    2px 2px 0 rgba(50, 130, 184, 0.34),
-    3px 3px 0 rgba(15, 76, 117, 0.45),
-    4px 4px 0 rgba(27, 38, 44, 0.65),
-    0 22px 44px -12px rgba(9, 15, 19, 0.55),
-    0 8px 18px -6px rgba(9, 15, 19, 0.35);
+    1px 1px 0 rgba(231, 220, 204, 0.32),
+    2px 2px 0 rgba(162, 122, 65, 0.34),
+    3px 3px 0 rgba(28, 77, 60, 0.45),
+    4px 4px 0 rgba(9, 33, 25, 0.65),
+    0 22px 44px -12px rgba(4, 15, 11, 0.58),
+    0 8px 18px -6px rgba(4, 15, 11, 0.38);
 }
 
 /* Tactile Pinned Paper Curl (curled bottom corners lifting off the surface) */

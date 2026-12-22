@@ -199,10 +199,10 @@ export function PackageAddonsSection({
             return (
               <article
                 key={tier.id}
-                className={`pkg-stagger-item relative flex flex-col justify-between rounded-[6px] border p-7 sm:p-8 ${
+                className={`pkg-stagger-item relative flex flex-col justify-between overflow-hidden rounded-[22px] border p-6 transition-[border-color,box-shadow] duration-300 sm:p-7 md:rounded-[26px] ${
                   tier.highlighted
-                    ? "order-first border-midnight/45 bg-white shadow-[0_18px_36px_-14px_rgba(27,38,44,0.14)] md:order-none"
-                    : "border-hairline bg-white"
+                    ? "order-first border-accent/50 bg-white shadow-[0_18px_40px_-16px_rgba(28,77,60,0.18)] md:order-none [@media(hover:hover)]:hover:border-accent"
+                    : "border-hairline bg-white shadow-[0_10px_28px_-18px_rgba(28,77,60,0.14)] [@media(hover:hover)]:hover:border-deep/40 [@media(hover:hover)]:hover:shadow-[0_18px_36px_-16px_rgba(28,77,60,0.18)]"
                 }`}
               >
                 <div>
@@ -217,7 +217,7 @@ export function PackageAddonsSection({
                       </p>
                     </div>
                     {tier.badge ? (
-                      <span className="inline-flex shrink-0 items-center rounded-full bg-midnight px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-white">
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-accent px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white shadow-xs">
                         {tier.badge}
                       </span>
                     ) : null}
@@ -229,7 +229,7 @@ export function PackageAddonsSection({
                       <div
                         role="group"
                         aria-label="Pilih versi Amerta Classic"
-                        className="mt-4 grid min-h-[52px] w-full grid-cols-2 items-center rounded-full border border-midnight/15 bg-paper/50 p-1"
+                        className="mt-4 grid min-h-[52px] w-full grid-cols-2 items-center rounded-full border border-hairline bg-paper p-1"
                       >
                         <button
                           type="button"
@@ -239,8 +239,8 @@ export function PackageAddonsSection({
                           }
                           className={`min-h-[44px] w-full rounded-full px-3 py-2 font-sans text-xs font-semibold transition-all duration-200 ${
                             classicVariant === "text-only"
-                              ? "bg-midnight text-white shadow-sm"
-                              : "text-ink-muted hover:text-midnight"
+                              ? "bg-deep text-white shadow-xs"
+                              : "text-ink-muted hover:text-deep"
                           }`}
                         >
                           Teks Saja
@@ -253,8 +253,8 @@ export function PackageAddonsSection({
                           }
                           className={`min-h-[44px] w-full rounded-full px-3 py-2 font-sans text-xs font-semibold transition-all duration-200 ${
                             classicVariant === "with-photo"
-                              ? "bg-midnight text-white shadow-sm"
-                              : "text-ink-muted hover:text-midnight"
+                              ? "bg-deep text-white shadow-xs"
+                              : "text-ink-muted hover:text-deep"
                           }`}
                         >
                           Dengan Foto
@@ -295,7 +295,11 @@ export function PackageAddonsSection({
                     {tier.chips.map((chip) => (
                       <span
                         key={chip}
-                        className="inline-flex items-center rounded-full border border-midnight/15 bg-paper/60 px-3 py-1 font-sans text-xs font-semibold text-midnight"
+                        className={`inline-flex items-center rounded-full border px-3 py-1 font-sans text-xs font-semibold ${
+                          tier.highlighted
+                            ? "border-accent/25 bg-accent/10 text-deep"
+                            : "border-hairline bg-paper text-deep"
+                        }`}
                       >
                         {chip}
                       </span>
@@ -304,14 +308,16 @@ export function PackageAddonsSection({
 
                   {/* 4. Differentiating Features */}
                   <div className={`mt-6 ${morphClass}`}>
-                    <p className="font-sans text-xs font-semibold uppercase tracking-wider text-midnight/70">
+                    <p className="font-sans text-xs font-semibold uppercase tracking-wider text-ink-muted">
                       {tier.plusHeading || "Yang kamu dapat:"}
                     </p>
                     <ul className="mt-3 space-y-2.5 text-[14px] leading-snug text-midnight">
                       {tier.highlights.map((feat) => (
                         <li key={feat} className="flex items-start gap-2.5">
                           <Check
-                            className="mt-0.5 h-4 w-4 shrink-0 text-midnight"
+                            className={`mt-0.5 h-4 w-4 shrink-0 ${
+                              tier.highlighted ? "text-accent" : "text-deep"
+                            }`}
                             aria-hidden="true"
                           />
                           <span>{feat}</span>
@@ -387,38 +393,46 @@ export function PackageAddonsSection({
                 </div>
 
                 {/* 6. CTA Button */}
-                {tier.catalogHref ? (
-                  <Link
-                    href={tier.catalogHref}
-                    className={`mt-7 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-wider transition-all active:scale-[0.98] ${
-                      tier.highlighted
-                        ? "bg-midnight text-white hover:bg-midnight/90"
-                        : "border border-midnight/25 bg-white text-midnight hover:bg-midnight hover:text-white"
-                    }`}
-                  >
-                    <span>{tier.ctaLabel}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <a
-                    href={tierWaHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() =>
-                      trackAmertaEvent("cta_whatsapp", {
-                        source: `package_${tier.id}`,
-                      })
-                    }
-                    className={`mt-7 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-wider transition-all active:scale-[0.98] ${
-                      tier.highlighted
-                        ? "bg-midnight text-white hover:bg-midnight/90"
-                        : "border border-midnight/25 bg-white text-midnight hover:bg-midnight hover:text-white"
-                    }`}
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{tier.ctaLabel}</span>
-                  </a>
-                )}
+                <div
+                  className={`mt-7 -mx-6 -mb-6 rounded-t-[16px] border-t px-6 pt-4 pb-6 sm:-mx-7 sm:-mb-7 sm:px-7 sm:pb-7 ${
+                    tier.highlighted
+                      ? "border-accent/20 bg-accent/[0.06]"
+                      : "border-hairline/80 bg-paper/75"
+                  }`}
+                >
+                  {tier.catalogHref ? (
+                    <Link
+                      href={tier.catalogHref}
+                      className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-wider transition-all active:scale-[0.98] ${
+                        tier.highlighted
+                          ? "bg-accent text-white hover:bg-deep"
+                          : "border border-deep/30 bg-white text-deep hover:border-deep hover:bg-deep hover:text-white"
+                      }`}
+                    >
+                      <span>{tier.ctaLabel}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <a
+                      href={tierWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAmertaEvent("cta_whatsapp", {
+                          source: `package_${tier.id}`,
+                        })
+                      }
+                      className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-wider transition-all active:scale-[0.98] ${
+                        tier.highlighted
+                          ? "bg-accent text-white hover:bg-deep"
+                          : "border border-deep/30 bg-white text-deep hover:border-deep hover:bg-deep hover:text-white"
+                      }`}
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{tier.ctaLabel}</span>
+                    </a>
+                  )}
+                </div>
               </article>
             );
           })}
@@ -555,12 +569,13 @@ export function PackageAddonsSection({
         {/* Header */}
         <div className="flex flex-col justify-between gap-6 border-b border-hairline pb-7">
           <div className="pkg-header-reveal">
-            <span className="micro-label text-ink-muted">
+            <span className="micro-label text-accent">
               PILIH PAKET &amp; LAYANAN
             </span>
-            <h2 className="mt-2.5 text-editorial-title text-midnight">
-              Pilih <em className="italic text-midnight/75">paket</em> sesuai
-              kebutuhanmu.
+            <h2 className="mt-3 text-editorial-display text-midnight">
+              Pilih{" "}
+              <span className="font-serif italic text-deep">paket</span>{" "}
+              sesuai kebutuhanmu.
             </h2>
             <p className="mt-2.5 max-w-2xl text-sm text-ink-muted">
               {currentTabMeta.shortDesc}
@@ -584,8 +599,8 @@ export function PackageAddonsSection({
                   onClick={() => setActiveTab(tab.id)}
                   className={`min-h-[40px] rounded-full border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] transition-colors ${
                     isSelected
-                      ? "border-midnight bg-midnight text-white shadow-sm"
-                      : "border-midnight/15 bg-paper/45 text-ink-muted hover:border-midnight/35 hover:text-midnight"
+                      ? "border-deep bg-deep text-white shadow-sm"
+                      : "border-hairline bg-paper/60 text-ink-muted hover:border-deep/40 hover:text-deep"
                   }`}
                 >
                   {tab.label}
@@ -620,8 +635,8 @@ export function PackageAddonsSection({
                         onClick={() => setAddonCategory(cat.id)}
                         className={`rounded-full border px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-wider transition-all ${
                           active
-                            ? "border-midnight bg-midnight text-white"
-                            : "border-hairline bg-white text-midnight hover:border-midnight/40"
+                            ? "border-deep bg-deep text-white"
+                            : "border-hairline bg-white text-deep hover:border-accent/60 hover:text-accent"
                         }`}
                       >
                         {cat.label}
@@ -672,7 +687,7 @@ export function PackageAddonsSection({
                       source: "addons_consult",
                     })
                   }
-                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-midnight px-6 py-2 text-xs font-semibold text-white transition-colors hover:bg-midnight/90"
+                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-deep px-6 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent"
                 >
                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Konsultasi Add-Ons</span>

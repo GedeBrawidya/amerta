@@ -23,6 +23,7 @@ const FOOTER_NAV_ITEMS = [
 
 export function FooterSection({ settings }: FooterSectionProps) {
   const pathname = usePathname();
+  const isHome = pathname === "/";
   const waUrl = getGeneralWhatsAppUrl(settings);
   const logoSrc = settings.footer_logo_url || settings.logo_url;
 
@@ -44,21 +45,35 @@ export function FooterSection({ settings }: FooterSectionProps) {
   };
 
   return (
-    <footer
-      data-header-theme="dark"
-      className="relative overflow-hidden bg-midnight text-white"
-    >
-      {/* Seamless vertical opacity gradient: 0% at top (blends with #1B262C) -> 50% mid -> 100% solid #0F4C75 at bottom */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,76,117,0)_0%,rgba(15,76,117,0.50)_50%,rgba(15,76,117,1)_100%)]"
-      />
+    <div className={isHome ? "bg-midnight" : "bg-paper pt-4 sm:pt-6"}>
+      <footer
+        data-header-theme="dark"
+        className={`relative overflow-hidden text-white ${
+          isHome
+            ? "bg-[linear-gradient(180deg,#092119_0%,#0E2E23_35%,#1C4D3C_100%)]"
+            : "rounded-t-[28px] border-t border-ice/15 bg-[linear-gradient(180deg,#1C4D3C_0%,#133A2C_52%,#092119_100%)] sm:rounded-t-[40px]"
+        }`}
+      >
+        {/* Subtle top gradient sheen tailored to adjacent section */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 ${
+            isHome
+              ? "h-24 bg-[linear-gradient(180deg,rgba(9,33,25,1)_0%,rgba(9,33,25,0)_100%)]"
+              : "h-28 bg-[linear-gradient(180deg,rgba(231,220,204,0.12)_0%,rgba(28,77,60,0)_100%)]"
+          }`}
+        />
+        {/* Subtle champagne gold ambient glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 right-[10%] h-64 w-64 rounded-full bg-[#A27A41]/12 blur-3xl"
+        />
 
       <div className="amerta-container relative z-10 pt-20 pb-10">
         {/* Upper Asymmetric Conversion Block (1.15fr : 1fr) */}
         <div className="grid grid-cols-1 gap-8 border-b border-ice/20 pb-14 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
-            <span className="micro-label text-ice/80">
+            <span className="micro-label text-accent">
               {`${(settings.brand_name?.trim() || "AMERTA").toUpperCase()} STUDIO`}
             </span>
             <h2 className="mt-4 text-editorial-display text-white">
@@ -193,7 +208,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
             <button
               type="button"
               onClick={handleBackToTopHome}
-              className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-[2px] border border-ice/35 bg-white/5 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ice transition-colors hover:bg-ice hover:text-midnight"
+              className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-full border border-ice/35 bg-white/5 px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ice transition-colors hover:border-accent hover:bg-accent hover:text-white"
             >
               <span>Kembali ke Atas</span>
               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -207,6 +222,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
           <p>RP69K · 10 MENIT · 4 BULAN · EDIT SEPUASNYA</p>
         </div>
       </div>
-    </footer>
+      </footer>
+    </div>
   );
 }

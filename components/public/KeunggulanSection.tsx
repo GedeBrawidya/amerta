@@ -16,10 +16,10 @@ interface KeunggulanSectionProps {
 }
 
 const ARCH_THEMES = [
-  "bg-[linear-gradient(180deg,#1B262C_0%,#2C3E4A_100%)]",
-  "bg-[linear-gradient(180deg,#0F4C75_0%,#256C9C_100%)]",
-  "bg-[linear-gradient(180deg,#3282B8_0%,#6EB1DF_100%)]",
-  "bg-[linear-gradient(180deg,#253642_0%,#536E82_100%)]",
+  "bg-[linear-gradient(180deg,#092119_0%,#1C4D3C_100%)]",
+  "bg-[linear-gradient(180deg,#1C4D3C_0%,#2E6B55_100%)]",
+  "bg-[linear-gradient(180deg,#768772_0%,#586954_100%)]",
+  "bg-[linear-gradient(180deg,#A27A41_0%,#7F5D2E_100%)]",
 ];
 
 const NESTED_PREVIEWS = [
@@ -174,10 +174,10 @@ export function KeunggulanSection({ settings }: KeunggulanSectionProps) {
       {/* Top Display Typography Stage (Gradient Clipped Watermark Feel) */}
       <div className="amerta-container flex flex-1 flex-col items-center justify-center pt-6 pb-4 text-center">
         <h2 className="select-none font-sans text-[clamp(2.4rem,6vw,5.25rem)] font-normal leading-[1.16] tracking-[-0.035em]">
-          <span className="keunggulan-display-line block pb-[0.06em] bg-[linear-gradient(180deg,rgba(27,38,44,0.38)_0%,rgba(27,38,44,0.14)_100%)] bg-clip-text text-transparent">
+          <span className="keunggulan-display-line block pb-[0.06em] bg-[linear-gradient(180deg,rgba(9,33,25,0.4)_0%,rgba(9,33,25,0.14)_100%)] bg-clip-text text-transparent">
             Empat Keunggulan.
           </span>
-          <span className="keunggulan-display-line block pb-[0.12em] -mt-[0.08em] bg-[linear-gradient(180deg,rgba(27,38,44,0.34)_0%,rgba(27,38,44,0.12)_100%)] bg-clip-text text-transparent">
+          <span className="keunggulan-display-line block pb-[0.12em] -mt-[0.08em] bg-[linear-gradient(180deg,rgba(9,33,25,0.36)_0%,rgba(9,33,25,0.12)_100%)] bg-clip-text text-transparent">
             Satu Undangan Abadi.
           </span>
         </h2>

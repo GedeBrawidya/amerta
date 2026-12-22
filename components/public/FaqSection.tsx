@@ -1,11 +1,16 @@
 "use client";
 
-import { MessageCircle, Minus, Plus } from "lucide-react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
 import type { FaqItem, SiteSettings } from "@/lib/types";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface FaqSectionProps {
   faqs: FaqItem[];
@@ -13,8 +18,65 @@ interface FaqSectionProps {
 }
 
 export function FaqSection({ faqs, settings }: FaqSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const [openId, setOpenId] = useState<string | null>(faqs[0]?.id ?? null);
   const waUrl = getGeneralWhatsAppUrl(settings);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // Left header spill reveal
+        gsap.from(".faq-header-spill", {
+          y: 26,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.09,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 82%",
+            once: true,
+          },
+        });
+
+        // Right FAQ top divider hairline draw
+        gsap.from(".faq-top-line", {
+          scaleX: 0,
+          transformOrigin: "left center",
+          duration: 0.85,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: listRef.current,
+            start: "top 85%",
+            once: true,
+          },
+        });
+
+        // Cascading row-by-row "terspill" reveal
+        gsap.from(".faq-row-spill", {
+          y: 24,
+          opacity: 0,
+          duration: 0.62,
+          stagger: 0.075,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: listRef.current,
+            start: "top 84%",
+            once: true,
+          },
+        });
+      });
+
+      return () => mm.revert();
+    },
+    { scope: sectionRef, dependencies: [faqs.length] }
+  );
 
   const contactPrompt = (
     <div className="border-t border-hairline pt-6 space-y-3">
@@ -44,6 +106,7 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
   return (
     <section
       id="faq"
+      ref={sectionRef}
       data-header-theme="light"
       className="bg-paper-alt py-[var(--section-pad-y)] text-midnight"
     >
@@ -53,23 +116,26 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
           <div className="lg:col-span-4">
             <div className="lg:sticky lg:top-28 space-y-6">
               <div>
-                <span className="micro-label text-accent">
+                <span className="faq-header-spill micro-label inline-block text-accent">
                   PERTANYAAN UMUM
                 </span>
-                <h2 className="mt-4 text-editorial-display text-midnight">
+                <h2 className="faq-header-spill mt-4 text-editorial-display text-midnight">
                   Semua yang{" "}
                   <span className="font-serif italic text-deep">perlu</span>{" "}
                   kamu tahu.
                 </h2>
               </div>
 
-              <div className="hidden lg:block">{contactPrompt}</div>
+              <div className="faq-header-spill hidden lg:block">
+                {contactPrompt}
+              </div>
             </div>
           </div>
 
           {/* Right Column: Archetype 5 Editorial Ledger Rows */}
-          <div className="lg:col-span-8">
-            <div className="border-t border-hairline">
+          <div ref={listRef} className="lg:col-span-8">
+            <div className="faq-top-line h-px w-full bg-hairline" />
+            <div>
               {faqs.map((item, idx) => {
                 const isOpen = openId === item.id;
                 const numberLabel = String(idx + 1).padStart(2, "0");
@@ -77,7 +143,7 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
                 return (
                   <div
                     key={item.id}
-                    className="border-b border-hairline transition-colors"
+                    className="faq-row-spill border-b border-hairline transition-colors"
                   >
                     <button
                       type="button"
@@ -95,17 +161,18 @@ export function FaqSection({ faqs, settings }: FaqSectionProps) {
                       </span>
 
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] border transition-colors ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
                           isOpen
                             ? "border-accent bg-accent text-white"
-                            : "border-hairline bg-paper text-midnight group-hover:border-midnight"
+                            : "border-hairline bg-paper text-midnight group-hover:border-accent group-hover:text-deep"
                         }`}
                       >
-                        {isOpen ? (
-                          <Minus className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Plus className="h-4 w-4" aria-hidden="true" />
-                        )}
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isOpen ? "rotate-180" : "rotate-0"
+                          }`}
+                          aria-hidden="true"
+                        />
                       </span>
                     </button>
 

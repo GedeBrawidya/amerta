@@ -199,7 +199,7 @@ export function ClientPortalForm({
         <div
           className={`mt-6 rounded-2xl border px-5 py-4 text-sm ${
             isLocked
-              ? "border-slate-200 bg-slate-100 text-slate-700"
+              ? "border-hairline bg-paper-alt text-deep"
               : "border-ice bg-white text-midnight"
           }`}
         >
@@ -249,7 +249,7 @@ export function ClientPortalForm({
                 value={groomName}
                 onChange={(e) => setGroomName(e.target.value)}
                 placeholder="Contoh: Raka Pratama, S.T. (Raka)"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -262,7 +262,7 @@ export function ClientPortalForm({
                 value={brideName}
                 onChange={(e) => setBrideName(e.target.value)}
                 placeholder="Contoh: Nadia Kusuma, S.Psi. (Nadia)"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -274,7 +274,7 @@ export function ClientPortalForm({
                 value={groomParents}
                 onChange={(e) => setGroomParents(e.target.value)}
                 placeholder="Putra dari Bpk. ... & Ibu ..."
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -286,7 +286,7 @@ export function ClientPortalForm({
                 value={brideParents}
                 onChange={(e) => setBrideParents(e.target.value)}
                 placeholder="Putri dari Bpk. ... & Ibu ..."
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -307,7 +307,7 @@ export function ClientPortalForm({
                 value={akadInfo}
                 onChange={(e) => setAkadInfo(e.target.value)}
                 placeholder="Contoh: Minggu, 20 Desember 2026 · 08.00 WIB · Masjid Al-Ikhlas Jakarta"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -319,7 +319,7 @@ export function ClientPortalForm({
                 value={resepsiInfo}
                 onChange={(e) => setResepsiInfo(e.target.value)}
                 placeholder="Contoh: Minggu, 20 Desember 2026 · 11.00 - 14.00 WIB · Ballroom Hotel ..."
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -331,7 +331,7 @@ export function ClientPortalForm({
                 value={mapsUrl}
                 onChange={(e) => setMapsUrl(e.target.value)}
                 placeholder="https://maps.app.goo.gl/..."
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -352,7 +352,7 @@ export function ClientPortalForm({
                 value={openingQuote}
                 onChange={(e) => setOpeningQuote(e.target.value)}
                 placeholder="Tuliskan doa, kutipan ayat, atau ucapan selamat datang untuk tamu..."
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-hairline bg-paper-alt/70 p-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -364,7 +364,7 @@ export function ClientPortalForm({
                 value={loveStory}
                 onChange={(e) => setLoveStory(e.target.value)}
                 placeholder="Pertemuan pertama, lamaran, hingga hari bahagia..."
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-hairline bg-paper-alt/70 p-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -377,7 +377,7 @@ export function ClientPortalForm({
                   value={musicNote}
                   onChange={(e) => setMusicNote(e.target.value)}
                   placeholder="Contoh: YouTube / Spotify / Judul lagu"
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
@@ -395,7 +395,7 @@ export function ClientPortalForm({
                       ? "Gelar adat/keraton, prosesi khusus, serta No. Rekening..."
                       : "Nama Bank, No. Rekening, & Atas Nama"
                   }
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -407,7 +407,7 @@ export function ClientPortalForm({
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                   placeholder="Contoh: 081234567890 atau 6281234567890"
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
             </div>

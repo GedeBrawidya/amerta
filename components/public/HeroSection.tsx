@@ -162,9 +162,16 @@ export function HeroSection({ settings }: HeroSectionProps) {
 
       {/* Centered Editorial Wedding Typography & Dual Pill CTAs */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center sm:px-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 sm:gap-7">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 sm:gap-6">
           {/* Giant Brand Wordmark */}
-          <h1 className="hero-entrance font-display text-[clamp(3rem,12.5vw,9.75rem)] font-normal uppercase leading-[0.88] tracking-[0.12em] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.22)]">
+          <h1
+            className="hero-entrance font-bodoni font-normal uppercase text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.22)]"
+            style={{
+              fontSize: "clamp(3.25rem, 12vw, 9.75rem)",
+              lineHeight: 0.88,
+              letterSpacing: "0.12em",
+            }}
+          >
             {settings.brand_name?.trim() || "AMERTA"}
           </h1>
 
@@ -186,7 +193,12 @@ export function HeroSection({ settings }: HeroSectionProps) {
                   x: 28,
                 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="font-serif text-[clamp(1.25rem,2.5vw,2rem)] font-normal italic leading-[1.25] tracking-[0.01em] text-ice/95 sm:whitespace-nowrap"
+                className="font-serif font-normal italic text-ice/95 sm:whitespace-nowrap"
+                style={{
+                  fontSize: "clamp(1.25rem, 2.2vw, 1.95rem)",
+                  lineHeight: 1.3,
+                  letterSpacing: "0.015em",
+                }}
               >
                 {ROTATING_HEADLINES[headlineIndex]}
               </motion.p>
@@ -194,7 +206,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
           </div>
 
           {/* 2 Solid Pill CTA Buttons: BOOK & VIEW CATALOG */}
-          <div className="hero-entrance pointer-events-auto flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+          <div className="hero-entrance pointer-events-auto mt-1 flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
             <a
               href={waUrl}
               target="_blank"

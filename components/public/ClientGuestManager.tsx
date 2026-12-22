@@ -42,11 +42,11 @@ function getTheme(slug: string) {
     };
   }
   return {
-    pageBg: "bg-slate-50 text-slate-900",
-    card: "border-slate-200 bg-white text-slate-900",
-    accentText: "text-[#0F4C75]",
-    btn: "bg-[#0F4C75] hover:bg-[#1B262C] text-white",
-    badge: "bg-sky-50 text-[#0F4C75] border-sky-200",
+    pageBg: "bg-paper text-midnight",
+    card: "border-hairline bg-white text-midnight",
+    accentText: "text-[#1C4D3C]",
+    btn: "bg-[#1C4D3C] hover:bg-[#092119] text-[#E7DCCC]",
+    badge: "bg-[#EFE8DC] text-[#1C4D3C] border-[#DDD2C1]",
   };
 }
 
@@ -238,14 +238,14 @@ export function ClientGuestManager({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama Tamu (Contoh: Bpk. Budi Santoso)"
-              className="sm:col-span-5 min-h-[42px] rounded-xl border border-slate-200 px-3.5 text-sm"
+              className="sm:col-span-5 min-h-[42px] rounded-xl border border-hairline px-3.5 text-sm"
             />
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="No. WhatsApp (opsional, 0812...)"
-              className="sm:col-span-4 min-h-[42px] rounded-xl border border-slate-200 px-3.5 text-sm"
+              className="sm:col-span-4 min-h-[42px] rounded-xl border border-hairline px-3.5 text-sm"
             />
             <button
               type="submit"
@@ -273,7 +273,7 @@ export function ClientGuestManager({
                 setPage(1);
               }}
               placeholder="Cari nama atau nomor tamu..."
-              className="min-h-[42px] w-full rounded-xl border border-slate-200 pl-10 pr-4 text-sm"
+              className="min-h-[42px] w-full rounded-xl border border-hairline pl-10 pr-4 text-sm"
             />
           </div>
 
@@ -299,7 +299,7 @@ export function ClientGuestManager({
                     <button
                       type="button"
                       onClick={() => handleCopy(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-hairline px-3 py-1.5 text-xs font-medium hover:bg-paper"
                     >
                       {copiedId === item.id ? (
                         <>
@@ -338,7 +338,7 @@ export function ClientGuestManager({
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+            <div className="flex items-center justify-between border-t border-hairline/70 pt-3 text-xs">
               <span>
                 Halaman {safePage} dari {totalPages}
               </span>
@@ -347,7 +347,7 @@ export function ClientGuestManager({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+                  className="rounded-lg border border-hairline px-3 py-1 disabled:opacity-40"
                 >
                   Prev
                 </button>
@@ -355,7 +355,7 @@ export function ClientGuestManager({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+                  className="rounded-lg border border-hairline px-3 py-1 disabled:opacity-40"
                 >
                   Next
                 </button>

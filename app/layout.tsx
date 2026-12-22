@@ -9,6 +9,7 @@ import {
   Great_Vibes,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
+  Poppins,
 } from "next/font/google";
 import Script from "next/script";
 import type { CSSProperties } from "react";
@@ -59,6 +60,13 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
+});
+
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
@@ -76,7 +84,7 @@ const greatVibes = Great_Vibes({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1B262C",
+  themeColor: "#092119",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -138,14 +146,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { settings } = await getPublicSiteBundle();
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
+  const rawAccent = settings.accent_color?.trim();
+  const isLegacyBlue =
+    !rawAccent ||
+    rawAccent.toLowerCase() === "#3282b8" ||
+    rawAccent.toLowerCase() === "#0f4c75";
+
   const styleVars = {
-    "--amerta-accent": settings.accent_color || "#3282B8",
+    "--amerta-accent": isLegacyBlue ? "#A27A41" : rawAccent,
   } as CSSProperties;
 
   return (
     <html
       lang="id"
-      className={`${bodoni.variable} ${cormorant.variable} ${jakarta.variable} ${jetbrains.variable} ${greatVibes.variable} ${cinzel.variable} ${allura.variable} ${dmSans.variable} antialiased`}
+      className={`${bodoni.variable} ${cormorant.variable} ${jakarta.variable} ${poppins.variable} ${jetbrains.variable} ${greatVibes.variable} ${cinzel.variable} ${allura.variable} ${dmSans.variable} antialiased`}
       style={styleVars}
     >
       <body className="min-h-screen flex flex-col bg-paper text-midnight selection:bg-ice selection:text-midnight">
