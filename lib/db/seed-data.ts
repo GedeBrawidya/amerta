@@ -12,7 +12,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   logo_url: "/images/amerta-dark.webp",
   footer_logo_url: "/images/amerta-white.png",
   favicon_url: "/images/amerta-dark.webp",
-  accent_color: "#3282B8",
+  accent_color: "#A27A41",
   tagline:
     "Undangan pernikahan digital yang tenang, berkelas, dan sepenuhnya milik Anda.",
   hero_type: "video",
@@ -119,107 +119,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "updated_at": "2026-12-08T08:00:00.000Z"
   },
   {
-    "id": "prod-kraton-arch",
-    "nama": "Kraton Arch",
-    "slug": "kraton-arch",
-    "gaya": [
-      "jawa"
-    ],
-    "harga": 179000,
-    "harga_promo": 159000,
-    "promo_aktif": true,
-    "promo_mulai": null,
-    "promo_selesai": null,
-    "label_promo": "Favorit Adat",
-    "featured_promo": true,
-    "jumlah_terjual": 96,
-    "override_best_seller": true,
-    "media": [
-      {
-        "type": "image",
-        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761890/Gemini_Generated_Image_bhrm1bbhrm1bbhrm.jpg",
-        "alt": "Preview desain undangan digital Kraton Arch Adat Jawa"
-      },
-      {
-        "type": "image",
-        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761889/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_2.jpg",
-        "alt": "Tampilan Wedding Day Giant Arch Kraton Arch"
-      },
-      {
-        "type": "video",
-        "url": "/videos/hero-amerta.mp4",
-        "alt": "Video highlight undangan Kraton Arch"
-      }
-    ],
-    "deskripsi": "Undangan digital full-width single-page scroll dengan potongan diagonal hero, Giant Arch Wedding Day, galeri masonry 4 kolom, timeline GSAP Love Story, serta parallax dark banner untuk Quote dan RSVP.",
-    "fitur": [
-      "Full-Width Diagonal Cut Hero + Blurred Card",
-      "Giant Arch Wedding Day & Live Streaming",
-      "4-Column Masonry Gallery + Video 16:9",
-      "Parallax Quote Banner & Split RSVP",
-      "3-Column Gift Cards + Shipping Address",
-      "Organic Wave Closing & Vendor Strip"
-    ],
-    "link_demo": "/demo/kraton-arch",
-    "status": "published",
-    "urutan": 2,
-    "created_at": "2026-12-08T09:00:00.000Z",
-    "updated_at": "2026-12-08T09:00:00.000Z"
-  },
-  {
-    "id": "prod-atelier-overlap",
-    "nama": "Atelier Overlap",
-    "slug": "atelier-overlap",
-    "gaya": [
-      "custom"
-    ],
-    "harga": 350000,
-    "harga_promo": 299000,
-    "promo_aktif": false,
-    "promo_mulai": null,
-    "promo_selesai": null,
-    "label_promo": null,
-    "featured_promo": false,
-    "jumlah_terjual": 64,
-    "override_best_seller": true,
-    "media": [
-      {
-        "type": "image",
-        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761873/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_1.jpg",
-        "alt": "Preview desain undangan digital Atelier Overlap Minimalist"
-      },
-      {
-        "type": "image",
-        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761871/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_3.jpg",
-        "alt": "Tampilan overlapping editorial Atelier Overlap"
-      },
-      {
-        "type": "image",
-        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761871/Gemini_Generated_Image_r5cu5gr5cu5gr5cu_1.jpg",
-        "alt": "Detail editorial Atelier Overlap Custom"
-      },
-      {
-        "type": "video",
-        "url": "/videos/hero-amerta.mp4",
-        "alt": "Video highlight undangan Atelier Overlap"
-      }
-    ],
-    "deskripsi": "High-fashion minimalist editorial dengan sudut tajam arsitektural, garis hairline 1px animasi, single-corner arch hero, video & quote card overlapping lintas-section, serta frosted RSVP parallax.",
-    "fitur": [
-      "Asymmetric 3-Part Editorial Hero + Vertical Date",
-      "5-Part Horizontal Bride & Groom Row",
-      "Overlapping Video & Floating Quote Bridge",
-      "3-Column Staggered Dark Gallery Band",
-      "Asymmetric Frosted RSVP Parallax Module",
-      "Closing Monogram & Flush Cutout Accent"
-    ],
-    "link_demo": "/demo/atelier-overlap",
-    "status": "published",
-    "urutan": 3,
-    "created_at": "2026-12-08T10:00:00.000Z",
-    "updated_at": "2026-12-08T10:00:00.000Z"
-  },
-  {
     "id": "prod-kraton-storybook",
     "nama": "Kraton Storybook",
     "slug": "kraton-storybook",
@@ -234,7 +133,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "label_promo": "Tema Jawa Baru",
     "featured_promo": true,
     "jumlah_terjual": 18,
-    "override_best_seller": false,
+    "override_best_seller": true,
     "media": [
       {
         "type": "image",
@@ -263,9 +162,57 @@ export const DEFAULT_PRODUCTS: Product[] = [
     ],
     "link_demo": "/demo/kraton-storybook",
     "status": "published",
-    "urutan": 4,
+    "urutan": 2,
     "created_at": "2026-12-10T12:50:00.000Z",
     "updated_at": "2026-12-10T12:50:00.000Z"
+  },
+  {
+    "id": "prod-royal-balinese-heritage",
+    "nama": "Royal Balinese Heritage",
+    "slug": "balinese-heritage",
+    "gaya": [
+      "bali"
+    ],
+    "harga": 229000,
+    "harga_promo": 199000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Tema Bali Eksklusif",
+    "featured_promo": true,
+    "jumlah_terjual": 24,
+    "override_best_seller": true,
+    "media": [
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972946/pengantin_potrait_bali.jpg",
+        "alt": "Preview desain undangan digital Royal Balinese Heritage"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972939/pengantin_ladncape_bali.jpg",
+        "alt": "Tampilan lanskap pengantin adat Bali Royal Balinese Heritage"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796972935/back_balinese.jpg",
+        "alt": "Latar cat air ornamen Bali Royal Balinese Heritage"
+      }
+    ],
+    "deskripsi": "Undangan digital eksklusif bergaya Royal Balinese Heritage (Adat Bali) dengan ornamen ukiran Patra, Gapura Candi Bentar, Penjor, animasi pembuka sakral, serta iringan instrumen Rindik Bali.",
+    "fitur": [
+      "Opening Gapura Candi Bentar & Ornamen Ukiran Patra",
+      "Desktop Split-Screen & Mobile Viewport",
+      "Ilustrasi Pura Meru, Payung Tedung & Canang Sari",
+      "Countdown Pawiwahan, Our Story & Galeri Interaktif",
+      "RSVP Buku Tamu & Amplop Digital",
+      "Audio Latar Rindik Bali"
+    ],
+    "link_demo": "/demo/balinese-heritage",
+    "status": "published",
+    "urutan": 3,
+    "created_at": "2026-12-10T12:50:00.000Z",
+    "updated_at": "2026-12-22T02:00:00.000Z"
   }
 ];
 

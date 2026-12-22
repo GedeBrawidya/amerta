@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Suspense } from "react";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
-import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
+import { TemplateUnavailableState } from "@/components/templates/core/TemplateUnavailableState";
+import { hasTemplateInCode } from "@/components/templates/core/template-registry";
+import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { getProductBySlug, getPublicSiteBundle } from "@/lib/db/repository";
 
 export async function generateStaticParams() {
@@ -22,6 +24,15 @@ async function DemoContent({
 
   if (!product) {
     notFound();
+  }
+
+  if (!hasTemplateInCode(product.slug, product.id)) {
+    return (
+      <TemplateUnavailableState
+        productName={product.nama}
+        templateSlug={product.slug}
+      />
+    );
   }
 
   const productImages = product.media
@@ -113,24 +124,20 @@ async function DemoContent({
       : "Minggu, 20 Desember 2026 · 11.00 – 14.00 WIB · Glasshouse Pavilion, Senopati, Jakarta Selatan",
     mapsUrl: "https://maps.google.com",
     dressCodeColors: [
-      { hex: "#1B262C", name: "Midnight" },
-      { hex: "#0F4C75", name: "Deep Blue" },
-      { hex: "#BBE1FA", name: "Ice" },
-      { hex: "#F4F7FA", name: "Ivory" },
+      { hex: "#092119", name: "Obsidian Green" },
+      { hex: "#1C4D3C", name: "Emerald" },
+      { hex: "#768772", name: "Sage" },
+      { hex: "#A27A41", name: "Champagne Gold" },
+      { hex: "#E7DCCC", name: "Warm Linen" },
     ],
     dressCodePhoto: secondPhoto,
     liveStreamSchedule: "Minggu, 20 Desember 2026 · Pukul 08.30 WIB",
     liveStreamUrl: "https://youtube.com",
     videoUrl,
-    galleryPhotos:
-      product.slug === "atelier-overlap" || product.slug === "amerta-atelier"
-        ? Array.from({ length: 6 }, (_, i) => {
-            const pool = [coverPhoto, secondPhoto, thirdPhoto];
-            return pool[i % pool.length];
-          })
-        : Array.from({ length: 20 }, (_, i) =>
-            i % 2 === 0 ? coverPhoto : secondPhoto
-          ),
+    galleryPhotos: Array.from({ length: 12 }, (_, i) => {
+      const pool = [coverPhoto, secondPhoto, thirdPhoto];
+      return pool[i % pool.length];
+    }),
     closingQuote:
       "Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua, dan meningkatkan kualitas keturunan mereka.",
     closingQuoteSource: "Doa Pengantin",

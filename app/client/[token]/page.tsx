@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
-import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
+import type { InvitationData } from "@/components/templates/core/invitation-types";
 import {
   getClientSubmissionByToken,
   getRawDataBundle,
@@ -82,10 +82,11 @@ async function ClientPortalContent({
     resepsiInfo: submission.resepsi_info || "Hari, Tanggal · Jam · Lokasi Resepsi",
     mapsUrl: submission.maps_url || "https://maps.google.com",
     dressCodeColors: [
-      { hex: "#1B262C", name: "Midnight" },
-      { hex: "#0F4C75", name: "Deep Blue" },
-      { hex: "#BBE1FA", name: "Ice" },
-      { hex: "#F4F7FA", name: "Ivory" },
+      { hex: "#092119", name: "Obsidian Green" },
+      { hex: "#1C4D3C", name: "Emerald" },
+      { hex: "#768772", name: "Sage" },
+      { hex: "#A27A41", name: "Champagne Gold" },
+      { hex: "#E7DCCC", name: "Warm Linen" },
     ],
     dressCodePhoto: secondPhoto,
     liveStreamSchedule: submission.akad_info || "Siaran Langsung Pernikahan",
@@ -107,7 +108,7 @@ async function ClientPortalContent({
   return (
     <TemplateLiveEditor
       mode="client"
-      templateSlug={product?.slug ?? "svara-editorial"}
+      templateSlug={product?.slug ?? "kraton-storybook"}
       productId={submission.product_id}
       productName={submission.product_name}
       initialData={initialData}

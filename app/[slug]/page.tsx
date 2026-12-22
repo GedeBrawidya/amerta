@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { InvitationRenderer } from "@/components/templates/InvitationRenderer";
-import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
+import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
+import type { InvitationData } from "@/components/templates/core/invitation-types";
 import {
   getClientSubmissionBySlug,
   getRawDataBundle,
@@ -109,10 +109,11 @@ async function ClientInvitationContent({
     resepsiInfo: submission.resepsi_info || "Informasi acara resepsi",
     mapsUrl: submission.maps_url || "https://maps.google.com",
     dressCodeColors: [
-      { hex: "#1B262C", name: "Midnight" },
-      { hex: "#0F4C75", name: "Deep Blue" },
-      { hex: "#BBE1FA", name: "Ice" },
-      { hex: "#F4F7FA", name: "Ivory" },
+      { hex: "#092119", name: "Obsidian Green" },
+      { hex: "#1C4D3C", name: "Emerald" },
+      { hex: "#768772", name: "Sage" },
+      { hex: "#A27A41", name: "Champagne Gold" },
+      { hex: "#E7DCCC", name: "Warm Linen" },
     ],
     dressCodePhoto: secondPhoto,
     liveStreamSchedule: submission.akad_info || "Siaran Langsung Pernikahan",
@@ -135,6 +136,7 @@ async function ClientInvitationContent({
     <InvitationRenderer
       templateSlug={product?.slug}
       productId={submission.product_id}
+      productName={product?.nama ?? submission.product_name}
       data={invitationData}
     />
   );

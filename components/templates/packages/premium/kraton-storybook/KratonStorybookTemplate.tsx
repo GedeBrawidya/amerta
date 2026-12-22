@@ -25,7 +25,7 @@ import {
 } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WEDDING_DATA, type WeddingEventItem } from "@/src/data/weddingData";
-import type { InvitationData } from "./AmertaPremium-SvaraEditorial";
+import type { InvitationData } from "@/components/templates/core/invitation-types";
 
 const EASE_ROYAL = [0.22, 1, 0.36, 1] as const;
 

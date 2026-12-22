@@ -31,45 +31,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { parseVideoUrl } from "@/lib/media";
 import { useSmoothScroll } from "@/components/public/SmoothScrollProvider";
 
-export interface InvitationData {
-  coupleTitle: string;
-  monogram: string;
-  guestName: string;
-  eventDateLabel: string;
-  eventLocationLabel: string;
-  targetDateIso: string;
-  coverPhoto: string;
-  quote3Lines: string;
-  quoteSource?: string;
-  groomName: string;
-  groomParents: string;
-  groomPhoto: string;
-  groomInstagram?: string;
-  brideName: string;
-  brideParents: string;
-  bridePhoto: string;
-  brideInstagram?: string;
-  loveStories: { year: string; title: string; body: string }[];
-  akadTitle: string;
-  akadInfo: string;
-  resepsiTitle: string;
-  resepsiInfo: string;
-  mapsUrl: string;
-  dressCodeColors: { hex: string; name: string }[];
-  dressCodePhoto: string;
-  liveStreamSchedule: string;
-  liveStreamUrl: string;
-  videoUrl: string;
-  galleryPhotos: string[];
-  closingQuote: string;
-  closingQuoteSource: string;
-  giftPhoto: string;
-  bankAccountText: string;
-  giftConfirmWaNumber?: string;
-  backHref?: string;
-  backLabel?: string;
-  audioUrl?: string; // Opsional: URL file MP3 backsound
-}
+export type { InvitationData } from "@/components/templates/core/invitation-types";
+import type { InvitationData } from "@/components/templates/core/invitation-types";
 
 const EASE_LUXURY = [0.22, 1, 0.36, 1] as const;
 
