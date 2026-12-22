@@ -67,7 +67,9 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
 
 let writeLock: Promise<void> = Promise.resolve();
 
-export async function readLocalStore(): Promise<LocalStoreData> {
+export async function readLocalStore(options?: {
+  strict?: boolean;
+}): Promise<LocalStoreData> {
   const pg = getPgClient();
   let pgFailed = false;
   if (pg) {
@@ -79,14 +81,17 @@ export async function readLocalStore(): Promise<LocalStoreData> {
         return normalizeStore(rows[0].value);
       }
       const initial = createInitialStore();
-      await writeLocalStore(initial).catch(() => {});
+      await writeLocalStoreUnlocked(initial).catch(() => {});
       return initial;
     } catch (err) {
       pgFailed = true;
       console.warn(
-        "[amerta/kv] readLocalStore PG failed, falling back:",
+        "[amerta/kv] readLocalStore PG failed:",
         err instanceof Error ? err.message : String(err)
       );
+      if (options?.strict) {
+        throw err;
+      }
     }
   }
 
@@ -132,7 +137,8 @@ export async function mutateLocalStore<T>(
 ): Promise<T> {
   let result!: T;
   const run = writeLock.then(async () => {
-    const current = await readLocalStore();
+    // strict: true prevents silently overwriting amerta_kv with an empty store on transient DB read errors
+    const current = await readLocalStore({ strict: true });
     result = await updater(current);
     await writeLocalStoreUnlocked(current);
   });

@@ -1402,36 +1402,58 @@ export function KratonStorybookTemplate({
             {/* 2 Glassmorphism Event Cards */}
             <div className="mt-7 space-y-5">
               {[
-                {
-                  ...WEDDING_DATA.event.akad,
-                  title: data?.akadTitle?.trim() || WEDDING_DATA.event.akad.title,
-                  dayDate:
-                    data?.akadInfo?.split("·")[0]?.trim() ||
-                    WEDDING_DATA.event.akad.dayDate,
-                  time:
-                    data?.akadInfo?.split("·")[1]?.trim() ||
-                    WEDDING_DATA.event.akad.time,
-                  venue:
-                    data?.akadInfo?.split("·")[2]?.trim() ||
-                    WEDDING_DATA.event.akad.venue,
-                  mapsUrl: data?.mapsUrl?.trim() || WEDDING_DATA.event.akad.mapsUrl,
-                },
-                {
-                  ...WEDDING_DATA.event.resepsi,
-                  title:
-                    data?.resepsiTitle?.trim() ||
-                    WEDDING_DATA.event.resepsi.title,
-                  dayDate:
-                    data?.resepsiInfo?.split("·")[0]?.trim() ||
-                    WEDDING_DATA.event.resepsi.dayDate,
-                  time:
-                    data?.resepsiInfo?.split("·")[1]?.trim() ||
-                    WEDDING_DATA.event.resepsi.time,
-                  venue:
-                    data?.resepsiInfo?.split("·")[2]?.trim() ||
-                    WEDDING_DATA.event.resepsi.venue,
-                  mapsUrl: data?.mapsUrl?.trim() || WEDDING_DATA.event.resepsi.mapsUrl,
-                },
+                ...(data?.event1Enabled !== false
+                  ? [
+                      {
+                        ...WEDDING_DATA.event.akad,
+                        title: data?.akadTitle?.trim() || WEDDING_DATA.event.akad.title,
+                        dayDate:
+                          data?.event1Date?.trim() ||
+                          data?.akadInfo?.split("·")[0]?.trim() ||
+                          WEDDING_DATA.event.akad.dayDate,
+                        time:
+                          data?.event1Time?.trim() ||
+                          data?.akadInfo?.split("·")[1]?.trim() ||
+                          WEDDING_DATA.event.akad.time,
+                        venue:
+                          data?.event1Venue?.trim() ||
+                          data?.akadInfo?.split("·")[2]?.trim() ||
+                          WEDDING_DATA.event.akad.venue,
+                        address:
+                          data?.event1Address?.trim() ||
+                          data?.akadInfo?.split("·").slice(3).join(", ").trim() ||
+                          WEDDING_DATA.event.akad.address,
+                        mapsUrl: data?.mapsUrl?.trim() || WEDDING_DATA.event.akad.mapsUrl,
+                      },
+                    ]
+                  : []),
+                ...(data?.event2Enabled !== false
+                  ? [
+                      {
+                        ...WEDDING_DATA.event.resepsi,
+                        title:
+                          data?.resepsiTitle?.trim() ||
+                          WEDDING_DATA.event.resepsi.title,
+                        dayDate:
+                          data?.event2Date?.trim() ||
+                          data?.resepsiInfo?.split("·")[0]?.trim() ||
+                          WEDDING_DATA.event.resepsi.dayDate,
+                        time:
+                          data?.event2Time?.trim() ||
+                          data?.resepsiInfo?.split("·")[1]?.trim() ||
+                          WEDDING_DATA.event.resepsi.time,
+                        venue:
+                          data?.event2Venue?.trim() ||
+                          data?.resepsiInfo?.split("·")[2]?.trim() ||
+                          WEDDING_DATA.event.resepsi.venue,
+                        address:
+                          data?.event2Address?.trim() ||
+                          data?.resepsiInfo?.split("·").slice(3).join(", ").trim() ||
+                          WEDDING_DATA.event.resepsi.address,
+                        mapsUrl: data?.mapsUrl?.trim() || WEDDING_DATA.event.resepsi.mapsUrl,
+                      },
+                    ]
+                  : []),
               ].map(
                 (evt, idx) => (
                   <motion.div

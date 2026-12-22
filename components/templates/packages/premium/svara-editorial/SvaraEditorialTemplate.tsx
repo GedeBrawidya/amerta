@@ -1048,47 +1048,51 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </h3>
               </div>
 
-              <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
-                <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
-                  BAGIAN I
-                </span>
-                <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
-                  {data.akadTitle}
-                </h4>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  {data.akadInfo}
-                </p>
-                <a
-                  href={data.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
-                >
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>Lihat Lokasi</span>
-                </a>
-              </div>
+              {data.event1Enabled !== false && (
+                <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
+                    BAGIAN I
+                  </span>
+                  <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                    {data.akadTitle}
+                  </h4>
+                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                    {data.akadInfo}
+                  </p>
+                  <a
+                    href={data.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>Lihat Lokasi</span>
+                  </a>
+                </div>
+              )}
 
-              <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
-                <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
-                  BAGIAN II
-                </span>
-                <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
-                  {data.resepsiTitle}
-                </h4>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  {data.resepsiInfo}
-                </p>
-                <a
-                  href={data.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
-                >
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>Buka Google Maps</span>
-                </a>
-              </div>
+              {data.event2Enabled !== false && (
+                <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
+                    {data.event1Enabled !== false ? "BAGIAN II" : "BAGIAN I"}
+                  </span>
+                  <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                    {data.resepsiTitle}
+                  </h4>
+                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                    {data.resepsiInfo}
+                  </p>
+                  <a
+                    href={data.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>Buka Google Maps</span>
+                  </a>
+                </div>
+              )}
             </motion.div>
           </section>
 
@@ -1103,12 +1107,12 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   DRESS CODE GUIDE
                 </p>
                 <h3 className="mt-2 font-serif text-3xl font-medium text-[var(--text-primary)]">
-                  Palet Busana Tamu
+                  {data.dressCodeTitle?.trim() || "Palet Busana Tamu"}
                 </h3>
               </div>
 
-              <div className="flex items-center justify-center gap-5">
-                {data.dressCodeColors.slice(0, 4).map((swatch) => (
+              <div className="flex flex-wrap items-center justify-center gap-5">
+                {data.dressCodeColors.slice(0, 5).map((swatch) => (
                   <div
                     key={swatch.name}
                     className="group flex flex-col items-center gap-2"

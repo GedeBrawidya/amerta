@@ -186,8 +186,20 @@ function calendarHref(event: WeddingEventItem, coupleTitle: string) {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&location=${location}&ctz=Asia/Makassar`;
 }
 
+function contrastTextForHex(hex: string): string {
+  const clean = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#FAF5EC";
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? "#2C241E" : "#FAF5EC";
+}
+
 function formatCountdown(target: string) {
-  const diff = Math.max(0, new Date(target).getTime() - Date.now());
+  const targetMs = new Date(target).getTime();
+  if (Number.isNaN(targetMs)) return [0, 0, 0, 0];
+  const diff = Math.max(0, targetMs - Date.now());
   return [
     Math.floor(diff / 86_400_000),
     Math.floor((diff % 86_400_000) / 3_600_000),
@@ -276,21 +288,90 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
           alt: "Arya dan Candra berjalan di Taman Air Tirta Gangga",
         },
       ];
+  const event1Enabled = data?.event1Enabled !== false;
+  const event2Enabled = data?.event2Enabled !== false;
+  const enabledEvents = useMemo(() => {
+    const list: ("pawiwahan" | "resepsi")[] = [];
+    if (event1Enabled) list.push("pawiwahan");
+    if (event2Enabled) list.push("resepsi");
+    return list;
+  }, [event1Enabled, event2Enabled]);
+
+  const effectiveEventTab: "pawiwahan" | "resepsi" = enabledEvents.includes(eventTab)
+    ? eventTab
+    : enabledEvents[0] ?? "pawiwahan";
+
   const baseEvent =
-    eventTab === "pawiwahan" ? BALI.event.pawiwahan : BALI.event.resepsi;
+    effectiveEventTab === "pawiwahan" ? BALI.event.pawiwahan : BALI.event.resepsi;
   const activeEventInfo =
-    eventTab === "pawiwahan" ? data?.akadInfo : data?.resepsiInfo;
+    effectiveEventTab === "pawiwahan" ? data?.akadInfo : data?.resepsiInfo;
+  const activeParts = (activeEventInfo || "").split("·").map((s) => s.trim());
   const currentEvent = {
     ...baseEvent,
     title:
-      eventTab === "pawiwahan"
+      effectiveEventTab === "pawiwahan"
         ? data?.akadTitle?.trim() || baseEvent.title
         : data?.resepsiTitle?.trim() || baseEvent.title,
-    dayDate: activeEventInfo?.split("·")[0]?.trim() || baseEvent.dayDate,
-    time: activeEventInfo?.split("·")[1]?.trim() || baseEvent.time,
-    venue: activeEventInfo?.split("·")[2]?.trim() || baseEvent.venue,
+    dayDate:
+      (effectiveEventTab === "pawiwahan"
+        ? data?.event1Date?.trim()
+        : data?.event2Date?.trim()) ||
+      activeParts[0] ||
+      baseEvent.dayDate,
+    time:
+      (effectiveEventTab === "pawiwahan"
+        ? data?.event1Time?.trim()
+        : data?.event2Time?.trim()) ||
+      activeParts[1] ||
+      baseEvent.time,
+    venue:
+      (effectiveEventTab === "pawiwahan"
+        ? data?.event1Venue?.trim()
+        : data?.event2Venue?.trim()) ||
+      activeParts[2] ||
+      baseEvent.venue,
+    address:
+      (effectiveEventTab === "pawiwahan"
+        ? data?.event1Address?.trim()
+        : data?.event2Address?.trim()) ||
+      activeParts.slice(3).join(", ") ||
+      baseEvent.address,
     mapsUrl: data?.mapsUrl?.trim() || baseEvent.mapsUrl,
   };
+  const countdownTarget = data?.targetDateIso?.trim() || BALI.event.targetDateIso;
+  const dressCodeSwatches = useMemo(() => {
+    if (data?.dressCodeColors?.length) {
+      return data.dressCodeColors.map((swatch, idx) => ({
+        name: swatch.name?.trim() || `Warna ${idx + 1}`,
+        hex: swatch.hex?.trim() || "#C2954E",
+        textColor: contrastTextForHex(swatch.hex?.trim() || "#C2954E"),
+        tip:
+          BALI.dressCode.swatches[idx]?.tip ||
+          "Kenakan busana rapi bernuansa warna pilihan agar serasi bersama keluarga.",
+      }));
+    }
+    return [...BALI.dressCode.swatches];
+  }, [data?.dressCodeColors]);
+  const dressCodeTitle =
+    data?.dressCodeTitle?.trim() || "Warna Kehangatan Bali";
+  const dressCodeDescription =
+    data?.dressCodeDescription?.trim() || BALI.dressCode.description;
+  const closingParagraphs = useMemo(() => {
+    const raw = data?.closingQuote?.trim();
+    if (!raw) return [...BALI.closing.paragraphs];
+    return raw
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  }, [data?.closingQuote]);
+  const closingSignOff =
+    data?.closingQuoteSource?.trim() || BALI.closing.signOff;
+  const closingGreeting =
+    data?.closingGreeting !== undefined
+      ? data.closingGreeting.trim()
+      : "Om Shanti Shanti Shanti Om";
+  const closingHashtag =
+    data?.closingHashtag?.trim().replace(/^#/, "") || BALI.couple.hashtag;
   const title =
     data?.coupleTitle?.trim() ||
     `${BALI.couple.groomShort} & ${BALI.couple.brideShort}`;
@@ -352,11 +433,11 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
 
   useEffect(() => {
     const updateTimer = () =>
-      setCountdown(formatCountdown(BALI.event.targetDateIso));
+      setCountdown(formatCountdown(countdownTarget));
     updateTimer();
     const id = window.setInterval(updateTimer, 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [countdownTarget]);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
@@ -497,7 +578,8 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
     );
   };
 
-  const selectedSwatch = BALI.dressCode.swatches[activeSwatch];
+  const safeSwatchIdx = Math.min(activeSwatch, Math.max(0, dressCodeSwatches.length - 1));
+  const selectedSwatch = dressCodeSwatches[safeSwatchIdx] ?? BALI.dressCode.swatches[0];
 
   return (
     <main
@@ -1581,46 +1663,51 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   transition={{ duration: 0.8, ease: EASE_BALI }}
                 />
 
-                {/* Tab Switcher */}
-                <div className="flex rounded-xl border border-[#C2954E]/50 bg-[#2A1415]/70 p-1">
-                  {(["pawiwahan", "resepsi"] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setEventTab(tab)}
-                      className={`relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors ${
-                        eventTab === tab
-                          ? "text-[#2B2420]"
-                          : "text-[#FAF5EC]/75"
-                      }`}
-                    >
-                      {eventTab === tab ? (
-                        <motion.span
-                          layoutId="baliEventTab"
-                          className="absolute inset-0 rounded-lg bg-[#C2954E]"
-                          transition={{
-                            type: "spring",
-                            stiffness: 300,
-                            damping: 28,
-                          }}
+                {/* Tab Switcher (only shown when more than 1 event is enabled) */}
+                {enabledEvents.length > 1 && (
+                  <div className="flex rounded-xl border border-[#C2954E]/50 bg-[#2A1415]/70 p-1">
+                    {enabledEvents.map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setEventTab(tab)}
+                        className={`relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors ${
+                          effectiveEventTab === tab
+                            ? "text-[#2B2420]"
+                            : "text-[#FAF5EC]/75"
+                        }`}
+                      >
+                        {effectiveEventTab === tab ? (
+                          <motion.span
+                            layoutId="baliEventTab"
+                            className="absolute inset-0 rounded-lg bg-[#C2954E]"
+                            transition={{
+                              type: "spring",
+                              stiffness: 300,
+                              damping: 28,
+                            }}
+                          />
+                        ) : null}
+                        <img
+                          src={
+                            tab === "pawiwahan"
+                              ? BALI.assets.canangSari
+                              : BALI.assets.cincinKamboja
+                          }
+                          alt=""
+                          className="relative z-10 h-6 w-6 object-contain"
                         />
-                      ) : null}
-                      <img
-                        src={
-                          tab === "pawiwahan"
-                            ? BALI.assets.canangSari
-                            : BALI.assets.cincinKamboja
-                        }
-                        alt=""
-                        className="relative z-10 h-6 w-6 object-contain"
-                      />
-                      <span className="relative z-10">
-                        {tab === "pawiwahan" ? "Pawiwahan" : "Resepsi"}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                        <span className="relative z-10">
+                          {tab === "pawiwahan"
+                            ? data?.akadTitle?.trim() || "Pawiwahan"
+                            : data?.resepsiTitle?.trim() || "Resepsi"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
 
+                {enabledEvents.length > 0 && (
                 <AnimatePresence mode="wait">
                   <motion.article
                     key={currentEvent.id}
@@ -1677,6 +1764,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     </div>
                   </motion.article>
                 </AnimatePresence>
+                )}
               </div>
             </section>
 
@@ -1813,16 +1901,20 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   Dress Code
                 </p>
                 <h2 className="mt-2 font-cinzel text-2xl text-[#3B1D1E]">
-                  Warna Kehangatan Bali
+                  {dressCodeTitle}
                 </h2>
 
                 <div className="mt-8 flex h-48 items-end justify-center">
-                  {BALI.dressCode.swatches.map((swatch, index) => {
-                    const isActive = activeSwatch === index;
-                    const angles = [-24, -8, 8, 24];
+                  {dressCodeSwatches.map((swatch, index) => {
+                    const isActive = safeSwatchIdx === index;
+                    const total = dressCodeSwatches.length;
+                    const angle =
+                      total <= 1
+                        ? 0
+                        : -24 + (48 / Math.max(1, total - 1)) * index;
                     return (
                       <motion.button
-                        key={swatch.name}
+                        key={`${swatch.name}-${swatch.hex}-${index}`}
                         type="button"
                         onClick={() => setActiveSwatch(index)}
                         initial={
@@ -1831,7 +1923,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                             : { rotate: 0, y: 40, opacity: 0 }
                         }
                         whileInView={{
-                          rotate: angles[index],
+                          rotate: angle,
                           y: isActive ? -18 : 0,
                           scale: isActive ? 1.06 : 1,
                           opacity: 1,
@@ -1882,7 +1974,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 </div>
 
                 <p className="mx-auto mt-4 max-w-[290px] text-xs leading-5 text-[#6B5548]">
-                  {BALI.dressCode.description}
+                  {dressCodeDescription}
                 </p>
 
                 <motion.div
@@ -2422,9 +2514,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   />
                 </motion.div>
 
-                {BALI.closing.paragraphs.map((paragraph, index) => (
+                {closingParagraphs.map((paragraph, index) => (
                   <motion.p
-                    key={paragraph}
+                    key={`${index}-${paragraph.slice(0, 16)}`}
                     initial={
                       prefersReducedMotion ? false : { opacity: 0, y: 12 }
                     }
@@ -2442,18 +2534,22 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 ))}
 
                 <p className="mt-3 font-allura text-2xl text-[#9C4A33]">
-                  {BALI.closing.signOff}
+                  {closingSignOff}
                 </p>
 
-                <p className="mt-2 font-allura text-2xl text-[#9C4A33]">
-                  Om Shanti Shanti Shanti Om
-                </p>
+                {closingGreeting && (
+                  <p className="mt-2 font-allura text-2xl text-[#9C4A33]">
+                    {closingGreeting}
+                  </p>
+                )}
                 <h2 className="mt-1 font-cinzel text-xl font-semibold text-[#3B1D1E]">
                   {title}
                 </h2>
-                <p className="mt-1 font-mono text-[9px] tracking-widest text-[#6B5548]">
-                  #{BALI.couple.hashtag}
-                </p>
+                {closingHashtag && (
+                  <p className="mt-1 font-mono text-[9px] tracking-widest text-[#6B5548]">
+                    #{closingHashtag}
+                  </p>
+                )}
 
                 <button
                   type="button"

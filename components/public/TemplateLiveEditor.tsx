@@ -165,6 +165,45 @@ function getTemplateFormConfig(slug: string) {
   };
 }
 
+function parseEventParts(info: string): {
+  date: string;
+  time: string;
+  venue: string;
+  address: string;
+} {
+  const parts = (info || "")
+    .split("·")
+    .map((p) => p.trim());
+  return {
+    date: parts[0] ?? "",
+    time: parts[1] ?? "",
+    venue: parts[2] ?? "",
+    address: parts.slice(3).join(", "),
+  };
+}
+
+function composeEventInfo(parts: {
+  date: string;
+  time: string;
+  venue: string;
+  address: string;
+}): string {
+  return [parts.date, parts.time, parts.venue, parts.address]
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function toDatetimeLocalValue(iso: string): string {
+  if (!iso) return "";
+  const match = iso.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);
+  if (match) return match[1];
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 async function compressImageToWebp(file: File, maxWidth = 1600): Promise<File> {
   if (typeof window === "undefined") return file;
   try {
@@ -938,58 +977,238 @@ export function TemplateLiveEditor({
               </>
             )}
 
-            {activeTab === "acara" && (
-              <>
-                <FormSection title="Rangkaian Acara 1" theme={theme}>
-                  <FieldInput
-                    label={tplConfig.event1Label}
-                    value={data.akadTitle}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("akadTitle", v)}
-                    theme={theme}
-                  />
-                  <FieldTextarea
-                    label={tplConfig.event1DetailLabel}
-                    value={data.akadInfo}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("akadInfo", v)}
-                    placeholder="Hari, tanggal · jam · nama & alamat lokasi"
-                    rows={3}
-                    theme={theme}
-                  />
-                </FormSection>
+            {activeTab === "acara" && (() => {
+              const e1Parsed = parseEventParts(data.akadInfo);
+              const e2Parsed = parseEventParts(data.resepsiInfo);
+              const e1Enabled = data.event1Enabled !== false;
+              const e2Enabled = data.event2Enabled !== false;
+              const e1Date = data.event1Date ?? e1Parsed.date;
+              const e1Time = data.event1Time ?? e1Parsed.time;
+              const e1Venue = data.event1Venue ?? e1Parsed.venue;
+              const e1Address = data.event1Address ?? e1Parsed.address;
+              const e2Date = data.event2Date ?? e2Parsed.date;
+              const e2Time = data.event2Time ?? e2Parsed.time;
+              const e2Venue = data.event2Venue ?? e2Parsed.venue;
+              const e2Address = data.event2Address ?? e2Parsed.address;
 
-                <FormSection title="Rangkaian Acara 2" theme={theme}>
-                  <FieldInput
-                    label={tplConfig.event2Label}
-                    value={data.resepsiTitle}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("resepsiTitle", v)}
-                    theme={theme}
-                  />
-                  <FieldTextarea
-                    label={tplConfig.event2DetailLabel}
-                    value={data.resepsiInfo}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("resepsiInfo", v)}
-                    placeholder="Hari, tanggal · jam · nama & alamat lokasi"
-                    rows={3}
-                    theme={theme}
-                  />
-                </FormSection>
+              const updateEvent1 = (patch: Partial<{ date: string; time: string; venue: string; address: string }>) => {
+                if (isLocked) return;
+                const next = {
+                  date: patch.date ?? e1Date,
+                  time: patch.time ?? e1Time,
+                  venue: patch.venue ?? e1Venue,
+                  address: patch.address ?? e1Address,
+                };
+                setData((prev) => ({
+                  ...prev,
+                  event1Date: next.date,
+                  event1Time: next.time,
+                  event1Venue: next.venue,
+                  event1Address: next.address,
+                  akadInfo: composeEventInfo(next),
+                }));
+              };
 
-                <FormSection title="Lokasi Maps" theme={theme}>
-                  <FieldInput
-                    label="Link Google Maps"
-                    value={data.mapsUrl}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("mapsUrl", v)}
-                    placeholder="https://maps.app.goo.gl/..."
-                    theme={theme}
-                  />
-                </FormSection>
-              </>
-            )}
+              const updateEvent2 = (patch: Partial<{ date: string; time: string; venue: string; address: string }>) => {
+                if (isLocked) return;
+                const next = {
+                  date: patch.date ?? e2Date,
+                  time: patch.time ?? e2Time,
+                  venue: patch.venue ?? e2Venue,
+                  address: patch.address ?? e2Address,
+                };
+                setData((prev) => ({
+                  ...prev,
+                  event2Date: next.date,
+                  event2Time: next.time,
+                  event2Venue: next.venue,
+                  event2Address: next.address,
+                  resepsiInfo: composeEventInfo(next),
+                }));
+              };
+
+              return (
+                <>
+                  <FormSection title="Countdown Acara" theme={theme}>
+                    <label className="block space-y-1">
+                      <span className="block text-[11px] font-semibold opacity-80">
+                        Tanggal &amp; Jam Target Countdown
+                      </span>
+                      <input
+                        type="datetime-local"
+                        value={toDatetimeLocalValue(data.targetDateIso)}
+                        disabled={isLocked}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (!val) return;
+                          const tz = templateSlug.toLowerCase().includes("bal") ? "+08:00" : "+07:00";
+                          updateField("targetDateIso", `${val}:00${tz}`);
+                        }}
+                        className={`min-h-[44px] md:min-h-[38px] w-full rounded-xl border bg-white px-3 py-2 text-base md:text-xs text-neutral-900 transition focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500 ${theme.inputBorder} ${theme.inputFocus}`}
+                      />
+                    </label>
+                    <p className={`text-[11px] ${theme.mutedText}`}>
+                      Menentukan hitung mundur Hari / Jam / Menit / Detik pada undangan.
+                    </p>
+                  </FormSection>
+
+                  <section className={`rounded-2xl border p-3.5 space-y-3 ${theme.sectionCard}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className={`text-[11px] font-bold uppercase tracking-wider ${theme.titleText}`}>
+                        Rangkaian Acara 1
+                      </h3>
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        aria-pressed={e1Enabled}
+                        onClick={() => updateField("event1Enabled", !e1Enabled)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-50 ${
+                          e1Enabled
+                            ? theme.tabActive
+                            : "border-black/15 bg-black/5 text-neutral-500"
+                        }`}
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            e1Enabled ? "bg-emerald-300" : "bg-neutral-400"
+                          }`}
+                        />
+                        {e1Enabled ? "Aktif" : "Nonaktif"}
+                      </button>
+                    </div>
+
+                    {e1Enabled && (
+                      <div className="space-y-2.5">
+                        <FieldInput
+                          label={tplConfig.event1Label}
+                          value={data.akadTitle}
+                          disabled={isLocked}
+                          onChange={(v) => updateField("akadTitle", v)}
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Hari & Tanggal"
+                          value={e1Date}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent1({ date: v })}
+                          placeholder="Minggu, 20 Desember 2026"
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Jam Acara"
+                          value={e1Time}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent1({ time: v })}
+                          placeholder="09.00 – 11.00 WITA"
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Nama Tempat / Venue"
+                          value={e1Venue}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent1({ venue: v })}
+                          placeholder="Puri Saren Agung, Ubud, Gianyar, Bali"
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Alamat Lengkap"
+                          value={e1Address}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent1({ address: v })}
+                          placeholder="Jl. Raya Ubud, Ubud, Kabupaten Gianyar, Bali"
+                          theme={theme}
+                        />
+                      </div>
+                    )}
+                  </section>
+
+                  <section className={`rounded-2xl border p-3.5 space-y-3 ${theme.sectionCard}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className={`text-[11px] font-bold uppercase tracking-wider ${theme.titleText}`}>
+                        Rangkaian Acara 2
+                      </h3>
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        aria-pressed={e2Enabled}
+                        onClick={() => updateField("event2Enabled", !e2Enabled)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-50 ${
+                          e2Enabled
+                            ? theme.tabActive
+                            : "border-black/15 bg-black/5 text-neutral-500"
+                        }`}
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            e2Enabled ? "bg-emerald-300" : "bg-neutral-400"
+                          }`}
+                        />
+                        {e2Enabled ? "Aktif" : "Nonaktif"}
+                      </button>
+                    </div>
+
+                    {e2Enabled ? (
+                      <div className="space-y-2.5">
+                        <FieldInput
+                          label={tplConfig.event2Label}
+                          value={data.resepsiTitle}
+                          disabled={isLocked}
+                          onChange={(v) => updateField("resepsiTitle", v)}
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Hari & Tanggal"
+                          value={e2Date}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent2({ date: v })}
+                          placeholder="Minggu, 20 Desember 2026"
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Jam Acara"
+                          value={e2Time}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent2({ time: v })}
+                          placeholder="18.00 – 21.00 WITA"
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Nama Tempat / Venue"
+                          value={e2Venue}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent2({ venue: v })}
+                          placeholder="Nama gedung / lokasi resepsi"
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Alamat Lengkap"
+                          value={e2Address}
+                          disabled={isLocked}
+                          onChange={(v) => updateEvent2({ address: v })}
+                          placeholder="Jl. Lengkap, Kota, Provinsi"
+                          theme={theme}
+                        />
+                      </div>
+                    ) : (
+                      <p className={`text-[11px] ${theme.mutedText}`}>
+                        Acara 2 disembunyikan — undangan hanya menampilkan Acara 1.
+                      </p>
+                    )}
+                  </section>
+
+                  <FormSection title="Lokasi Maps" theme={theme}>
+                    <FieldInput
+                      label="Link Google Maps"
+                      value={data.mapsUrl}
+                      disabled={isLocked}
+                      onChange={(v) => updateField("mapsUrl", v)}
+                      placeholder="https://maps.app.goo.gl/..."
+                      theme={theme}
+                    />
+                  </FormSection>
+                </>
+              );
+            })()}
 
             {activeTab === "cerita" && (
               <>
@@ -1129,7 +1348,103 @@ export function TemplateLiveEditor({
                   ))}
                 </div>
 
-                <FormSection title="Hadiah & Doa Penutup" theme={theme}>
+                <FormSection title="Dress Code / Palet Warna" theme={theme}>
+                  <FieldInput
+                    label="Judul Bagian Warna"
+                    value={data.dressCodeTitle ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("dressCodeTitle", v)}
+                    placeholder="Contoh: Warna Kehangatan Bali"
+                    theme={theme}
+                  />
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold opacity-80">
+                        Palet Warna ({data.dressCodeColors.length}/5)
+                      </span>
+                      {!isLocked && data.dressCodeColors.length < 5 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateField("dressCodeColors", [
+                              ...data.dressCodeColors,
+                              { hex: "#C2954E", name: "Warna Baru" },
+                            ])
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${theme.secondaryBtn}`}
+                        >
+                          <Plus className="h-3 w-3" /> Tambah
+                        </button>
+                      )}
+                    </div>
+                    {data.dressCodeColors.map((swatch, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          aria-label={`Pilih warna ${idx + 1}`}
+                          disabled={isLocked}
+                          value={/^#[0-9a-fA-F]{6}$/.test(swatch.hex) ? swatch.hex : "#C2954E"}
+                          onChange={(e) => {
+                            const next = [...data.dressCodeColors];
+                            next[idx] = { ...next[idx], hex: e.target.value };
+                            updateField("dressCodeColors", next);
+                          }}
+                          className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-black/15 bg-white p-0.5 disabled:opacity-50"
+                        />
+                        <input
+                          type="text"
+                          disabled={isLocked}
+                          value={swatch.name}
+                          placeholder="Nama warna"
+                          onChange={(e) => {
+                            const next = [...data.dressCodeColors];
+                            next[idx] = { ...next[idx], name: e.target.value };
+                            updateField("dressCodeColors", next);
+                          }}
+                          className={`min-h-[38px] min-w-0 flex-1 rounded-xl border bg-white px-2.5 py-1.5 text-xs text-neutral-900 focus:outline-none disabled:bg-neutral-100 ${theme.inputBorder} ${theme.inputFocus}`}
+                        />
+                        <input
+                          type="text"
+                          disabled={isLocked}
+                          value={swatch.hex}
+                          placeholder="#C2954E"
+                          onChange={(e) => {
+                            const next = [...data.dressCodeColors];
+                            next[idx] = { ...next[idx], hex: e.target.value };
+                            updateField("dressCodeColors", next);
+                          }}
+                          className={`min-h-[38px] w-20 shrink-0 rounded-xl border bg-white px-2 py-1.5 font-mono text-[11px] text-neutral-900 focus:outline-none disabled:bg-neutral-100 ${theme.inputBorder} ${theme.inputFocus}`}
+                        />
+                        {!isLocked && data.dressCodeColors.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label={`Hapus warna ${idx + 1}`}
+                            onClick={() =>
+                              updateField(
+                                "dressCodeColors",
+                                data.dressCodeColors.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <FieldTextarea
+                    label="Deskripsi / Arahan Busana"
+                    value={data.dressCodeDescription ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("dressCodeDescription", v)}
+                    placeholder="Contoh: Mohon berkenan mengenakan busana bernuansa hangat..."
+                    rows={2}
+                    theme={theme}
+                  />
+                </FormSection>
+
+                <FormSection title="Hadiah & Amplop Digital" theme={theme}>
                   <FieldInput
                     label="Rekening / Amplop Digital"
                     value={data.bankAccountText}
@@ -1146,20 +1461,40 @@ export function TemplateLiveEditor({
                     placeholder="6281234567890"
                     theme={theme}
                   />
+                </FormSection>
+
+                <FormSection title="Penutup Undangan" theme={theme}>
                   <FieldTextarea
-                    label="Kutipan / Doa Penutup"
+                    label="Paragraf / Doa Penutup"
                     value={data.closingQuote}
                     disabled={isLocked}
                     onChange={(v) => updateField("closingQuote", v)}
-                    rows={2}
+                    placeholder="Pisahkan paragraf dengan Enter..."
+                    rows={3}
                     theme={theme}
                   />
                   <FieldInput
-                    label="Sumber / Judul Doa Penutup"
+                    label="Kalimat Penutup / Sign-off"
                     value={data.closingQuoteSource}
                     disabled={isLocked}
                     onChange={(v) => updateField("closingQuoteSource", v)}
-                    placeholder="Contoh: Doa Pengantin"
+                    placeholder="Contoh: Kami yang berbahagia"
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="Salam Penutup (opsional)"
+                    value={data.closingGreeting ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("closingGreeting", v)}
+                    placeholder="Contoh: Om Shanti Shanti Shanti Om"
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="Hashtag Acara (opsional)"
+                    value={data.closingHashtag ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("closingHashtag", v)}
+                    placeholder="Contoh: AryaCandra2026"
                     theme={theme}
                   />
                 </FormSection>
