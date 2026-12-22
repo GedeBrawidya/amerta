@@ -702,10 +702,11 @@ export function SettingsPanels({
                           className="object-contain object-left"
                         />
                       </div>
-                    ) : null}
-                    <span className="font-serif text-[22px] font-semibold text-[var(--adm-text)]">
-                      {brandName || "Nama brand"}
-                    </span>
+                    ) : (
+                      <span className="font-serif text-[22px] font-semibold text-[var(--adm-text)]">
+                        {brandName || "Nama brand"}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 border-t border-[var(--adm-border)] pt-3">
                     <span

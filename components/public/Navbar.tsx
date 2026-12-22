@@ -183,8 +183,7 @@ export function Navbar({ settings }: NavbarProps) {
                   className="object-contain object-left"
                 />
               </div>
-            ) : null}
-            {settings.brand_name?.trim() ? (
+            ) : settings.brand_name?.trim() ? (
               <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em]">
                 {settings.brand_name}
               </span>
@@ -301,8 +300,7 @@ export function Navbar({ settings }: NavbarProps) {
                       className="object-contain object-left"
                     />
                   </div>
-                ) : null}
-                {settings.brand_name?.trim() ? (
+                ) : settings.brand_name?.trim() ? (
                   <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em] text-white">
                     {settings.brand_name}
                   </span>

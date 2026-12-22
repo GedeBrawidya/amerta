@@ -111,8 +111,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
                     className="object-contain object-left"
                   />
                 </div>
-              ) : null}
-              {settings.brand_name?.trim() ? (
+              ) : settings.brand_name?.trim() ? (
                 <span className="font-serif text-2xl font-medium tracking-tight text-white">
                   {settings.brand_name}
                 </span>
