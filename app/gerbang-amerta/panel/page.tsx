@@ -11,15 +11,61 @@ import {
   getRawDataBundle,
 } from "@/lib/db/repository";
 
+import {
+  DEFAULT_FAQS,
+  DEFAULT_PRODUCTS,
+  DEFAULT_REVIEWS,
+  DEFAULT_SITE_SETTINGS,
+} from "@/lib/db/seed-data";
+
+const ADMIN_QUERY_TIMEOUT_MS = 8000;
+
+async function timed<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
+  const start = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`${label} timed out after ${ADMIN_QUERY_TIMEOUT_MS}ms`)),
+          ADMIN_QUERY_TIMEOUT_MS
+        );
+      }),
+    ]);
+    console.log(`[amerta/admin] ${label} ok in ${Date.now() - start}ms`);
+    return result;
+  } catch (err) {
+    console.warn(
+      `[amerta/admin] ${label} failed after ${Date.now() - start}ms:`,
+      err instanceof Error ? err.message : String(err)
+    );
+    return fallback;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function AdminContent() {
   const session = await requireAdminSession();
   const now = new Date();
   const [bundle, logs, analytics, clientSubmissions, portfolios] = await Promise.all([
-    getRawDataBundle(),
-    getAdminLogs(20),
-    getAnalyticsSummary(),
-    getClientSubmissions(),
-    getPortfolioItems(),
+    timed("getRawDataBundle", getRawDataBundle(), {
+      settings: structuredClone(DEFAULT_SITE_SETTINGS),
+      products: structuredClone(DEFAULT_PRODUCTS),
+      reviews: structuredClone(DEFAULT_REVIEWS),
+      faqs: structuredClone(DEFAULT_FAQS),
+    }),
+    timed("getAdminLogs", getAdminLogs(20), []),
+    timed("getAnalyticsSummary", getAnalyticsSummary(), {
+      wa_clicks: 0,
+      detail_clicks: 0,
+      demo_clicks: 0,
+      filter_uses: 0,
+      top_products: [],
+    }),
+    timed("getClientSubmissions", getClientSubmissions(), []),
+    timed("getPortfolioItems", getPortfolioItems(), []),
   ]);
 
   const featured = selectFeaturedCatalog(bundle.products, now);
