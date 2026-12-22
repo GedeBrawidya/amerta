@@ -1,28 +1,9 @@
 "use client";
 
-import {
-  AlertTriangle,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  ExternalLink,
-  ImageIcon,
-  Link2,
-  Lock,
-  MessageCircle,
-  PauseCircle,
-  PlayCircle,
-  Plus,
-  RefreshCw,
-  Search,
-  Send,
-  Trash2,
-  Unlock,
-} from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   createClientLinkAction,
   deleteClientLinkAction,
@@ -38,6 +19,31 @@ import {
   slugifyDesignName,
 } from "@/lib/catalog-logic";
 import type { ClientSubmission, Product } from "@/lib/types";
+import {
+  formatRemainingDuration,
+  getClientLifecycleStatus,
+  isRevisionOverQuota,
+  PRIORITY_ORDER,
+  STATUS_LABELS,
+  type ClientLifecycleStatus,
+} from "./client-lifecycle";
+import {
+  ActionMenu,
+  Badge,
+  Button,
+  ConfirmDialog,
+  Drawer,
+  EmptyState,
+  Field,
+  Input,
+  Select,
+  TableWrapper,
+  Tabs,
+  Td,
+  Th,
+  type BadgeTone,
+  type TabItem,
+} from "./ui";
 
 interface ClientLinksPanelProps {
   view?: "create" | "tracking";
@@ -47,105 +53,53 @@ interface ClientLinksPanelProps {
   referenceTime?: string;
   onNotify: (res: ActionResult) => void;
   onNavigateTracking?: () => void;
+  initialDetailId?: string | null;
+  onConsumeInitialDetailId?: () => void;
 }
 
-type ClientLifecycleStatus = "ready" | "pending" | "paused" | "live" | "expired";
 type TrackingFilter = "all" | ClientLifecycleStatus;
-
-const PRIORITY_ORDER: Record<ClientLifecycleStatus, number> = {
-  ready: 0,
-  pending: 1,
-  paused: 2,
-  live: 3,
-  expired: 4,
-};
-
-const STATUS_META: Record<
-  ClientLifecycleStatus,
-  { label: string; badgeClass: string }
-> = {
-  ready: {
-    label: "Perlu Diproses",
-    badgeClass: "bg-blue-100 text-blue-800 border border-blue-200",
-  },
-  pending: {
-    label: "Belum Mengisi",
-    badgeClass: "bg-amber-100 text-amber-800 border border-amber-200",
-  },
-  paused: {
-    label: "Dijeda",
-    badgeClass: "bg-rose-100 text-rose-800 border border-rose-200",
-  },
-  live: {
-    label: "Live",
-    badgeClass: "bg-emerald-100 text-emerald-800 border border-emerald-200",
-  },
-  expired: {
-    label: "Expired",
-    badgeClass: "bg-stone-200 text-stone-700 border border-stone-300",
-  },
-};
-
-const TRACKING_PAGE_SIZE = 10;
-
-function getClientLifecycleStatus(
-  item: ClientSubmission,
-  referenceTime?: string
-): ClientLifecycleStatus {
-  const nowMs = referenceTime ? new Date(referenceTime).getTime() : NaN;
-  if (item.expires_at && !Number.isNaN(nowMs)) {
-    const expMs = new Date(item.expires_at).getTime();
-    if (!Number.isNaN(expMs) && expMs <= nowMs) {
-      return "expired";
-    }
-  }
-  const hasPublished = Boolean(item.published_url || item.client_slug);
-  if (hasPublished) {
-    return item.is_paused ? "paused" : "live";
-  }
-  return item.status === "submitted" ? "ready" : "pending";
-}
 
 const PACKAGE_OPTIONS = [
   {
     id: "classic-text",
     tier: "Amerta Classic",
     shortLabel: "Classic — Teks Saja",
-    meta: "4 Bln · 0 Foto · 1× Revisi",
+    meta: "4 bulan, 0 foto, 1 kali revisi",
   },
   {
     id: "classic-photo",
     tier: "Amerta Classic",
     shortLabel: "Classic — Dengan Foto",
-    meta: "4 Bln · 9 Foto · 1× Revisi",
+    meta: "4 bulan, 9 foto, 1 kali revisi",
   },
   {
     id: "premium",
     tier: "Amerta Premium",
     shortLabel: "Premium — Lengkap",
-    meta: "6 Bln · 20 Foto · 2× Revisi",
+    meta: "6 bulan, 20 foto, 2 kali revisi",
   },
   {
     id: "custom",
     tier: "Amerta Custom",
     shortLabel: "Custom — Eksklusif",
-    meta: "12 Bln · 30 Foto · 5× Revisi",
+    meta: "12 bulan, 30 foto, 5 kali revisi",
   },
 ] as const;
 
-function formatCountdown(
-  expiresAt: string | null,
-  referenceTime?: string
-): string | null {
-  if (!expiresAt) return null;
-  const nowMs = referenceTime ? new Date(referenceTime).getTime() : NaN;
-  if (Number.isNaN(nowMs)) return null;
-  const diff = new Date(expiresAt).getTime() - nowMs;
-  if (Number.isNaN(diff)) return null;
-  if (diff <= 0) return "Kadaluarsa";
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  return `Aktif: ${days}h ${hours}j tersisa`;
+const STATUS_TONE: Record<ClientLifecycleStatus, BadgeTone> = {
+  ready: "gold",
+  pending: "warning",
+  paused: "danger",
+  live: "success",
+  expired: "neutral",
+};
+
+const TRACKING_PAGE_SIZE = 10;
+
+function normalizeWa(raw: string | undefined): string {
+  const digits = (raw ?? "").replace(/[^\d]/g, "");
+  if (!digits) return "";
+  return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
 }
 
 export function ClientLinksPanel({
@@ -156,6 +110,8 @@ export function ClientLinksPanel({
   referenceTime,
   onNotify,
   onNavigateTracking,
+  initialDetailId = null,
+  onConsumeInitialDetailId,
 }: ClientLinksPanelProps) {
   const router = useRouter();
   const [localOverrides, setLocalOverrides] = useState<
@@ -168,18 +124,34 @@ export function ClientLinksPanel({
     "priority"
   );
   const [currentPage, setCurrentPage] = useState(1);
+  const [detailClientId, setDetailClientId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ClientSubmission | null>(
+    null
+  );
+  const [createdResult, setCreatedResult] = useState<ClientSubmission | null>(
+    null
+  );
+  const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (view === "tracking" && initialDetailId) {
+      const t = window.setTimeout(() => {
+        setDetailClientId(initialDetailId);
+        onConsumeInitialDetailId?.();
+      }, 0);
+      return () => window.clearTimeout(t);
+    }
+  }, [view, initialDetailId, onConsumeInitialDetailId]);
 
   const displayedSubmissions = useMemo(() => {
     const byId = new Map<string, ClientSubmission>();
     for (const item of submissions) {
-      if (!deletedIds.includes(item.id)) {
-        byId.set(item.id, item);
-      }
+      if (!deletedIds.includes(item.id)) byId.set(item.id, item);
     }
     for (const item of Object.values(localOverrides)) {
-      if (!deletedIds.includes(item.id)) {
-        byId.set(item.id, item);
-      }
+      if (!deletedIds.includes(item.id)) byId.set(item.id, item);
     }
     return [...byId.values()].sort(
       (a, b) =>
@@ -187,6 +159,227 @@ export function ClientLinksPanel({
     );
   }, [submissions, localOverrides, deletedIds]);
 
+  const upsertLocalSubmission = (next: ClientSubmission) => {
+    setDeletedIds((prev) => prev.filter((id) => id !== next.id));
+    setLocalOverrides((prev) => ({ ...prev, [next.id]: next }));
+  };
+
+  // --- Create Form State ---
+  const [clientLabel, setClientLabel] = useState("");
+  const [clientWhatsapp, setClientWhatsapp] = useState("");
+  const defaultPackage =
+    PACKAGE_OPTIONS.find((pkg) =>
+      products.some(
+        (p) =>
+          getPackageTierLabel(p.gaya) === pkg.tier &&
+          hasTemplateInCode(p.slug, p.id)
+      )
+    ) ??
+    PACKAGE_OPTIONS.find((pkg) =>
+      products.some((p) => getPackageTierLabel(p.gaya) === pkg.tier)
+    ) ??
+    PACKAGE_OPTIONS[0];
+
+  const [selectedPackageId, setSelectedPackageId] = useState<string>(
+    defaultPackage.id
+  );
+  const [showAllTiers, setShowAllTiers] = useState(false);
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<string>(() => {
+    const firstActive = products.find(
+      (p) =>
+        getPackageTierLabel(p.gaya) === defaultPackage.tier &&
+        hasTemplateInCode(p.slug, p.id)
+    );
+    return firstActive?.id ?? products[0]?.id ?? "";
+  });
+
+  const selectedPkg =
+    PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId) ??
+    PACKAGE_OPTIONS[0];
+
+  const tierCountMap = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of products) {
+      const tier = getPackageTierLabel(p.gaya);
+      counts[tier] = (counts[tier] ?? 0) + 1;
+    }
+    return counts;
+  }, [products]);
+
+  const selectedTierCount = tierCountMap[selectedPkg.tier] ?? 0;
+  const effectiveShowAll = showAllTiers || selectedTierCount === 0;
+
+  const filteredTemplates = useMemo(() => {
+    const q = templateSearch.trim().toLowerCase();
+    return [...products]
+      .filter((p) => {
+        if (
+          !effectiveShowAll &&
+          getPackageTierLabel(p.gaya) !== selectedPkg.tier
+        ) {
+          return false;
+        }
+        if (
+          q &&
+          !p.nama.toLowerCase().includes(q) &&
+          !p.slug.toLowerCase().includes(q) &&
+          !p.gaya.some((g) => getStyleLabel(g).toLowerCase().includes(q))
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aReady = hasTemplateInCode(a.slug, a.id) ? 1 : 0;
+        const bReady = hasTemplateInCode(b.slug, b.id) ? 1 : 0;
+        if (aReady !== bReady) return bReady - aReady;
+        if (a.status !== b.status) return a.status === "published" ? -1 : 1;
+        return a.urutan - b.urutan;
+      });
+  }, [products, effectiveShowAll, selectedPkg.tier, templateSearch]);
+
+  const selectedProduct = useMemo(
+    () => filteredTemplates.find((p) => p.id === selectedProductId) ?? null,
+    [filteredTemplates, selectedProductId]
+  );
+
+  const selectedHasTemplate = selectedProduct
+    ? hasTemplateInCode(selectedProduct.slug, selectedProduct.id)
+    : false;
+
+  const handlePackageChange = (nextPkgId: string) => {
+    setSelectedPackageId(nextPkgId);
+    const nextPkg =
+      PACKAGE_OPTIONS.find((p) => p.id === nextPkgId) ?? PACKAGE_OPTIONS[0];
+    const hasMatchInTier = products.some(
+      (p) => getPackageTierLabel(p.gaya) === nextPkg.tier
+    );
+    if (!hasMatchInTier) {
+      setShowAllTiers(true);
+      const firstReady =
+        products.find((p) => hasTemplateInCode(p.slug, p.id)) ?? products[0];
+      setSelectedProductId(firstReady?.id ?? "");
+      return;
+    }
+
+    setShowAllTiers(false);
+    const firstMatch =
+      products.find(
+        (p) =>
+          getPackageTierLabel(p.gaya) === nextPkg.tier &&
+          hasTemplateInCode(p.slug, p.id)
+      ) ?? products.find((p) => getPackageTierLabel(p.gaya) === nextPkg.tier);
+    setSelectedProductId(firstMatch?.id ?? "");
+  };
+
+  const disabledReason =
+    clientLabel.trim().length < 2
+      ? "Isi nama pasangan minimal 2 karakter untuk membuat link."
+      : !selectedProduct
+        ? "Pilih salah satu tema undangan pada langkah 3."
+        : null;
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProduct || clientLabel.trim().length < 2) return;
+
+    startTransition(async () => {
+      const res = await createClientLinkAction({
+        client_label: clientLabel,
+        product_id: selectedProduct.id,
+        product_name: selectedProduct.nama,
+        package_id: selectedPackageId,
+        package_name: selectedPkg.shortLabel,
+        whatsapp_number: clientWhatsapp,
+      });
+      onNotify(res);
+      if (res.ok) {
+        if (res.submission) {
+          upsertLocalSubmission(res.submission);
+          setCreatedResult(res.submission);
+        }
+        setClientLabel("");
+        setClientWhatsapp("");
+      }
+    });
+  };
+
+  const copyText = async (key: string, text: string, successMsg: string) => {
+    await navigator.clipboard.writeText(text).catch(() => {});
+    setCopiedKey(key);
+    onNotify({ ok: true, message: successMsg });
+    window.setTimeout(() => {
+      setCopiedKey((curr) => (curr === key ? null : curr));
+    }, 2000);
+  };
+
+  const getFullClientFormUrl = (token: string) =>
+    typeof window !== "undefined"
+      ? `${window.location.origin}/client/${token}`
+      : `/client/${token}`;
+
+  const getFullPublishedUrl = (item: ClientSubmission) => {
+    if (!item.published_url) return "";
+    if (item.published_url.startsWith("http")) return item.published_url;
+    return typeof window !== "undefined"
+      ? `${window.location.origin}${item.published_url}`
+      : item.published_url;
+  };
+
+  const handleToggleUnlock = (item: ClientSubmission) => {
+    startTransition(async () => {
+      const res = await toggleClientUnlockAction(item.id, !item.is_unlocked);
+      if (res.ok && res.submission) upsertLocalSubmission(res.submission);
+      onNotify(res);
+    });
+  };
+
+  const handleTogglePaused = (item: ClientSubmission) => {
+    startTransition(async () => {
+      const res = await toggleClientUrlPausedAction(item.id, !item.is_paused);
+      if (res.ok && res.submission) upsertLocalSubmission(res.submission);
+      onNotify(res);
+    });
+  };
+
+  const handleSavePublishedUrl = (item: ClientSubmission) => {
+    const draftSlug =
+      slugDrafts[item.id] ??
+      (item.published_url ||
+        item.client_slug ||
+        slugifyDesignName(item.client_label));
+    startTransition(async () => {
+      const res = await saveClientPublishedUrlAction({
+        id: item.id,
+        client_slug: draftSlug,
+      });
+      if (res.ok && res.submission) upsertLocalSubmission(res.submission);
+      onNotify(res);
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    startTransition(async () => {
+      const res = await deleteClientLinkAction(id);
+      setDeleteTarget(null);
+      if (detailClientId === id) setDetailClientId(null);
+      if (res.ok) {
+        setDeletedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        setLocalOverrides((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      }
+      onNotify(res);
+    });
+  };
+
+  // --- Tracking Computations ---
   const trackingStats = useMemo(() => {
     const counts: Record<ClientLifecycleStatus, number> = {
       ready: 0,
@@ -195,27 +388,27 @@ export function ClientLinksPanel({
       live: 0,
       expired: 0,
     };
-    let totalOpens = 0;
     for (const item of displayedSubmissions) {
-      const status = getClientLifecycleStatus(item, referenceTime);
-      counts[status] += 1;
-      totalOpens += item.open_count ?? 0;
+      counts[getClientLifecycleStatus(item, referenceTime)] += 1;
     }
-    return {
-      total: displayedSubmissions.length,
-      ...counts,
-      totalOpens,
-    };
+    return { total: displayedSubmissions.length, ...counts };
   }, [displayedSubmissions, referenceTime]);
+
+  const tabItems: TabItem<TrackingFilter>[] = [
+    { id: "all", label: "Semua", count: trackingStats.total },
+    { id: "ready", label: "Perlu diproses", count: trackingStats.ready },
+    { id: "pending", label: "Belum mengisi", count: trackingStats.pending },
+    { id: "live", label: "Live", count: trackingStats.live },
+    { id: "paused", label: "Dijeda", count: trackingStats.paused },
+    { id: "expired", label: "Expired", count: trackingStats.expired },
+  ];
 
   const filteredTrackingItems = useMemo(() => {
     const q = trackingSearch.trim().toLowerCase();
     return displayedSubmissions
       .filter((item) => {
         const status = getClientLifecycleStatus(item, referenceTime);
-        if (trackingFilter !== "all" && status !== trackingFilter) {
-          return false;
-        }
+        if (trackingFilter !== "all" && status !== trackingFilter) return false;
         if (
           q &&
           !item.client_label.toLowerCase().includes(q) &&
@@ -251,1015 +444,703 @@ export function ClientLinksPanel({
     Math.ceil(filteredTrackingItems.length / TRACKING_PAGE_SIZE)
   );
   const safePage = Math.min(currentPage, totalPages);
-  const visibleItems =
-    view === "create"
-      ? displayedSubmissions.slice(0, 5)
-      : filteredTrackingItems.slice(
-          (safePage - 1) * TRACKING_PAGE_SIZE,
-          safePage * TRACKING_PAGE_SIZE
-        );
-
-  const upsertLocalSubmission = (next: ClientSubmission) => {
-    setDeletedIds((prev) => prev.filter((id) => id !== next.id));
-    setLocalOverrides((prev) => ({
-      ...prev,
-      [next.id]: next,
-    }));
-  };
-
-  const [clientLabel, setClientLabel] = useState("");
-  const [clientWhatsapp, setClientWhatsapp] = useState("");
-  const defaultPackage =
-    PACKAGE_OPTIONS.find((pkg) =>
-      products.some(
-        (p) =>
-          getPackageTierLabel(p.gaya) === pkg.tier &&
-          hasTemplateInCode(p.slug, p.id)
-      )
-    ) ??
-    PACKAGE_OPTIONS.find((pkg) =>
-      products.some((p) => getPackageTierLabel(p.gaya) === pkg.tier)
-    ) ??
-    PACKAGE_OPTIONS[0];
-
-  const [selectedPackageId, setSelectedPackageId] = useState<string>(
-    defaultPackage.id
-  );
-  const [showAllTiers, setShowAllTiers] = useState(false);
-  const [templateSearch, setTemplateSearch] = useState("");
-  const [selectedProductId, setSelectedProductId] = useState<string>(() => {
-    const firstActive = products.find(
-      (p) =>
-        getPackageTierLabel(p.gaya) === defaultPackage.tier &&
-        hasTemplateInCode(p.slug, p.id)
-    );
-    return firstActive?.id ?? products[0]?.id ?? "";
-  });
-
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
-  const [pending, startTransition] = useTransition();
-
-  const selectedPkg =
-    PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId) ??
-    PACKAGE_OPTIONS[0];
-
-  const tierCountMap = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const p of products) {
-      const tier = getPackageTierLabel(p.gaya);
-      counts[tier] = (counts[tier] ?? 0) + 1;
-    }
-    return counts;
-  }, [products]);
-
-  const selectedTierCount = tierCountMap[selectedPkg.tier] ?? 0;
-  const effectiveShowAll = showAllTiers || selectedTierCount === 0;
-
-  const filteredTemplates = useMemo(() => {
-    const q = templateSearch.trim().toLowerCase();
-    return [...products]
-      .filter((p) => {
-        if (!effectiveShowAll && getPackageTierLabel(p.gaya) !== selectedPkg.tier) {
-          return false;
-        }
-        if (
-          q &&
-          !p.nama.toLowerCase().includes(q) &&
-          !p.slug.toLowerCase().includes(q) &&
-          !p.gaya.some((g) => getStyleLabel(g).toLowerCase().includes(q))
-        ) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        // Active code templates first, published before draft, then order
-        const aReady = hasTemplateInCode(a.slug, a.id) ? 1 : 0;
-        const bReady = hasTemplateInCode(b.slug, b.id) ? 1 : 0;
-        if (aReady !== bReady) return bReady - aReady;
-        if (a.status !== b.status) return a.status === "published" ? -1 : 1;
-        return a.urutan - b.urutan;
-      });
-  }, [products, effectiveShowAll, selectedPkg.tier, templateSearch]);
-
-  // Ensure the effective selection always belongs to the visible template list
-  const selectedProduct = useMemo(
-    () => filteredTemplates.find((p) => p.id === selectedProductId) ?? null,
-    [filteredTemplates, selectedProductId]
+  const pagedItems = filteredTrackingItems.slice(
+    (safePage - 1) * TRACKING_PAGE_SIZE,
+    safePage * TRACKING_PAGE_SIZE
   );
 
-  const selectedHasTemplate = selectedProduct
-    ? hasTemplateInCode(selectedProduct.slug, selectedProduct.id)
-    : false;
+  const detailItem = useMemo(
+    () =>
+      detailClientId
+        ? displayedSubmissions.find((c) => c.id === detailClientId) ?? null
+        : null,
+    [detailClientId, displayedSubmissions]
+  );
 
-  const handlePackageChange = (nextPkgId: string) => {
-    setSelectedPackageId(nextPkgId);
-    const nextPkg =
-      PACKAGE_OPTIONS.find((p) => p.id === nextPkgId) ?? PACKAGE_OPTIONS[0];
-    const hasMatchInTier = products.some(
-      (p) => getPackageTierLabel(p.gaya) === nextPkg.tier
-    );
-    if (!hasMatchInTier) {
-      // Automatically expose all templates so admin is never stuck with an empty picker
-      setShowAllTiers(true);
-      const firstReady =
-        products.find((p) => hasTemplateInCode(p.slug, p.id)) ?? products[0];
-      setSelectedProductId(firstReady?.id ?? "");
-      return;
-    }
-
-    setShowAllTiers(false);
-    const firstMatch =
-      products.find(
-        (p) =>
-          getPackageTierLabel(p.gaya) === nextPkg.tier &&
-          hasTemplateInCode(p.slug, p.id)
-      ) ?? products.find((p) => getPackageTierLabel(p.gaya) === nextPkg.tier);
-    setSelectedProductId(firstMatch?.id ?? "");
-  };
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedProduct) {
-      onNotify({
-        ok: false,
-        message: "Pilih template yang tersedia terlebih dahulu.",
-      });
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await createClientLinkAction({
-        client_label: clientLabel,
-        product_id: selectedProduct.id,
-        product_name: selectedProduct.nama,
-        package_id: selectedPackageId,
-        package_name: selectedPkg.shortLabel,
-        whatsapp_number: clientWhatsapp,
-      });
-      onNotify(res);
-      if (res.ok) {
-        if (res.submission) {
-          upsertLocalSubmission(res.submission);
-        }
-        setClientLabel("");
-        setClientWhatsapp("");
-      }
-    });
-  };
-
-  const handleCopyLink = async (id: string, token: string) => {
-    const url = `${window.location.origin}/client/${token}`;
-    await navigator.clipboard.writeText(url).catch(() => {});
-    setCopiedId(id);
-    window.setTimeout(() => {
-      setCopiedId((curr) => (curr === id ? null : curr));
-    }, 2000);
-  };
-
-  const handleDelete = (id: string) => {
-    startTransition(async () => {
-      const res = await deleteClientLinkAction(id);
-      setConfirmDeleteId(null);
-      if (res.ok) {
-        setDeletedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-        setLocalOverrides((prev) => {
-          if (!(id in prev)) return prev;
-          const next = { ...prev };
-          delete next[id];
-          return next;
-        });
-      }
-      onNotify(res);
-    });
-  };
-
-  const handleSavePublishedUrl = (item: ClientSubmission) => {
-    const draftSlug =
-      slugDrafts[item.id] ??
-      (item.published_url ||
-        item.client_slug ||
-        slugifyDesignName(item.client_label));
-    startTransition(async () => {
-      const res = await saveClientPublishedUrlAction({
-        id: item.id,
-        client_slug: draftSlug,
-      });
-      if (res.ok && res.submission) {
-        upsertLocalSubmission(res.submission);
-      }
-      onNotify(res);
-    });
-  };
-
-  const getFullPublishedUrl = (item: ClientSubmission) => {
-    if (!item.published_url) return "";
-    if (item.published_url.startsWith("http")) return item.published_url;
-    if (typeof window !== "undefined") {
-      return `${window.location.origin}${item.published_url}`;
-    }
-    return item.published_url;
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Create Client Link Card (only on "create" tab) */}
-      {view === "create" ? (
-      <form
-        onSubmit={handleCreate}
-        className="space-y-5 rounded-2xl border border-hairline bg-white p-5 shadow-xs sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Link2 className="h-4 w-4 text-accent" />
-              <h2 className="font-serif text-xl font-semibold text-midnight">
-                Buat Link Pengisian Data &amp; Foto Klien
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-ink-muted">
-              Pilih paket, lalu klik tema undangan yang dipesan klien. Link unik akan langsung siap dibagikan.
-            </p>
-          </div>
-        </div>
-
-        {/* Step 1: Client Name, WhatsApp & Package */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              1. Nama Pasangan / Klien
-            </label>
-            <input
-              type="text"
-              required
-              value={clientLabel}
-              onChange={(e) => setClientLabel(e.target.value)}
-              placeholder="Contoh: Nadia & Raka"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              2. No. WhatsApp Klien
-            </label>
-            <input
-              type="tel"
-              value={clientWhatsapp}
-              onChange={(e) => setClientWhatsapp(e.target.value)}
-              placeholder="081234567890 (opsional)"
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              3. Paket Undangan
-            </label>
-            <select
-              value={selectedPackageId}
-              onChange={(e) => handlePackageChange(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
-            >
-              {PACKAGE_OPTIONS.map((pkg) => {
-                const cnt = tierCountMap[pkg.tier] ?? 0;
-                return (
-                  <option key={pkg.id} value={pkg.id}>
-                    {pkg.shortLabel} ({pkg.meta})
-                    {cnt > 0 ? ` — ${cnt} tema` : " — pakai tema bebas"}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-        </div>
-
-        {/* Step 2: Visual Theme Picker */}
-        <div className="space-y-3 rounded-2xl border border-hairline bg-paper/60 p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  // ==================== VIEW: CREATE LINK ====================
+  if (view === "create") {
+    return (
+      <div className="space-y-8">
+        {createdResult ? (
+          <div
+            role="status"
+            className="space-y-3 rounded-[8px] border border-[var(--adm-success-border)] bg-[var(--adm-success-bg)] p-5"
+          >
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-deep">
-                3. Pilih Tema Undangan ({filteredTemplates.length})
+              <p className="text-[14px] font-semibold text-[var(--adm-success)]">
+                Link berhasil dibuat untuk {createdResult.client_label}
               </p>
-              {selectedTierCount === 0 ? (
-                <p className="mt-0.5 text-[11px] text-amber-800">
-                  Belum ada katalog khusus bertier {selectedPkg.tier}. Menampilkan semua tema yang tersedia agar tetap bisa dipilih.
-                </p>
-              ) : null}
+              <p className="mt-1 break-all text-[13px] text-[var(--adm-text)]">
+                {getFullClientFormUrl(createdResult.token)}
+              </p>
             </div>
-
             <div className="flex flex-wrap items-center gap-2">
-              {selectedTierCount > 0 ? (
-                <div className="inline-flex rounded-full border border-hairline bg-white p-0.5 text-[11px] font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllTiers(false)}
-                    className={`rounded-full px-3 py-1 transition-colors ${
-                      !showAllTiers
-                        ? "bg-deep text-white"
-                        : "text-ink-muted hover:text-midnight"
-                    }`}
-                  >
-                    {selectedPkg.tier}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAllTiers(true)}
-                    className={`rounded-full px-3 py-1 transition-colors ${
-                      showAllTiers
-                        ? "bg-deep text-white"
-                        : "text-ink-muted hover:text-midnight"
-                    }`}
-                  >
-                    Semua ({products.length})
-                  </button>
-                </div>
-              ) : null}
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  void copyText(
+                    `created-${createdResult.id}`,
+                    getFullClientFormUrl(createdResult.token),
+                    "Link pengisian klien disalin."
+                  )
+                }
+              >
+                {copiedKey === `created-${createdResult.id}`
+                  ? "Tersalin"
+                  : "Salin link"}
+              </Button>
+              <a
+                href={`https://wa.me/${normalizeWa(createdResult.whatsapp_number)}?text=${encodeURIComponent(
+                  `Halo ${createdResult.client_label}, silakan lengkapi data & foto undangan digital Amerta melalui link berikut: ${getFullClientFormUrl(createdResult.token)}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 text-[13px] font-medium text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
+              >
+                <span>Kirim WhatsApp</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCreatedResult(null)}
+              >
+                Tutup
+              </Button>
+            </div>
+          </div>
+        ) : null}
 
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sage" />
-                <input
+        <form onSubmit={handleCreate} className="space-y-8">
+          {/* 1. Data klien */}
+          <section className="space-y-4">
+            <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+              1. Data klien
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field
+                label="Nama pasangan atau klien"
+                helper="Contoh: Nadia & Raka"
+                required
+              >
+                <Input
                   type="text"
-                  value={templateSearch}
-                  onChange={(e) => setTemplateSearch(e.target.value)}
-                  placeholder="Cari nama / gaya..."
-                  className="min-h-[36px] w-full rounded-full border border-hairline bg-white pl-8 pr-3 text-xs focus:border-accent focus:outline-none sm:w-48"
+                  required
+                  value={clientLabel}
+                  onChange={(e) => setClientLabel(e.target.value)}
+                  placeholder="Nama pasangan"
                 />
+              </Field>
+              <Field
+                label="Nomor WhatsApp klien (opsional)"
+                helper="Dipakai untuk mengirim link dan sebagai default konfirmasi hadiah."
+              >
+                <Input
+                  type="tel"
+                  value={clientWhatsapp}
+                  onChange={(e) => setClientWhatsapp(e.target.value)}
+                  placeholder="081234567890"
+                />
+              </Field>
+            </div>
+          </section>
+
+          {/* 2. Paket undangan */}
+          <section className="space-y-4 border-t border-[var(--adm-border)] pt-6">
+            <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+              2. Paket undangan
+            </h2>
+            <div className="max-w-lg">
+              <Field
+                label="Pilih paket"
+                helper={`Ketentuan paket: ${selectedPkg.meta}.`}
+              >
+                <Select
+                  value={selectedPackageId}
+                  onChange={(e) => handlePackageChange(e.target.value)}
+                >
+                  {PACKAGE_OPTIONS.map((pkg) => {
+                    const cnt = tierCountMap[pkg.tier] ?? 0;
+                    return (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.shortLabel}
+                        {cnt > 0 ? ` (${cnt} tema)` : " (semua tema)"}
+                      </option>
+                    );
+                  })}
+                </Select>
+              </Field>
+            </div>
+          </section>
+
+          {/* 3. Pilih tema */}
+          <section className="space-y-4 border-t border-[var(--adm-border)] pt-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+                  3. Pilih tema undangan ({filteredTemplates.length})
+                </h2>
+                {selectedTierCount === 0 ? (
+                  <p className="mt-1 text-[12px] text-[var(--adm-warning)]">
+                    Belum ada katalog bertier {selectedPkg.tier}. Menampilkan semua tema yang tersedia.
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedTierCount > 0 ? (
+                  <div className="inline-flex rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTiers(false)}
+                      className={`rounded-[4px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                        !showAllTiers
+                          ? "bg-[var(--adm-primary)] text-white"
+                          : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text)]"
+                      }`}
+                    >
+                      {selectedPkg.tier}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTiers(true)}
+                      className={`rounded-[4px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                        showAllTiers
+                          ? "bg-[var(--adm-primary)] text-white"
+                          : "text-[var(--adm-text-muted)] hover:text-[var(--adm-text)]"
+                      }`}
+                    >
+                      Semua ({products.length})
+                    </button>
+                  </div>
+                ) : null}
+
+                <div className="relative w-full sm:w-52">
+                  <Search
+                    className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[var(--adm-text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    type="search"
+                    value={templateSearch}
+                    onChange={(e) => setTemplateSearch(e.target.value)}
+                    placeholder="Cari tema..."
+                    aria-label="Cari tema undangan"
+                    className="pl-9"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {filteredTemplates.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-sage/45 bg-white p-6 text-center text-xs text-ink-muted">
-              Tidak ada tema yang cocok dengan pencarian &ldquo;{templateSearch}&rdquo;.
-              <button
-                type="button"
-                onClick={() => {
-                  setTemplateSearch("");
-                  setShowAllTiers(true);
-                }}
-                className="ml-2 font-semibold text-accent underline"
-              >
-                Reset filter
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredTemplates.map((p) => {
-                const isSelected = selectedProduct?.id === p.id;
-                const hasTemplate = hasTemplateInCode(p.slug, p.id);
-                const thumb =
-                  p.media.find((m) => m.type === "image")?.url ??
-                  "/images/catalog-ivory-clean.jpg";
-                const tier = getPackageTierLabel(p.gaya);
-
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setSelectedProductId(p.id)}
-                    aria-pressed={isSelected}
-                    className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition-all ${
-                      isSelected
-                        ? "border-deep bg-white ring-2 ring-deep/20 shadow-xs"
-                        : !hasTemplate
-                          ? "border-amber-300 bg-amber-50/50 hover:border-amber-400"
-                          : "border-hairline bg-white hover:border-accent/60"
-                    }`}
+            {filteredTemplates.length === 0 ? (
+              <EmptyState
+                title="Tema tidak ditemukan"
+                description={`Tidak ada tema yang cocok dengan "${templateSearch}".`}
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setTemplateSearch("");
+                      setShowAllTiers(true);
+                    }}
                   >
-                    <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-hairline bg-paper-alt">
-                      <Image
-                        src={thumb}
-                        alt={p.nama}
-                        fill
-                        sizes="64px"
-                        className="object-cover"
-                      />
-                    </div>
+                    Reset filter
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredTemplates.map((p) => {
+                  const isSelected = selectedProduct?.id === p.id;
+                  const hasTemplate = hasTemplateInCode(p.slug, p.id);
+                  const thumb =
+                    p.media.find((m) => m.type === "image")?.url ??
+                    "/images/catalog-ivory-clean.jpg";
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="truncate font-serif text-base font-semibold text-midnight">
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedProductId(p.id)}
+                      className={`flex items-start gap-3 rounded-[8px] border p-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)] ${
+                        isSelected
+                          ? "border-[var(--adm-primary)] bg-[var(--adm-surface)] ring-1 ring-[var(--adm-primary)]"
+                          : "border-[var(--adm-border)] bg-[var(--adm-surface)] hover:border-[var(--adm-border-strong)]"
+                      }`}
+                    >
+                      <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-[4px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
+                        <Image
+                          src={thumb}
+                          alt={p.nama}
+                          fill
+                          unoptimized
+                          sizes="56px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="truncate text-[14px] font-semibold text-[var(--adm-text)]">
                           {p.nama}
                         </p>
-                        <span
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                            isSelected
-                              ? "border-deep bg-deep text-white"
-                              : "border-hairline bg-paper"
-                          }`}
-                        >
-                          {isSelected ? <Check className="h-3 w-3" /> : null}
-                        </span>
+                        <p className="truncate text-[12px] text-[var(--adm-text-muted)]">
+                          {getPackageTierLabel(p.gaya).replace("Amerta ", "")}
+                        </p>
+                        <Badge tone={hasTemplate ? "success" : "warning"}>
+                          {hasTemplate ? "Siap" : "Template hilang"}
+                        </Badge>
                       </div>
-
-                      <p className="mt-0.5 truncate font-mono text-[10px] text-ink-muted">
-                        {p.slug}
-                      </p>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-paper-alt px-2 py-0.5 text-[10px] font-semibold text-deep">
-                          {tier.replace("Amerta ", "")}
-                        </span>
-                        {p.status !== "published" ? (
-                          <span className="rounded-full bg-ice px-2 py-0.5 text-[10px] font-semibold text-midnight">
-                            Draft
-                          </span>
-                        ) : null}
-                        {hasTemplate ? (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                            Siap
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                            <AlertTriangle className="h-2.5 w-2.5" />
-                            Hilang
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {selectedProduct && !selectedHasTemplate ? (
-            <p className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-              <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
-                aria-hidden="true"
-              />
-              <span>
-                Template <strong>{selectedProduct.nama}</strong> ({selectedProduct.slug})
-                belum tersedia di kode. Saat dibuka, halaman akan menampilkan
-                pesan &ldquo;Template Tidak Tersedia&rdquo; dengan tombol ke
-                katalog.
-              </span>
-            </p>
-          ) : null}
-        </div>
-
-        {/* Summary & Submit */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-ink-muted">
-            {selectedProduct ? (
-              <>
-                Dipilih:{" "}
-                <strong className="text-midnight">{selectedProduct.nama}</strong>{" "}
-                · Paket{" "}
-                <strong className="text-deep">{selectedPkg.shortLabel}</strong>{" "}
-                ({selectedPkg.meta})
-              </>
-            ) : (
-              "Pilih tema undangan di atas untuk membuat link."
-            )}
-          </p>
-
-          <button
-            type="submit"
-            disabled={pending || !selectedProduct || !clientLabel.trim()}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-deep px-6 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-midnight disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{pending ? "Membuat..." : "Buat Link Klien"}</span>
-          </button>
-        </div>
-      </form>
-      ) : (
-        /* Tracking Analytics & Filters */
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-2xl border border-hairline bg-white p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-                Total Klien
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-midnight">
-                {trackingStats.total}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-800">
-                Perlu Diproses
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-blue-900">
-                {trackingStats.ready}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-800">
-                Belum Mengisi
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-amber-900">
-                {trackingStats.pending}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
-                Live
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-emerald-900">
-                {trackingStats.live}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-stone-200 bg-stone-100/80 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-700">
-                Expired / Dijeda
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-stone-800">
-                {trackingStats.expired + trackingStats.paused}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-hairline bg-white p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-deep">
-                Total Dibuka
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-deep">
-                {trackingStats.totalOpens}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: "all", label: `Semua (${trackingStats.total})` },
-                  { id: "ready", label: `Perlu Diproses (${trackingStats.ready})` },
-                  { id: "pending", label: `Belum Mengisi (${trackingStats.pending})` },
-                  { id: "live", label: `Live (${trackingStats.live})` },
-                  { id: "paused", label: `Dijeda (${trackingStats.paused})` },
-                  { id: "expired", label: `Expired (${trackingStats.expired})` },
-                ] as { id: TrackingFilter; label: string }[]
-              ).map((chip) => {
-                const active = trackingFilter === chip.id;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => {
-                      setTrackingFilter(chip.id);
-                      setCurrentPage(1);
-                    }}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                      active
-                        ? "bg-deep text-white"
-                        : "border border-hairline bg-paper text-ink-muted hover:text-midnight"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:flex-initial">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sage" />
-                <input
-                  type="text"
-                  value={trackingSearch}
-                  onChange={(e) => {
-                    setTrackingSearch(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  placeholder="Cari klien / slug / WA..."
-                  className="min-h-[38px] w-full rounded-full border border-hairline bg-paper-alt/60 pl-8 pr-3 text-xs focus:border-accent focus:bg-white focus:outline-none sm:w-52"
-                />
+                    </button>
+                  );
+                })}
               </div>
-              <select
-                value={trackingSort}
-                onChange={(e) => {
-                  setTrackingSort(e.target.value as "priority" | "newest");
-                  setCurrentPage(1);
-                }}
-                aria-label="Urutkan daftar klien"
-                className="min-h-[38px] rounded-full border border-hairline bg-paper-alt/60 px-3 text-xs font-medium text-midnight focus:border-accent focus:bg-white focus:outline-none"
-              >
-                <option value="priority">Skala Prioritas</option>
-                <option value="newest">Terbaru Dibuat</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      )}
+            )}
 
-      {/* Existing Client Links List */}
-      <div className="space-y-3">
-        {view === "create" ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-lg font-semibold text-midnight">
-              Link Terbaru Dibuat ({Math.min(displayedSubmissions.length, 5)} dari {displayedSubmissions.length})
-            </h3>
-            {onNavigateTracking ? (
+            {selectedProduct && !selectedHasTemplate ? (
+              <p className="rounded-[6px] border border-[var(--adm-warning-border)] bg-[var(--adm-warning-bg)] px-3.5 py-2.5 text-[13px] text-[var(--adm-warning)]">
+                Template {selectedProduct.nama} belum tersedia di kode. Saat dibuka, halaman akan menampilkan pemberitahuan template tidak tersedia.
+              </p>
+            ) : null}
+          </section>
+
+          {/* 4. Ringkasan & Buat Link */}
+          <section className="space-y-4 border-t border-[var(--adm-border)] pt-6">
+            <h2 className="text-[16px] font-semibold text-[var(--adm-text)]">
+              4. Ringkasan
+            </h2>
+            <div className="flex flex-col gap-4 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1 text-[14px]">
+                <p className="text-[var(--adm-text)]">
+                  Pasangan:{" "}
+                  <strong>{clientLabel.trim() || "Belum diisi"}</strong>
+                </p>
+                <p className="text-[var(--adm-text-muted)]">
+                  Paket {selectedPkg.shortLabel} ({selectedPkg.meta})
+                  {selectedProduct ? `, tema ${selectedProduct.nama}` : ""}
+                </p>
+                {disabledReason ? (
+                  <p className="text-[12px] font-medium text-[var(--adm-warning)]">
+                    {disabledReason}
+                  </p>
+                ) : null}
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                loading={pending}
+                disabled={Boolean(disabledReason)}
+              >
+                {pending ? "Membuat..." : "Buat link klien"}
+              </Button>
+            </div>
+          </section>
+        </form>
+
+        {onNavigateTracking ? (
+          <div className="border-t border-[var(--adm-border)] pt-5">
+            <p className="text-[13px] text-[var(--adm-text-muted)]">
+              Daftar lengkap seluruh klien ({displayedSubmissions.length}) dikelola di{" "}
               <button
                 type="button"
                 onClick={onNavigateTracking}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-deep/25 bg-white px-3.5 text-xs font-semibold text-deep hover:bg-paper"
+                className="font-medium text-[var(--adm-primary)] hover:underline"
               >
-                <span>Buka Tracking Klien →</span>
+                Tracking Klien
               </button>
-            ) : null}
+              .
+            </p>
           </div>
         ) : null}
-        {loadError ? (
-          <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-              <div>
-                <p className="font-semibold">
-                  Daftar link klien gagal dimuat dari database.
-                </p>
-                <p className="mt-0.5 text-amber-900/80">
-                  Data tidak hilang — coba muat ulang. ({loadError})
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.refresh()}
-              className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-amber-400 bg-white px-4 text-xs font-semibold text-amber-900 hover:bg-amber-100"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Coba Muat Ulang</span>
-            </button>
+      </div>
+    );
+  }
+
+  // ==================== VIEW: TRACKING KLIEN ====================
+  return (
+    <div className="space-y-5">
+      {loadError ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-[8px] border border-[var(--adm-warning-border)] bg-[var(--adm-warning-bg)] p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0 text-[13px] text-[var(--adm-warning)]">
+            <p className="font-semibold">
+              Daftar klien gagal dimuat dari database.
+            </p>
+            <p className="mt-0.5 break-words">
+              Data tidak hilang, coba muat ulang. ({loadError})
+            </p>
           </div>
-        ) : null}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => router.refresh()}
+          >
+            Coba muat ulang
+          </Button>
+        </div>
+      ) : null}
 
-        {visibleItems.length === 0 ? (
-          loadError ? null : (
-            <div className="rounded-2xl border border-dashed border-sage/45 bg-white p-10 text-center text-sm text-ink-muted">
-              {view === "create"
-                ? "Belum ada link klien. Buat link di atas untuk dibagikan ke klien."
-                : "Tidak ada data klien yang cocok dengan filter ini."}
-            </div>
-          )
-        ) : (
-          visibleItems.map((item) => {
-            const expanded = expandedId === item.id;
-            const isSubmitted = item.status === "submitted";
-            const lifecycleStatus = getClientLifecycleStatus(
-              item,
-              referenceTime
-            );
-            const lifecycleMeta = STATUS_META[lifecycleStatus];
-            const matchedProduct = products.find((p) => p.id === item.product_id);
-            const itemHasTemplate = hasTemplateInCode(
-              matchedProduct?.slug,
-              item.product_id
-            );
-            const computedDefaultSlug =
-              item.published_url ||
-              item.client_slug ||
-              slugifyDesignName(item.client_label);
-            const currentSlugDraft = slugDrafts[item.id] ?? computedDefaultSlug;
-            const savedComparable = item.published_url || item.client_slug || "";
-            const canSavePublishedUrl =
-              currentSlugDraft.trim().length > 0 &&
-              currentSlugDraft.trim() !== savedComparable;
-            const countdown = formatCountdown(item.expires_at, referenceTime);
+      {/* Single-row Tabs combining stats + filter */}
+      <Tabs
+        items={tabItems}
+        value={trackingFilter}
+        onChange={(next) => {
+          setTrackingFilter(next);
+          setCurrentPage(1);
+        }}
+        ariaLabel="Filter status klien"
+      />
 
-            return (
-              <div
-                key={item.id}
-                className={`rounded-2xl border bg-white p-5 shadow-xs ${
-                  itemHasTemplate ? "border-hairline" : "border-amber-300 bg-amber-50/20"
-                }`}
-              >
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-serif text-lg font-semibold text-midnight">
-                        {item.client_label}
-                      </h3>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${lifecycleMeta.badgeClass}`}
+      {/* Search & Sort */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-xs">
+          <Search
+            className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[var(--adm-text-muted)]"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={trackingSearch}
+            onChange={(e) => {
+              setTrackingSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Cari klien, slug, atau WhatsApp..."
+            aria-label="Cari klien"
+            className="pl-9"
+          />
+        </div>
+        <div className="w-full sm:w-48">
+          <Select
+            value={trackingSort}
+            aria-label="Urutkan klien"
+            onChange={(e) => {
+              setTrackingSort(e.target.value as "priority" | "newest");
+              setCurrentPage(1);
+            }}
+          >
+            <option value="priority">Skala prioritas</option>
+            <option value="newest">Terbaru dibuat</option>
+          </Select>
+        </div>
+      </div>
+
+      {/* Table */}
+      {pagedItems.length === 0 ? (
+        loadError ? null : (
+          <EmptyState
+            title="Tidak ada data klien"
+            description="Coba ubah tab status atau kata kunci pencarian."
+            action={
+              trackingFilter !== "all" || trackingSearch ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setTrackingFilter("all");
+                    setTrackingSearch("");
+                  }}
+                >
+                  Reset filter
+                </Button>
+              ) : undefined
+            }
+          />
+        )
+      ) : (
+        <TableWrapper>
+          <thead>
+            <tr>
+              <Th>Klien</Th>
+              <Th>Template</Th>
+              <Th>Status</Th>
+              <Th align="right">Foto</Th>
+              <Th align="right">Revisi</Th>
+              <Th>Sisa masa aktif</Th>
+              <Th align="right">Aksi</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {pagedItems.map((item) => {
+              const lifecycleStatus = getClientLifecycleStatus(
+                item,
+                referenceTime
+              );
+              const overQuota = isRevisionOverQuota(item);
+              const remaining = formatRemainingDuration(
+                item.expires_at,
+                referenceTime
+              );
+              const openTarget = item.published_url || `/client/${item.token}`;
+
+              return (
+                <tr
+                  key={item.id}
+                  className="transition-colors hover:bg-[var(--adm-surface-subtle)]/60"
+                >
+                  <Td className="max-w-[240px]">
+                    <p className="truncate font-medium text-[var(--adm-text)]">
+                      {item.client_label}
+                    </p>
+                    <p className="truncate text-[12px] text-[var(--adm-text-muted)]">
+                      {item.published_url
+                        ? item.published_url
+                        : `/client/${item.token}`}
+                    </p>
+                  </Td>
+                  <Td className="max-w-[180px]">
+                    <p className="truncate text-[13px] text-[var(--adm-text)]">
+                      {item.product_name}
+                    </p>
+                    {item.package_name ? (
+                      <p className="truncate text-[12px] text-[var(--adm-text-muted)]">
+                        {item.package_name}
+                      </p>
+                    ) : null}
+                  </Td>
+                  <Td>
+                    <Badge tone={STATUS_TONE[lifecycleStatus]}>
+                      {STATUS_LABELS[lifecycleStatus]}
+                    </Badge>
+                  </Td>
+                  <Td align="right" className="whitespace-nowrap tabular-nums">
+                    {item.photos.length}/{item.max_photos ?? 20}
+                  </Td>
+                  <Td align="right" className="whitespace-nowrap tabular-nums">
+                    {overQuota ? (
+                      <Badge tone="danger">
+                        {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}
+                      </Badge>
+                    ) : (
+                      <span>
+                        {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}
+                      </span>
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap text-[13px] text-[var(--adm-text-muted)] tabular-nums">
+                    {remaining}
+                  </Td>
+                  <Td align="right">
+                    <div className="inline-flex flex-nowrap items-center justify-end gap-2">
+                      <a
+                        href={openTarget}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 text-[13px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
                       >
-                        {lifecycleMeta.label}
-                      </span>
+                        Buka
+                      </a>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          void copyText(
+                            `row-${item.id}`,
+                            item.published_url
+                              ? getFullPublishedUrl(item)
+                              : getFullClientFormUrl(item.token),
+                            item.published_url
+                              ? "URL undangan disalin."
+                              : "Link pengisian klien disalin."
+                          )
+                        }
+                      >
+                        {copiedKey === `row-${item.id}`
+                          ? "Tersalin"
+                          : "Salin link"}
+                      </Button>
+                      <ActionMenu
+                        disabled={pending}
+                        items={[
+                          {
+                            label: "Detail & atur URL",
+                            onClick: () => setDetailClientId(item.id),
+                          },
+                          {
+                            label: item.is_unlocked
+                              ? "Kunci edit klien"
+                              : "Unlock edit klien",
+                            onClick: () => handleToggleUnlock(item),
+                          },
+                          ...(item.published_url
+                            ? [
+                                {
+                                  label: item.is_paused
+                                    ? "Aktifkan URL"
+                                    : "Jeda URL sementara",
+                                  onClick: () => handleTogglePaused(item),
+                                },
+                              ]
+                            : []),
+                          {
+                            label: "Hapus",
+                            danger: true,
+                            onClick: () => setDeleteTarget(item),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </Td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableWrapper>
+      )}
+
+      {/* Pagination */}
+      {filteredTrackingItems.length > 0 ? (
+        <div className="flex flex-col items-center justify-between gap-3 pt-1 text-[13px] text-[var(--adm-text-muted)] sm:flex-row">
+          <p className="tabular-nums">
+            Menampilkan{" "}
+            <strong className="text-[var(--adm-text)]">
+              {(safePage - 1) * TRACKING_PAGE_SIZE + 1}–
+              {Math.min(
+                safePage * TRACKING_PAGE_SIZE,
+                filteredTrackingItems.length
+              )}
+            </strong>{" "}
+            dari{" "}
+            <strong className="text-[var(--adm-text)]">
+              {filteredTrackingItems.length}
+            </strong>{" "}
+            klien
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            >
+              Sebelumnya
+            </Button>
+            <span className="px-2 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Berikutnya
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Detail Side Drawer */}
+      <Drawer
+        open={detailItem !== null}
+        onClose={() => setDetailClientId(null)}
+        title={detailItem?.client_label ?? "Detail klien"}
+        subtitle={
+          detailItem
+            ? `${detailItem.product_name} — ${STATUS_LABELS[getClientLifecycleStatus(detailItem, referenceTime)]}`
+            : undefined
+        }
+      >
+        {detailItem
+          ? (() => {
+              const item = detailItem;
+              const computedDefaultSlug =
+                item.published_url ||
+                item.client_slug ||
+                slugifyDesignName(item.client_label);
+              const currentSlugDraft =
+                slugDrafts[item.id] ?? computedDefaultSlug;
+              const savedComparable =
+                item.published_url || item.client_slug || "";
+              const canSaveUrl =
+                currentSlugDraft.trim().length > 0 &&
+                currentSlugDraft.trim() !== savedComparable;
+              const waDigits = normalizeWa(item.whatsapp_number);
+              const overQuota = isRevisionOverQuota(item);
+
+              return (
+                <div className="space-y-6">
+                  {/* Status & quick actions */}
+                  <div className="space-y-3 border-b border-[var(--adm-border)] pb-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        tone={
+                          STATUS_TONE[
+                            getClientLifecycleStatus(item, referenceTime)
+                          ]
+                        }
+                      >
+                        {
+                          STATUS_LABELS[
+                            getClientLifecycleStatus(item, referenceTime)
+                          ]
+                        }
+                      </Badge>
+                      {overQuota ? (
+                        <Badge tone="danger">
+                          Revisi {item.revisions_used ?? 0}/
+                          {item.revisions_allowed ?? 1} (melebihi kuota)
+                        </Badge>
+                      ) : null}
                       {(item.open_count ?? 0) > 0 ? (
-                        <span className="rounded-full bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
-                          {item.open_count}x dibuka
-                        </span>
-                      ) : null}
-                      <span className="rounded-full bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
-                        Template: {item.product_name}
-                      </span>
-                      {item.is_paused ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800">
-                          <PauseCircle className="h-3 w-3" />
-                          URL Dijeda
-                        </span>
-                      ) : null}
-                      {!itemHasTemplate ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                          <AlertTriangle className="h-3 w-3" />
-                          Template Hilang
-                        </span>
+                        <Badge tone="neutral">
+                          Dibuka {item.open_count} kali
+                        </Badge>
                       ) : null}
                     </div>
-                    <p className="mt-1 break-words font-mono text-xs text-ink-muted">
-                      /client/{item.token}
-                      {item.package_name ? ` · ${item.package_name}` : ""} ·{" "}
-                      {item.photos.length}/{item.max_photos ?? 20} foto · Revisi{" "}
-                      {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}x · Aktif{" "}
-                      {item.active_months ?? 4} bln
+
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={pending}
+                        onClick={() => handleToggleUnlock(item)}
+                      >
+                        {item.is_unlocked
+                          ? "Kunci edit klien"
+                          : "Unlock edit klien"}
+                      </Button>
                       {item.published_url ? (
-                        <span className="ml-2 font-semibold text-emerald-700">
-                          · Jadi: {item.published_url}
-                          {countdown ? ` (${countdown})` : ""}
-                        </span>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          loading={pending}
+                          onClick={() => handleTogglePaused(item)}
+                        >
+                          {item.is_paused ? "Aktifkan URL" : "Jeda URL"}
+                        </Button>
                       ) : null}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => {
-                        startTransition(async () => {
-                          const res = await toggleClientUnlockAction(
-                            item.id,
-                            !item.is_unlocked
-                          );
-                          if (res.ok && res.submission) {
-                            upsertLocalSubmission(res.submission);
-                          }
-                          onNotify(res);
-                        });
-                      }}
-                      title={
-                        item.is_unlocked
-                          ? "Kunci kembali fitur ubah data"
-                          : "Unlock fitur ubah data untuk klien"
-                      }
-                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
-                        item.is_unlocked
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                          : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                      }`}
-                    >
-                      {item.is_unlocked ? (
-                        <>
-                          <Unlock className="h-3.5 w-3.5" />
-                          Unlocked
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="h-3.5 w-3.5" />
-                          Unlock Edit
-                        </>
-                      )}
-                    </button>
-                    {item.published_url ? (
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => {
-                          startTransition(async () => {
-                            const res = await toggleClientUrlPausedAction(
-                              item.id,
-                              !item.is_paused
-                            );
-                            if (res.ok && res.submission) {
-                              upsertLocalSubmission(res.submission);
-                            }
-                            onNotify(res);
-                          });
-                        }}
-                        title={
-                          item.is_paused
-                            ? "Aktifkan kembali URL undangan"
-                            : "Jeda sementara URL undangan (misal untuk preview/revisi)"
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          void copyText(
+                            `drawer-form-${item.id}`,
+                            getFullClientFormUrl(item.token),
+                            "Link pengisian klien disalin."
+                          )
                         }
-                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
-                          item.is_paused
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                            : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                        }`}
                       >
-                        {item.is_paused ? (
-                          <>
-                            <PlayCircle className="h-3.5 w-3.5" />
-                            <span>Aktifkan URL</span>
-                          </>
-                        ) : (
-                          <>
-                            <PauseCircle className="h-3.5 w-3.5" />
-                            <span>Jeda URL</span>
-                          </>
-                        )}
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => handleCopyLink(item.id, item.token)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-paper"
-                    >
-                      {copiedId === item.id ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span>Copy Link</span>
-                        </>
-                      )}
-                    </button>
-
-                    <a
-                      href={`/client/${item.token}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 text-xs font-semibold text-deep hover:bg-paper"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>Buka</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(expanded ? null : item.id)}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-paper-alt px-3.5 text-xs font-semibold text-midnight hover:bg-ice/60"
-                    >
-                      <span>Detail</span>
-                      {expanded ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-
-                    {confirmDeleteId === item.id ? (
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => handleDelete(item.id)}
-                          className="inline-flex min-h-[38px] items-center rounded-full bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                        >
-                          Ya, Hapus
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="inline-flex min-h-[38px] items-center rounded-full border border-hairline bg-white px-3 text-xs font-semibold text-midnight"
-                        >
-                          Batal
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => setConfirmDeleteId(item.id)}
-                        aria-label={`Hapus ${item.client_label}`}
-                        className="inline-flex min-h-[38px] items-center rounded-full border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                        Salin link form
+                      </Button>
+                    </div>
                   </div>
-                </div>
 
-                {expanded ? (
-                  <div className="mt-5 border-t border-hairline/70 pt-5 text-sm">
-                    {!isSubmitted ? (
-                      <p className="text-xs text-ink-muted">
-                        Klien belum mengisi form. Bagikan link `/client/{item.token}` kepada klien.
-                      </p>
-                    ) : (
-                      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                        <div className="space-y-3 lg:col-span-7">
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div className="rounded-xl bg-paper p-3">
-                              <p className="text-[11px] font-semibold uppercase text-sage">
-                                Mempelai Pria
-                              </p>
-                              <p className="mt-0.5 font-medium text-midnight">
-                                {item.groom_name || "-"}
-                              </p>
-                              {item.groom_parents ? (
-                                <p className="mt-1 text-xs text-ink-muted">
-                                  Ortu: {item.groom_parents}
-                                </p>
-                              ) : null}
-                            </div>
-                            <div className="rounded-xl bg-paper p-3">
-                              <p className="text-[11px] font-semibold uppercase text-sage">
-                                Mempelai Wanita
-                              </p>
-                              <p className="mt-0.5 font-medium text-midnight">
-                                {item.bride_name || "-"}
-                              </p>
-                              {item.bride_parents ? (
-                                <p className="mt-1 text-xs text-ink-muted">
-                                  Ortu: {item.bride_parents}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <div className="space-y-2 rounded-xl bg-paper p-3 text-xs">
-                            <p>
-                              <strong>Akad:</strong> {item.akad_info || "-"}
-                            </p>
-                            <p>
-                              <strong>Resepsi:</strong> {item.resepsi_info || "-"}
-                            </p>
-                            <p>
-                              <strong>Google Maps:</strong>{" "}
-                              {item.maps_url ? (
-                                <a
-                                  href={item.maps_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="break-all text-accent underline"
-                                >
-                                  {item.maps_url}
-                                </a>
-                              ) : (
-                                "-"
-                              )}
-                            </p>
-                            <p>
-                              <strong>Musik:</strong> {item.music_note || "-"}
-                            </p>
-                            <p>
-                              <strong>WA Pengantin (Konfirmasi Gift):</strong>{" "}
-                              {item.whatsapp_number || "-"}
-                            </p>
-                          </div>
-
-                          <div className="space-y-2 rounded-xl bg-paper p-3 text-xs">
-                            <p>
-                              <strong>Kata Pembuka / Quote:</strong>{" "}
-                              {item.opening_quote || "-"}
-                            </p>
-                            <p>
-                              <strong>Love Story:</strong> {item.love_story || "-"}
-                            </p>
-                            <p>
-                              <strong>Catatan Tambahan:</strong>{" "}
-                              {item.extra_notes || "-"}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="lg:col-span-5">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-ink-muted">
-                            <ImageIcon className="h-3.5 w-3.5" />
-                            <span>Foto Terupload ({item.photos.length})</span>
-                          </div>
-                          {item.photos.length > 0 ? (
-                            <div className="mt-3 grid grid-cols-3 gap-2">
-                              {item.photos.map((photo, idx) => (
-                                <a
-                                  key={`${photo.url}-${idx}`}
-                                  href={photo.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="relative aspect-square overflow-hidden rounded-lg border border-hairline bg-paper-alt"
-                                >
-                                  <Image
-                                    src={photo.url}
-                                    alt={
-                                      photo.caption ||
-                                      `Foto ${item.client_label} ${idx + 1}`
-                                    }
-                                    fill
-                                    sizes="120px"
-                                    className="object-cover"
-                                  />
-                                </a>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="mt-2 text-xs text-sage">
-                              Belum ada foto diunggah.
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Developer Final URL Builder (/nama-client) */}
-                    <div className="mt-5 rounded-2xl border border-ice bg-paper-alt/80 p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-deep">
-                        URL Undangan Jadi (`/nama-client`)
-                      </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        Setelah data klien selesai diinput ke web, isi slug atau URL jadi di bawah ini agar link undangan aktif dan bisa dikirim ke klien.
-                      </p>
-
-                      <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                        <input
+                  {/* Published URL Builder */}
+                  <div className="space-y-3 border-b border-[var(--adm-border)] pb-5">
+                    <h3 className="text-[14px] font-semibold text-[var(--adm-text)]">
+                      URL undangan jadi
+                    </h3>
+                    <Field
+                      label="Slug atau URL"
+                      helper="Contoh: nadia-raka akan menghasilkan /nadia-raka"
+                    >
+                      <div className="flex gap-2">
+                        <Input
                           type="text"
                           value={currentSlugDraft}
                           onChange={(e) =>
@@ -1268,126 +1149,192 @@ export function ClientLinksPanel({
                               [item.id]: e.target.value,
                             }))
                           }
-                          placeholder="Contoh: nadia-raka atau https://..."
-                          className="min-h-[42px] flex-1 rounded-xl border border-hairline bg-white px-3.5 font-mono text-xs focus:border-accent focus:outline-none"
+                          placeholder="nadia-raka"
                         />
-                        <button
-                          type="button"
-                          disabled={pending || !canSavePublishedUrl}
+                        <Button
+                          variant="primary"
+                          loading={pending}
+                          disabled={!canSaveUrl}
                           onClick={() => handleSavePublishedUrl(item)}
-                          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-deep px-4 text-xs font-semibold text-white hover:bg-midnight disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          <Send className="h-3.5 w-3.5" />
-                          <span>Simpan URL Jadi</span>
-                        </button>
+                          Simpan
+                        </Button>
                       </div>
+                    </Field>
 
-                      {item.published_url ? (
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <a
-                            href={item.published_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                            <span>Buka {item.published_url}</span>
-                          </a>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const full = getFullPublishedUrl(item);
-                              await navigator.clipboard
-                                .writeText(full)
-                                .catch(() => {});
-                              setCopiedId(`final-${item.id}`);
-                              window.setTimeout(() => {
-                                setCopiedId((c) =>
-                                  c === `final-${item.id}` ? null : c
-                                );
-                              }, 2000);
-                            }}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 text-xs font-semibold text-midnight hover:bg-paper"
-                          >
-                            {copiedId === `final-${item.id}` ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                <span>URL Jadi Tersalin</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" />
-                                <span>Copy URL Jadi</span>
-                              </>
-                            )}
-                          </button>
-                          <a
-                            href={`https://wa.me/${(() => {
-                              const raw = (item.whatsapp_number || "").replace(/[^\d]/g, "");
-                              return raw.startsWith("0") ? `62${raw.slice(1)}` : raw;
-                            })()}?text=${encodeURIComponent(
-                              `Halo ${item.client_label}, undangan digital Amerta kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-accent px-3.5 text-xs font-semibold text-white hover:bg-deep"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            <span>Kirim ke Klien (WA)</span>
-                          </a>
-                        </div>
-                      ) : null}
-                    </div>
+                    {item.published_url ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <a
+                          href={item.published_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 text-[13px] font-medium text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
+                        >
+                          <span>Buka {item.published_url}</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            void copyText(
+                              `drawer-final-${item.id}`,
+                              getFullPublishedUrl(item),
+                              "URL undangan jadi disalin."
+                            )
+                          }
+                        >
+                          Salin URL
+                        </Button>
+                        <a
+                          href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
+                            `Halo ${item.client_label}, undangan digital Amerta kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 items-center rounded-[6px] bg-[var(--adm-primary)] px-3 text-[13px] font-medium text-white hover:bg-[var(--adm-primary-hover)]"
+                        >
+                          Kirim ke WhatsApp
+                        </a>
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-            );
-          })
-        )}
 
-        {view === "tracking" && filteredTrackingItems.length > 0 ? (
-          <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-hairline bg-white px-4 py-3 text-xs text-ink-muted sm:flex-row">
-            <p>
-              Menampilkan{" "}
-              <strong className="text-midnight">
-                {(safePage - 1) * TRACKING_PAGE_SIZE + 1}–
-                {Math.min(
-                  safePage * TRACKING_PAGE_SIZE,
-                  filteredTrackingItems.length
-                )}
-              </strong>{" "}
-              dari{" "}
-              <strong className="text-midnight">
-                {filteredTrackingItems.length}
-              </strong>{" "}
-              klien
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="min-h-[34px] rounded-full border border-hairline bg-white px-3.5 font-semibold text-midnight hover:bg-paper disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                Sebelumnya
-              </button>
-              <span className="px-2 font-mono text-[11px] text-deep">
-                {safePage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                className="min-h-[34px] rounded-full border border-hairline bg-white px-3.5 font-semibold text-midnight hover:bg-paper disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                Berikutnya
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
+                  {/* Metadata */}
+                  <div className="space-y-3 border-b border-[var(--adm-border)] pb-5 text-[13px]">
+                    <h3 className="text-[14px] font-semibold text-[var(--adm-text)]">
+                      Ringkasan data
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          Masa aktif
+                        </dt>
+                        <dd className="font-medium text-[var(--adm-text)]">
+                          {item.active_months ?? 4} bulan (
+                          {formatRemainingDuration(
+                            item.expires_at,
+                            referenceTime
+                          )}
+                          )
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          WhatsApp klien
+                        </dt>
+                        <dd className="font-medium text-[var(--adm-text)]">
+                          {item.whatsapp_number || "Belum diisi"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          Mempelai pria
+                        </dt>
+                        <dd className="font-medium text-[var(--adm-text)]">
+                          {item.groom_name || "Belum diisi"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          Mempelai wanita
+                        </dt>
+                        <dd className="font-medium text-[var(--adm-text)]">
+                          {item.bride_name || "Belum diisi"}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          Acara akad
+                        </dt>
+                        <dd className="text-[var(--adm-text)]">
+                          {item.akad_info || "Belum diisi"}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          Acara resepsi
+                        </dt>
+                        <dd className="text-[var(--adm-text)]">
+                          {item.resepsi_info || "Belum diisi"}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-[12px] text-[var(--adm-text-muted)]">
+                          Catatan musik
+                        </dt>
+                        <dd className="text-[var(--adm-text)]">
+                          {item.music_note || "Belum diisi"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  {/* Photos */}
+                  <div className="space-y-3">
+                    <h3 className="text-[14px] font-semibold text-[var(--adm-text)]">
+                      Foto terupload ({item.photos.length}/
+                      {item.max_photos ?? 20})
+                    </h3>
+                    {item.photos.length > 0 ? (
+                      <div className="grid grid-cols-3 gap-2">
+                        {item.photos.map((photo, idx) => (
+                          <a
+                            key={`${photo.url}-${idx}`}
+                            href={photo.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="relative aspect-square overflow-hidden rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]"
+                          >
+                            <Image
+                              src={photo.url}
+                              alt={photo.caption || `Foto ${idx + 1}`}
+                              fill
+                              unoptimized
+                              sizes="140px"
+                              className="object-cover"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[13px] text-[var(--adm-text-muted)]">
+                        Belum ada foto diunggah.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Danger zone */}
+                  <div className="border-t border-[var(--adm-border)] pt-5">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={pending}
+                      onClick={() => setDeleteTarget(item)}
+                    >
+                      Hapus klien
+                    </Button>
+                  </div>
+                </div>
+              );
+            })()
+          : null}
+      </Drawer>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        loading={pending}
+        title="Hapus data klien?"
+        description={
+          deleteTarget
+            ? `Link dan seluruh data untuk "${deleteTarget.client_label}" akan dihapus permanen.`
+            : ""
+        }
+        confirmLabel="Ya, hapus"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
