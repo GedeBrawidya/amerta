@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
+import {
+  formatBankAccountLegacyText,
+  parseLegacyBankText,
+} from "@/components/templates/core/gift-utils";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import {
   getClientSubmissionBySlug,
@@ -71,64 +75,70 @@ async function ClientInvitationContent({
     .slice(0, 2)
     .join(" & ");
 
+  const akadParts = (submission.akad_info || "").split("·").map((s) => s.trim());
+  const resepsiParts = (submission.resepsi_info || "").split("·").map((s) => s.trim());
+  const legacyAccounts = parseLegacyBankText(
+    submission.extra_notes,
+    submission.client_label
+  );
+
   const invitationData: InvitationData = {
     coupleTitle: submission.client_label,
-    monogram: initials || "A",
+    monogram: initials || "",
     guestName: "Tamu Undangan",
-    eventDateLabel: submission.akad_info.split("·")[0]?.trim() || "Hari Bahagia",
+    eventDateLabel: akadParts[0] || "",
     eventLocationLabel:
-      submission.resepsi_info.split("·").pop()?.trim() || "Indonesia",
-    targetDateIso: "2026-12-20T09:00:00+07:00",
+      resepsiParts[2] || resepsiParts[resepsiParts.length - 1] || "",
+    targetDateIso: "",
     coverPhoto,
-    quote3Lines:
-      submission.opening_quote ||
-      "Dengan memohon rahmat dan ridho-Nya, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami.",
-    groomName: submission.groom_name || submission.client_label,
-    groomParents: submission.groom_parents,
+    quote3Lines: submission.opening_quote || "",
+    groomName: submission.groom_name || "",
+    groomParents: submission.groom_parents || "",
     groomPhoto: uploadedUrls[1] ?? coverPhoto,
-    brideName: submission.bride_name || submission.client_label,
-    brideParents: submission.bride_parents,
+    brideName: submission.bride_name || "",
+    brideParents: submission.bride_parents || "",
     bridePhoto: uploadedUrls[2] ?? coverPhoto,
-    loveStories: [
-      {
-        year: "CHAPTER 01",
-        title: "Kisah Kami",
-        body:
-          submission.love_story ||
-          "Dua perjalanan hidup yang akhirnya dipertemukan dalam satu ikatan suci.",
-      },
-      {
-        year: "CHAPTER 02",
-        title: "Menuju Pelaminan",
-        body: "Melangkah bersama dengan penuh rasa syukur dan doa restu keluarga.",
-      },
-    ],
+    loveStories: submission.love_story
+      ? [
+          {
+            year: "",
+            title: "Kisah Kami",
+            body: submission.love_story,
+          },
+        ]
+      : [],
     akadTitle: "Akad Nikah",
-    akadInfo: submission.akad_info || "Informasi acara akad",
+    akadInfo: submission.akad_info || "",
+    event1Enabled: Boolean(submission.akad_info?.trim()),
+    event1Date: akadParts[0] || "",
+    event1Time: akadParts[1] || "",
+    event1Venue: akadParts[2] || "",
+    event1Address: akadParts[3] || "",
     resepsiTitle: "Resepsi",
-    resepsiInfo: submission.resepsi_info || "Informasi acara resepsi",
-    mapsUrl: submission.maps_url || "https://maps.google.com",
-    dressCodeColors: [
-      { hex: "#092119", name: "Obsidian Green" },
-      { hex: "#1C4D3C", name: "Emerald" },
-      { hex: "#768772", name: "Sage" },
-      { hex: "#A27A41", name: "Champagne Gold" },
-      { hex: "#E7DCCC", name: "Warm Linen" },
-    ],
+    resepsiInfo: submission.resepsi_info || "",
+    event2Enabled: Boolean(submission.resepsi_info?.trim()),
+    event2Date: resepsiParts[0] || "",
+    event2Time: resepsiParts[1] || "",
+    event2Venue: resepsiParts[2] || "",
+    event2Address: resepsiParts[3] || "",
+    mapsUrl: submission.maps_url || "",
+    dressCodeTitle: "",
+    dressCodeDescription: "",
+    dressCodeColors: [],
     dressCodePhoto: secondPhoto,
-    liveStreamSchedule: submission.akad_info || "Siaran Langsung Pernikahan",
-    liveStreamUrl: "https://youtube.com",
-    videoUrl: "/videos/hero-amerta.mp4",
+    liveStreamSchedule: "",
+    liveStreamUrl: "",
+    videoUrl: "",
     galleryPhotos: galleryPool,
-    closingQuote:
-      submission.opening_quote ||
-      "Terima kasih atas doa restu dan kehadiran Bapak/Ibu/Saudara/i.",
-    closingQuoteSource: submission.client_label,
+    closingQuote: "",
+    closingQuoteSource: "",
+    closingGreeting: "",
+    closingHashtag: "",
     giftPhoto: secondPhoto,
-    bankAccountText:
-      submission.extra_notes || "Informasi tanda kasih tersedia",
-    giftConfirmWaNumber:
-      submission.whatsapp_number || bundle.settings.whatsapp_number,
+    bankAccountText: formatBankAccountLegacyText(legacyAccounts),
+    giftAccounts: legacyAccounts.length > 0 ? legacyAccounts : undefined,
+    giftConfirmWaNumber: submission.whatsapp_number || "",
+    emptyWhenBlank: true,
     ...(submission.invitation_data as Partial<InvitationData> | undefined),
   };
 

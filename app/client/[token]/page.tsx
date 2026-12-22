@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
+import {
+  formatBankAccountLegacyText,
+  parseLegacyBankText,
+} from "@/components/templates/core/gift-utils";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import {
   getClientSubmissionByToken,
@@ -54,51 +58,52 @@ async function ClientPortalContent({
   const akadParts = (submission.akad_info || "").split("·").map((s) => s.trim());
   const resepsiParts = (submission.resepsi_info || "").split("·").map((s) => s.trim());
 
+  const legacyAccounts = parseLegacyBankText(
+    submission.extra_notes,
+    submission.client_label
+  );
+
   const initialData: InvitationData = {
     coupleTitle: submission.client_label,
-    monogram: initials || "A",
+    monogram: initials || "",
     guestName: "Tamu Undangan",
-    eventDateLabel: akadParts[0] || "Hari Bahagia",
-    eventLocationLabel: resepsiParts[2] || resepsiParts[resepsiParts.length - 1] || "Indonesia",
-    targetDateIso: "2026-12-20T09:00:00+08:00",
+    eventDateLabel: akadParts[0] || "",
+    eventLocationLabel: resepsiParts[2] || resepsiParts[resepsiParts.length - 1] || "",
+    targetDateIso: "",
     coverPhoto,
-    quote3Lines:
-      submission.opening_quote ||
-      "Dengan memohon rahmat dan ridho-Nya, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami.",
-    groomName: submission.groom_name || "Nama Mempelai Pria",
-    groomParents: submission.groom_parents || "Putra dari Bpk. ... & Ibu ...",
+    quote3Lines: submission.opening_quote || "",
+    groomName: submission.groom_name || "",
+    groomParents: submission.groom_parents || "",
     groomPhoto: uploadedUrls[1] ?? coverPhoto,
-    brideName: submission.bride_name || "Nama Mempelai Wanita",
-    brideParents: submission.bride_parents || "Putri dari Bpk. ... & Ibu ...",
+    brideName: submission.bride_name || "",
+    brideParents: submission.bride_parents || "",
     bridePhoto: uploadedUrls[2] ?? coverPhoto,
-    loveStories: [
-      {
-        year: "CHAPTER 01",
-        title: "Pertemuan Pertama",
-        body:
-          submission.love_story ||
-          "Dua perjalanan hidup yang akhirnya dipertemukan dalam satu ikatan suci.",
-      },
-    ],
+    loveStories: submission.love_story
+      ? [
+          {
+            year: "",
+            title: "Kisah Kami",
+            body: submission.love_story,
+          },
+        ]
+      : [],
     akadTitle: isBalinese ? "Upacara Pawiwahan" : "Akad Nikah",
-    akadInfo: submission.akad_info || "Hari, Tanggal · Jam · Lokasi Akad",
+    akadInfo: submission.akad_info || "",
     event1Enabled: true,
     event1Date: akadParts[0] || "",
     event1Time: akadParts[1] || "",
     event1Venue: akadParts[2] || "",
     event1Address: akadParts[3] || "",
     resepsiTitle: isBalinese ? "Resepsi" : "Resepsi Pernikahan",
-    resepsiInfo: submission.resepsi_info || "Hari, Tanggal · Jam · Lokasi Resepsi",
+    resepsiInfo: submission.resepsi_info || "",
     event2Enabled: true,
     event2Date: resepsiParts[0] || "",
     event2Time: resepsiParts[1] || "",
     event2Venue: resepsiParts[2] || "",
     event2Address: resepsiParts[3] || "",
-    mapsUrl: submission.maps_url || "https://maps.google.com",
-    dressCodeTitle: isBalinese ? "Warna Kehangatan Bali" : "Dress Code",
-    dressCodeDescription: isBalinese
-      ? "Mohon berkenan mengenakan busana adat Bali, kebaya, atau pakaian bernuansa hangat pilihan."
-      : "Kami mengundang Bapak/Ibu/Saudara/i untuk hadir dalam nuansa warna berikut.",
+    mapsUrl: submission.maps_url || "",
+    dressCodeTitle: "",
+    dressCodeDescription: "",
     dressCodeColors: isBalinese
       ? [
           { hex: "#4A1F23", name: "Merah Marun" },
@@ -114,21 +119,18 @@ async function ClientPortalContent({
           { hex: "#E7DCCC", name: "Warm Linen" },
         ],
     dressCodePhoto: secondPhoto,
-    liveStreamSchedule: submission.akad_info || "Siaran Langsung Pernikahan",
-    liveStreamUrl: "https://youtube.com",
-    videoUrl: "/videos/hero-amerta.mp4",
+    liveStreamSchedule: submission.akad_info || "",
+    liveStreamUrl: "",
+    videoUrl: "",
     galleryPhotos: galleryPool,
-    closingQuote:
-      submission.opening_quote ||
-      "Terima kasih atas doa restu dan kehadiran Bapak/Ibu/Saudara/i.",
-    closingQuoteSource: isBalinese ? "Kami yang berbahagia" : submission.client_label,
-    closingGreeting: isBalinese ? "Om Shanti Shanti Shanti Om" : "",
+    closingQuote: submission.opening_quote || "",
+    closingQuoteSource: "",
+    closingGreeting: "",
     closingHashtag: "",
     giftPhoto: secondPhoto,
-    bankAccountText:
-      submission.extra_notes || "Bank · No. Rekening · a.n. Nama",
-    giftConfirmWaNumber:
-      submission.whatsapp_number || bundle.settings.whatsapp_number,
+    bankAccountText: formatBankAccountLegacyText(legacyAccounts),
+    giftAccounts: legacyAccounts.length > 0 ? legacyAccounts : undefined,
+    giftConfirmWaNumber: submission.whatsapp_number || "",
     ...(submission.invitation_data as Partial<InvitationData> | undefined),
   };
 
