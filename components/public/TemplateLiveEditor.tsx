@@ -27,7 +27,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
-import type { InvitationData } from "@/components/templates/core/invitation-types";
+import {
+  formatBankAccountLegacyText,
+  parseLegacyBankText,
+} from "@/components/templates/core/gift-utils";
+import type {
+  GiftAccount,
+  GiftShippingAddress,
+  InvitationData,
+} from "@/components/templates/core/invitation-types";
 import { submitClientPortalAction } from "@/app/client/[token]/actions";
 import type { ClientPhotoItem, ClientSubmission, Product } from "@/lib/types";
 
@@ -1482,22 +1490,207 @@ export function TemplateLiveEditor({
                 </FormSection>
 
                 <FormSection title="Hadiah & Amplop Digital" theme={theme}>
-                  <FieldInput
-                    label="Rekening / Amplop Digital"
-                    value={data.bankAccountText}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("bankAccountText", v)}
-                    placeholder="BCA · 1234567890 · a.n. Nama"
-                    theme={theme}
-                  />
-                  <FieldInput
-                    label="WhatsApp Konfirmasi Hadiah"
-                    value={data.giftConfirmWaNumber ?? ""}
-                    disabled={isLocked}
-                    onChange={(v) => updateField("giftConfirmWaNumber", v)}
-                    placeholder="6281234567890"
-                    theme={theme}
-                  />
+                  {(() => {
+                    const accounts: GiftAccount[] =
+                      data.giftAccounts && data.giftAccounts.length > 0
+                        ? data.giftAccounts
+                        : (() => {
+                            const parsed = parseLegacyBankText(
+                              data.bankAccountText,
+                              data.coupleTitle
+                            );
+                            return parsed.length > 0
+                              ? parsed
+                              : [
+                                  {
+                                    bankName: "",
+                                    accountNumber: "",
+                                    accountHolder: "",
+                                  },
+                                ];
+                          })();
+
+                    const syncAccounts = (next: GiftAccount[]) => {
+                      setData((prev) => ({
+                        ...prev,
+                        giftAccounts: next,
+                        bankAccountText: formatBankAccountLegacyText(next),
+                      }));
+                    };
+
+                    const shipping: GiftShippingAddress = data.giftShipping ?? {
+                      recipientName: "",
+                      phone: "",
+                      address: "",
+                    };
+
+                    const updateShipping = (
+                      patch: Partial<GiftShippingAddress>
+                    ) => {
+                      setData((prev) => ({
+                        ...prev,
+                        giftShipping: {
+                          recipientName: prev.giftShipping?.recipientName ?? "",
+                          phone: prev.giftShipping?.phone ?? "",
+                          address: prev.giftShipping?.address ?? "",
+                          ...patch,
+                        },
+                      }));
+                    };
+
+                    return (
+                      <>
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <p className={`text-[11px] font-semibold uppercase tracking-wider ${theme.mutedText}`}>
+                              Amplop Digital (Rekening / E-Wallet)
+                            </p>
+                            {!isLocked && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  syncAccounts([
+                                    ...accounts,
+                                    {
+                                      bankName: "",
+                                      accountNumber: "",
+                                      accountHolder: "",
+                                    },
+                                  ])
+                                }
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${theme.secondaryBtn}`}
+                              >
+                                <Plus className="h-3 w-3" />
+                                Tambah Rekening
+                              </button>
+                            )}
+                          </div>
+
+                          {accounts.map((acc, idx) => (
+                            <div
+                              key={idx}
+                              className={`space-y-2 rounded-xl border p-3 ${theme.surfaceMuted}`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className={`text-[10px] font-semibold uppercase tracking-wider ${theme.accentText}`}>
+                                  Rekening {idx + 1}
+                                </span>
+                                {!isLocked && accounts.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      syncAccounts(
+                                        accounts.filter((_, i) => i !== idx)
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 text-[10px] font-medium text-rose-600 hover:underline"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                    Hapus
+                                  </button>
+                                )}
+                              </div>
+                              <FieldInput
+                                label="Nama Bank / E-Wallet"
+                                value={acc.bankName}
+                                disabled={isLocked}
+                                onChange={(v) =>
+                                  syncAccounts(
+                                    accounts.map((item, i) =>
+                                      i === idx ? { ...item, bankName: v } : item
+                                    )
+                                  )
+                                }
+                                placeholder="Contoh: Mandiri, BCA, BRI, DANA"
+                                theme={theme}
+                              />
+                              <FieldInput
+                                label="No. Rekening / Nomor HP (Disalin terpisah)"
+                                value={acc.accountNumber}
+                                disabled={isLocked}
+                                onChange={(v) =>
+                                  syncAccounts(
+                                    accounts.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, accountNumber: v }
+                                        : item
+                                    )
+                                  )
+                                }
+                                placeholder="Contoh: 1750000201599"
+                                theme={theme}
+                              />
+                              <FieldInput
+                                label="Atas Nama"
+                                value={acc.accountHolder}
+                                disabled={isLocked}
+                                onChange={(v) =>
+                                  syncAccounts(
+                                    accounts.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, accountHolder: v }
+                                        : item
+                                    )
+                                  )
+                                }
+                                placeholder="Contoh: Kadek Suten Darmayasa"
+                                theme={theme}
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="space-y-2 border-t border-black/10 pt-3">
+                          <p className={`text-[11px] font-semibold uppercase tracking-wider ${theme.mutedText}`}>
+                            Kirim Kado / Hadiah Fisik (Opsional)
+                          </p>
+                          <FieldInput
+                            label="Nama Penerima Kado"
+                            value={shipping.recipientName}
+                            disabled={isLocked}
+                            onChange={(v) =>
+                              updateShipping({ recipientName: v })
+                            }
+                            placeholder="Contoh: Nadia & Raka"
+                            theme={theme}
+                          />
+                          <FieldInput
+                            label="No. HP Penerima (opsional)"
+                            value={shipping.phone ?? ""}
+                            disabled={isLocked}
+                            onChange={(v) => updateShipping({ phone: v })}
+                            placeholder="Contoh: 081234567890"
+                            theme={theme}
+                          />
+                          <FieldTextarea
+                            label="Alamat Lengkap Pengiriman"
+                            value={shipping.address}
+                            disabled={isLocked}
+                            onChange={(v) => updateShipping({ address: v })}
+                            placeholder="Contoh: Jl. Raya Sawan No. 12, Singaraja, Bali"
+                            rows={2}
+                            theme={theme}
+                          />
+                        </div>
+
+                        <div className="border-t border-black/10 pt-3">
+                          <FieldInput
+                            label="WhatsApp Konfirmasi Hadiah"
+                            value={data.giftConfirmWaNumber ?? ""}
+                            disabled={isLocked}
+                            onChange={(v) =>
+                              updateField("giftConfirmWaNumber", v)
+                            }
+                            placeholder="081234567890 atau 6281234567890"
+                            theme={theme}
+                          />
+                          <p className={`mt-1 text-[10px] ${theme.mutedText}`}>
+                            Dipakai untuk tombol &ldquo;Konfirmasi via WhatsApp&rdquo; di bagian amplop &amp; kado.
+                          </p>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </FormSection>
 
                 <FormSection title="Penutup Undangan" theme={theme}>
