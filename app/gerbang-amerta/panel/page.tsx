@@ -18,7 +18,7 @@ import {
   DEFAULT_SITE_SETTINGS,
 } from "@/lib/db/seed-data";
 
-const ADMIN_QUERY_TIMEOUT_MS = 8000;
+const ADMIN_QUERY_TIMEOUT_MS = 4000;
 
 async function timed<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
   const start = Date.now();
@@ -49,22 +49,24 @@ async function timed<T>(label: string, promise: Promise<T>, fallback: T): Promis
 async function AdminContent() {
   const session = await requireAdminSession();
   const now = new Date();
-  const bundle = await timed("getRawDataBundle", getRawDataBundle(), {
-    settings: structuredClone(DEFAULT_SITE_SETTINGS),
-    products: structuredClone(DEFAULT_PRODUCTS),
-    reviews: structuredClone(DEFAULT_REVIEWS),
-    faqs: structuredClone(DEFAULT_FAQS),
-  });
-  const logs = await timed("getAdminLogs", getAdminLogs(20), []);
-  const analytics = await timed("getAnalyticsSummary", getAnalyticsSummary(), {
-    wa_clicks: 0,
-    detail_clicks: 0,
-    demo_clicks: 0,
-    filter_uses: 0,
-    top_products: [],
-  });
-  const clientSubmissions = await timed("getClientSubmissions", getClientSubmissions(), []);
-  const portfolios = await timed("getPortfolioItems", getPortfolioItems(), []);
+  const [bundle, logs, analytics, clientSubmissions, portfolios] = await Promise.all([
+    timed("getRawDataBundle", getRawDataBundle(), {
+      settings: structuredClone(DEFAULT_SITE_SETTINGS),
+      products: structuredClone(DEFAULT_PRODUCTS),
+      reviews: structuredClone(DEFAULT_REVIEWS),
+      faqs: structuredClone(DEFAULT_FAQS),
+    }),
+    timed("getAdminLogs", getAdminLogs(20), []),
+    timed("getAnalyticsSummary", getAnalyticsSummary(), {
+      wa_clicks: 0,
+      detail_clicks: 0,
+      demo_clicks: 0,
+      filter_uses: 0,
+      top_products: [],
+    }),
+    timed("getClientSubmissions", getClientSubmissions(), []),
+    timed("getPortfolioItems", getPortfolioItems(), []),
+  ]);
 
   const featured = selectFeaturedCatalog(bundle.products, now);
 
