@@ -3,16 +3,30 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown, ArrowUpRight, MessageCircle } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  BarChart3,
+  Clock,
+  Globe,
+  Layers,
+  LayoutTemplate,
+  MessageCircle,
+  Palette,
+  Play,
+  QrCode,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
-import { getEffectivePrice, isProductPromoActive } from "@/lib/catalog-logic";
+import { getEffectivePrice } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
 import type { PortfolioItem, Product, SiteSettings } from "@/lib/types";
-import { buildWhatsAppUrl, getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -27,6 +41,12 @@ interface PortfolioHighlight {
   image: string;
 }
 
+interface BentoHighlight {
+  title: string;
+  desc: string;
+  icon: "palette" | "layout" | "shield" | "clock" | "qr" | "chart" | "send" | "globe";
+}
+
 interface ProductCategoryConfig {
   id: ProductCategoryId;
   label: string;
@@ -38,9 +58,28 @@ interface ProductCategoryConfig {
   priceSummaryNote: string;
   heroImage: string;
   heroBadge: string;
+  videoUrl?: string;
+  secondaryCtaLabel: string;
+  secondaryCtaHref: string;
+  tags: string[];
+  watermark: [string, string];
+  highlights: BentoHighlight[];
   deliverables: string[];
   portfolio: PortfolioHighlight[];
 }
+
+const EASE_KINETIC = [0.22, 1, 0.36, 1] as const;
+
+const HIGHLIGHT_ICON_MAP = {
+  palette: Palette,
+  layout: LayoutTemplate,
+  shield: ShieldCheck,
+  clock: Clock,
+  qr: QrCode,
+  chart: BarChart3,
+  send: Send,
+  globe: Globe,
+} as const;
 
 const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
   {
@@ -57,6 +96,27 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880124/01-invitation-meja-taman-golden-hour.jpg",
     heroBadge: "500+ Undangan Terbit",
+    secondaryCtaLabel: "Buka Katalog",
+    secondaryCtaHref: "/catalog",
+    tags: ["#Editorial", "#AdatBali", "#ExpressDay"],
+    watermark: ["amerta", "story"],
+    highlights: [
+      {
+        title: "Link Nama Tamu Tanpa Batas",
+        desc: "Buat ribuan tautan personal untuk tiap tamu & share langsung ke WA.",
+        icon: "send",
+      },
+      {
+        title: "Tema Editorial, Jawa & Bali",
+        desc: "Tipografi kurasi studio lengkap dengan animasi gebyok & gapura.",
+        icon: "palette",
+      },
+      {
+        title: "Revisi Mandiri Lewat Link Klien",
+        desc: "Ubah data, acara, dan galeri foto WebP ringan kapan saja.",
+        icon: "clock",
+      },
+    ],
     deliverables: [
       "Link personalisasi nama tamu tanpa batas",
       "Tema Clean, Luxury, Adat Jawa & Bali",
@@ -125,6 +185,27 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880125/03-guestbook-meja-tablet-anggrek-bali.jpg",
     heroBadge: "Real-Time QR Check-In",
+    secondaryCtaLabel: "Lihat Demo & Kasus",
+    secondaryCtaHref: "#best-seller-grid",
+    tags: ["#QRCheckIn", "#VIPReady", "#RealTime"],
+    watermark: ["guest", "book"],
+    highlights: [
+      {
+        title: "QR Check-in Instan",
+        desc: "Scan tiket unik langsung dari kamera HP tanpa alat khusus.",
+        icon: "qr",
+      },
+      {
+        title: "Rekap Tamu Realtime",
+        desc: "Live counter hadir, tag VIP/meja, & export laporan Excel instan.",
+        icon: "chart",
+      },
+      {
+        title: "Broadcast WhatsApp",
+        desc: "Kirim undangan berisi kode QR personal ke seluruh daftar tamu.",
+        icon: "send",
+      },
+    ],
     deliverables: [
       "Generate QR Code unik otomatis per tamu",
       "Scanner berbasis web via kamera HP",
@@ -193,6 +274,27 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880125/08-guestbook-meja-marmer-tablet-akrilik.jpg",
     heroBadge: "Next.js & GSAP Editorial",
+    secondaryCtaLabel: "Lihat Studi Kasus",
+    secondaryCtaHref: "#best-seller-grid",
+    tags: ["#NextJS", "#SEOReady", "#Responsive"],
+    watermark: ["web", "studio"],
+    highlights: [
+      {
+        title: "Custom UI/UX",
+        desc: "Tata letak editorial responsif yang dirancang sesuai identitas brand.",
+        icon: "layout",
+      },
+      {
+        title: "Performa & SEO Optimal",
+        desc: "Arsitektur Next.js cepat dengan metadata OpenGraph siap terindeks.",
+        icon: "globe",
+      },
+      {
+        title: "Maintenance Terjamin",
+        desc: "Garansi dukungan teknis, panel admin mandiri, & bantuan deploy.",
+        icon: "shield",
+      },
+    ],
     deliverables: [
       "Desain editorial responsif desktop & mobile",
       "Optimasi kecepatan, SEO on-page & OpenGraph",
@@ -264,6 +366,7 @@ export function ProductShowcasePage({
 }: ProductShowcasePageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const prefersReducedMotion = useReducedMotion();
   const { scrollToId } = useSmoothScroll();
 
   const [activeProductId, setActiveProductId] =
@@ -339,7 +442,41 @@ export function ProductShowcasePage({
   );
 
   const posterSrc = settings.hero_poster_url || "/images/hero-amerta.jpg";
-  const generalWaUrl = getGeneralWhatsAppUrl(settings);
+  const defaultVideoSrc =
+    videoSource?.kind === "mp4"
+      ? videoSource.src
+      : videoSource?.kind === "gdrive"
+      ? videoSource.directSrc
+      : PRODUCT_HERO_VIDEO_URL;
+  // Per-tab video mapping (falls back cleanly to uploaded hero/product video)
+  const categoryVideoMap: Record<ProductCategoryId, string> = {
+    "wedding-invitation":
+      PRODUCT_CATEGORIES[0].videoUrl || defaultVideoSrc,
+    "guestbook-dashboard":
+      PRODUCT_CATEGORIES[1].videoUrl || defaultVideoSrc,
+    website: PRODUCT_CATEGORIES[2].videoUrl || defaultVideoSrc,
+  };
+  const activeVideoSrc = categoryVideoMap[activeProduct.id];
+  const totalSold = publishedProducts.reduce(
+    (sum, p) => sum + (p.jumlah_terjual ?? 0),
+    0
+  );
+  const bentoPreviewImage =
+    activeProduct.portfolio[0]?.image ||
+    activeProduct.heroImage ||
+    posterSrc;
+  const activeWaHref = buildWhatsAppUrl(
+    settings.whatsapp_number,
+    `Halo Amerta, saya tertarik dengan produk ${activeProduct.label}.`
+  );
+  const getRevealProps = (yOffset: number, delay: number) =>
+    prefersReducedMotion
+      ? { initial: { opacity: 1 }, animate: { opacity: 1 } }
+      : {
+          initial: { opacity: 0, y: yOffset },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.45, delay, ease: EASE_KINETIC },
+        };
 
   return (
     <div ref={rootRef} className="bg-paper text-midnight">
@@ -501,17 +638,29 @@ export function ProductShowcasePage({
           </div>
         </div>
 
-        {/* Editorial Brochure Spreads Layout (mirrors reference) */}
+        {/* Editorial Brochure Spreads Layout (Kinetic Tab Transition with Depth Blur) */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeProduct.id}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 16, scale: 0.99 }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, scale: 1 }
+            }
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: -12, scale: 0.99 }
+            }
+            transition={{ duration: 0.4, ease: EASE_KINETIC }}
             className="mx-auto mt-10 max-w-[1320px] space-y-12 px-4 sm:px-6 lg:mt-14 lg:space-y-16 lg:px-8"
           >
-            {/* 1. Deskripsi Produk (menggantikan Table of Contents) */}
+            {/* 1. Deskripsi Produk */}
             <div className="rounded-3xl border border-hairline bg-white p-6 shadow-xs sm:p-10">
               <p className="micro-label text-accent">{activeProduct.microLabel}</p>
               <h2 className="mt-2 font-serif text-3xl font-semibold text-midnight sm:text-4xl">
@@ -522,103 +671,555 @@ export function ProductShowcasePage({
               </p>
             </div>
 
-            {/* 2. Keunggulan + Start From Price & Floating Laptop/Phone Video Mockup */}
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-              <div
-                className={`space-y-6 lg:col-span-5 ${
-                  activeProduct.id !== "wedding-invitation" ? "lg:order-2" : ""
-                }`}
-              >
-                <div>
-                  <p className="micro-label text-accent">Keunggulan &amp; Harga</p>
-                  <h3 className="mt-2 font-serif text-2xl font-semibold text-midnight sm:text-3xl">
-                    Dirancang untuk Pengalaman Terbaik
-                  </h3>
-                </div>
-
-                <ul className="space-y-3">
-                  {activeProduct.deliverables.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-3 text-sm text-midnight/90"
+            {/* 2. Distinct Emerald Bento Showcase per Tab (Solid bg-deep — ZERO gradients) */}
+            <div className="relative overflow-hidden rounded-[28px] bg-deep p-5 text-white shadow-[0_24px_60px_-24px_rgba(28,77,60,0.4)] sm:p-8 lg:rounded-[34px] lg:p-10">
+              {activeProduct.id === "wedding-invitation" && (
+                /* A. WEDDING INVITATION — Editorial Story (4–4–4) */
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Left (4): Tall Story Video Card */}
+                  <motion.div
+                    {...getRevealProps(18, 0.04)}
+                    className="relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[26px] border border-ice/20 bg-midnight p-5 lg:col-span-4 lg:min-h-[520px]"
+                  >
+                    <video
+                      key={`wed-${activeVideoSrc}`}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      poster={activeProduct.heroImage || posterSrc}
+                      className="absolute inset-0 h-full w-full object-cover"
                     >
-                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                      <source src={activeVideoSrc} type="video/mp4" />
+                    </video>
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-[#092119]/45"
+                    />
 
-                <div className="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Start From
-                  </p>
-                  {activeProduct.id === "wedding-invitation" && cheapestWedding ? (
-                    <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                      <span className="font-serif text-3xl font-bold text-midnight">
-                        Rp{getEffectivePrice(cheapestWedding, referenceTime).toLocaleString("id-ID")}
+                    <div className="relative z-10 flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-ice/35 bg-accent font-serif text-sm font-semibold text-white">
+                        A
                       </span>
-                      {isProductPromoActive(cheapestWedding, referenceTime) && (
-                        <span className="text-sm text-ink-muted line-through">
-                          Rp{cheapestWedding.harga.toLocaleString("id-ID")}
-                        </span>
-                      )}
+                      <div className="text-left">
+                        <p className="text-xs font-semibold text-white">
+                          {settings.brand_name?.trim() || "Amerta"} Studio
+                        </p>
+                        <p className="text-[11px] text-ice/85">
+                          {activeProduct.heroBadge}
+                        </p>
+                      </div>
                     </div>
-                  ) : (
-                    <p className="mt-1 font-serif text-3xl font-bold text-midnight">
-                      {activeProduct.priceRange}
+
+                    <div className="relative z-10 mt-auto space-y-4">
+                      <h3 className="font-serif text-3xl font-medium leading-[1.08] text-white sm:text-[2.15rem]">
+                        {activeProduct.headline}
+                      </h3>
+
+                      <div className="space-y-1 border-t border-ice/25 pt-3.5">
+                        <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ice/80">
+                          Mulai dari
+                        </span>
+                        {cheapestWedding ? (
+                          <span className="block font-sans text-3xl font-semibold leading-none tracking-tight text-white sm:text-4xl tabular-nums">
+                            Rp{getEffectivePrice(cheapestWedding, referenceTime).toLocaleString("id-ID")}
+                          </span>
+                        ) : (
+                          <span className="block font-sans text-2xl font-semibold leading-none tracking-tight text-white sm:text-3xl tabular-nums">
+                            {activeProduct.priceRange}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2.5 pt-1">
+                        <motion.div
+                          whileHover={prefersReducedMotion ? undefined : { scale: 1.06, y: -2 }}
+                          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                        >
+                          <Link
+                            href="/catalog"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:bg-ice hover:text-deep"
+                            aria-label="Preview katalog undangan"
+                          >
+                            <Play className="h-4 w-4 fill-current" />
+                          </Link>
+                        </motion.div>
+                        <motion.a
+                          whileHover={prefersReducedMotion ? undefined : { scale: 1.02, y: -2 }}
+                          href={activeWaHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-white px-5 text-xs font-semibold text-deep transition hover:bg-ice"
+                        >
+                          Lihat Detail
+                        </motion.a>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Middle (4): KPI Tile + Mini Theme Card + Tagline/Watermark */}
+                  <motion.div
+                    {...getRevealProps(-14, 0.12)}
+                    className="flex flex-col justify-between gap-6 lg:col-span-4"
+                  >
+                    <div className="grid grid-cols-1 items-stretch gap-4 rounded-[26px] border border-ice/20 bg-white/[0.04] p-4 sm:grid-cols-12">
+                      <div className="flex flex-col justify-between sm:col-span-6">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
+                          {settings.brand_name?.trim() || "Amerta"}
+                        </span>
+                        <div className="mt-6">
+                          <p className="font-sans text-4xl font-semibold tracking-tight text-white sm:text-5xl tabular-nums">
+                            {totalSold}+
+                          </p>
+                          <p className="mt-1 text-xs text-ice/80">
+                            Undangan Terjual
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col justify-between rounded-[20px] bg-ice p-3 text-deep sm:col-span-6">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-semibold leading-snug text-midnight">
+                            Koleksi Tema
+                          </p>
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        </div>
+                        <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-paper-alt">
+                          <Image
+                            src={bentoPreviewImage}
+                            alt={activeProduct.label}
+                            fill
+                            sizes="(max-width: 768px) 50vw, 180px"
+                            className="object-cover"
+                          />
+                          <Link
+                            href="/catalog"
+                            aria-label="Buka katalog tema"
+                            className="absolute bottom-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-deep shadow-sm transition hover:bg-accent hover:text-white"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="relative overflow-hidden rounded-[22px] px-1 py-4">
+                      <p className="relative z-10 max-w-[22ch] font-sans text-2xl font-normal leading-snug text-ice sm:text-[1.75rem]">
+                        Undangan yang{" "}
+                        <span className="font-serif italic text-white">
+                          mencerminkan
+                        </span>{" "}
+                        cerita cintamu.
+                      </p>
+                      <p
+                        aria-hidden="true"
+                        className="pointer-events-none mt-2 select-none font-sans text-5xl font-semibold leading-[0.9] tracking-tight text-sage/25 sm:text-6xl"
+                      >
+                        {activeProduct.watermark[0]}
+                        <br />
+                        {activeProduct.watermark[1]}
+                      </p>
+                    </div>
+                  </motion.div>
+
+                  {/* Right (4): 3 Specific Wedding Highlights + Tilted Stacked Photo */}
+                  <motion.div
+                    {...getRevealProps(18, 0.2)}
+                    className="flex flex-col justify-between gap-6 lg:col-span-4"
+                  >
+                    <ul className="space-y-4">
+                      {activeProduct.highlights.map((item) => {
+                        const Icon = HIGHLIGHT_ICON_MAP[item.icon];
+                        return (
+                          <li key={item.title} className="flex items-start gap-3.5">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 pt-0.5">
+                              <p className="text-sm font-semibold leading-snug text-white">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-ice/75">
+                                {item.desc}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <div className="relative overflow-hidden rounded-[24px] p-3">
+                      <motion.div
+                        whileHover={
+                          prefersReducedMotion
+                            ? undefined
+                            : { scale: 1.02, y: -4, rotate: 0 }
+                        }
+                        transition={{ duration: 0.35, ease: EASE_KINETIC }}
+                        className="relative"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 -rotate-3 rounded-[22px] bg-sage/35"
+                        />
+                        <div className="relative isolate aspect-[16/11] w-full overflow-hidden rounded-[22px] border border-ice/25 bg-paper-alt shadow-lg">
+                          <Image
+                            src={activeProduct.heroImage || bentoPreviewImage}
+                            alt={`Highlight ${activeProduct.label}`}
+                            fill
+                            sizes="(max-width: 1024px) 100vw, 33vw"
+                            className="object-cover"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-[#092119]/30"
+                          />
+                          <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2 p-4">
+                            {activeProduct.tags.map((tag) => (
+                              <motion.span
+                                key={tag}
+                                whileHover={
+                                  prefersReducedMotion
+                                    ? undefined
+                                    : { scale: 1.05, y: -2 }
+                                }
+                                className="rounded-full border border-white/35 bg-[#092119]/45 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm"
+                              >
+                                {tag}
+                              </motion.span>
+                            ))}
+                          </div>
+                        </div>
+                      </motion.div>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+
+              {activeProduct.id === "guestbook-dashboard" && (
+                /* B. GUESTBOOK DASHBOARD — Asymmetric System Showcase (5–7) */
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Left (5): Big System Metric Tile + 3 Specific Features */}
+                  <motion.div
+                    {...getRevealProps(18, 0.04)}
+                    className="flex flex-col justify-between gap-6 lg:col-span-5"
+                  >
+                    <div className="rounded-[26px] border border-ice/20 bg-white/[0.04] p-5 sm:p-6">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
+                          Kecepatan Registrasi
+                        </span>
+                        <span className="rounded-full bg-accent px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
+                          Live Sync
+                        </span>
+                      </div>
+                      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                          <p className="font-sans text-4xl font-semibold tracking-tight text-white sm:text-5xl tabular-nums">
+                            {activeProduct.deliverables.length}+
+                          </p>
+                          <p className="mt-1 text-xs text-ice/80">
+                            Fitur Sistem Terintegrasi
+                          </p>
+                        </div>
+                        <div className="rounded-2xl border border-ice/20 bg-ice/10 px-4 py-2.5 text-right">
+                          <p className="font-sans text-xl font-semibold text-ice tabular-nums">
+                            &lt; 2 dtk
+                          </p>
+                          <p className="text-[11px] text-ice/75">
+                            Rata-rata scan QR
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <ul className="space-y-4">
+                      {activeProduct.highlights.map((item) => {
+                        const Icon = HIGHLIGHT_ICON_MAP[item.icon];
+                        return (
+                          <li key={item.title} className="flex items-start gap-3.5">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 pt-0.5">
+                              <p className="text-sm font-semibold leading-snug text-white">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-ice/75">
+                                {item.desc}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <div className="border-t border-ice/20 pt-4">
+                      <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
+                        Estimasi Harga
+                      </span>
+                      <p className="mt-1.5 font-sans text-2xl font-semibold leading-tight tracking-tight text-white sm:text-[2rem] tabular-nums">
+                        {activeProduct.priceRange}
+                      </p>
+                      <p className="mt-1 text-xs text-ice/80">
+                        {activeProduct.priceSummaryNote}
+                      </p>
+                    </div>
+                  </motion.div>
+
+                  {/* Right (7): Large Live Dashboard Preview Frame + Watermark */}
+                  <motion.div
+                    {...getRevealProps(-14, 0.14)}
+                    className="relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-ice/20 bg-midnight/35 p-4 sm:p-5 lg:col-span-7"
+                  >
+                    <p
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-2 -bottom-6 select-none font-sans text-7xl font-semibold leading-none tracking-tight text-sage/20 sm:text-8xl"
+                    >
+                      {activeProduct.watermark[0]}
                     </p>
-                  )}
-                  <p className="mt-1.5 text-xs text-ink-muted">
-                    {activeProduct.priceSummaryNote}
-                  </p>
-                </div>
-              </div>
 
-              {/* Floating Laptop + Phone Video Mockup */}
-              <div
-                className={`relative flex items-center justify-center py-6 lg:col-span-7 ${
-                  activeProduct.id !== "wedding-invitation" ? "lg:order-1" : ""
-                }`}
-              >
-                <div className="relative w-full max-w-[540px] rounded-2xl border border-slate-200/80 bg-midnight p-2.5 shadow-[0_24px_60px_rgba(15,23,42,0.18)]">
-                  <div className="mb-2 flex items-center gap-1.5 px-1">
-                    <span className="h-2 w-2 rounded-full bg-rose-400/80" />
-                    <span className="h-2 w-2 rounded-full bg-amber-400/80" />
-                    <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
-                  </div>
-                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black">
-                    <video
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      poster={posterSrc}
-                      className="h-full w-full object-cover"
-                    >
-                      <source src="/videos/hero-amerta.mp4" type="video/mp4" />
-                    </video>
-                  </div>
-                </div>
+                    {/* Minimal Dashboard Top Bar */}
+                    <div className="relative z-10 mb-3 flex items-center justify-between gap-3 rounded-2xl border border-ice/15 bg-midnight/75 px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                        <span className="font-mono text-[11px] text-ice/85">
+                          checkin.amerta.id/live
+                        </span>
+                      </div>
+                      <span className="rounded-full border border-ice/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ice">
+                        Multi-Operator
+                      </span>
+                    </div>
 
-                <div className="absolute -bottom-2 right-2 w-[130px] rounded-[24px] border-4 border-midnight bg-midnight p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.3)] sm:right-6 sm:w-[165px]">
-                  <div className="relative aspect-[9/19] w-full overflow-hidden rounded-[18px] bg-black">
-                    <video
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      poster={posterSrc}
-                      className="h-full w-full object-cover"
-                    >
-                      <source src="/videos/hero-amerta.mp4" type="video/mp4" />
-                    </video>
-                  </div>
+                    {/* Preview Viewport with Floating Frosted Status Pills */}
+                    <div className="relative z-10 aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-ice/20 bg-midnight">
+                      <video
+                        key={`gb-${activeVideoSrc}`}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        poster={activeProduct.heroImage || posterSrc}
+                        className="h-full w-full object-cover"
+                      >
+                        <source src={activeVideoSrc} type="video/mp4" />
+                      </video>
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-[#092119]/35"
+                      />
+
+                      <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+                        {activeProduct.tags.map((tag) => (
+                          <motion.span
+                            key={tag}
+                            whileHover={
+                              prefersReducedMotion
+                                ? undefined
+                                : { scale: 1.05, y: -2 }
+                            }
+                            className="rounded-full border border-white/35 bg-white/20 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md"
+                          >
+                            {tag}
+                          </motion.span>
+                        ))}
+                      </div>
+
+                      <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="rounded-2xl border border-white/25 bg-[#092119]/65 px-3.5 py-2 backdrop-blur-md">
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-ice/80">
+                            Status Sistem
+                          </p>
+                          <p className="text-xs font-semibold text-white">
+                            Siap untuk 300 – Unlimited Tamu
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <motion.a
+                            whileHover={prefersReducedMotion ? undefined : { scale: 1.03, y: -2 }}
+                            href={activeWaHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-accent px-4 text-xs font-semibold text-white transition hover:bg-ice hover:text-deep"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Konsultasi</span>
+                          </motion.a>
+                          <Link
+                            href="#best-seller-grid"
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-white/35 bg-white/20 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white hover:text-deep"
+                          >
+                            <span>Lihat Kasus</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
                 </div>
-              </div>
+              )}
+
+              {activeProduct.id === "website" && (
+                /* C. WEBSITE — Studio Browser Showcase (7–5) */
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Left (7): Wide Minimalist Browser Window Frame */}
+                  <motion.div
+                    {...getRevealProps(18, 0.04)}
+                    className="flex flex-col overflow-hidden rounded-[26px] border border-ice/20 bg-midnight/45 p-3.5 sm:p-4 lg:col-span-7"
+                  >
+                    {/* Browser Control Bar */}
+                    <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-ice/15 bg-midnight/80 px-3.5 py-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-ice/35" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-ice/25" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-ice/20" />
+                      </div>
+                      <span className="truncate rounded-full border border-ice/15 bg-white/5 px-3 py-0.5 font-mono text-[10px] text-ice/80 sm:text-[11px]">
+                        amerta.id/studio
+                      </span>
+                      <span className="hidden rounded-full bg-accent px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white sm:inline-block">
+                        Next.js
+                      </span>
+                    </div>
+
+                    {/* Wide Preview Canvas */}
+                    <div className="relative aspect-[16/11] w-full flex-1 overflow-hidden rounded-[18px] border border-ice/20 bg-midnight">
+                      <video
+                        key={`web-${activeVideoSrc}`}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        poster={activeProduct.heroImage || posterSrc}
+                        className="h-full w-full object-cover"
+                      >
+                        <source src={activeVideoSrc} type="video/mp4" />
+                      </video>
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-[#092119]/35"
+                      />
+
+                      <div className="absolute top-3 right-3 rounded-2xl border border-white/30 bg-[#092119]/75 px-4 py-2.5 backdrop-blur-sm">
+                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
+                          Estimasi Harga
+                        </p>
+                        <p className="mt-0.5 font-sans text-lg font-semibold leading-tight text-white sm:text-xl tabular-nums">
+                          {activeProduct.priceRange}
+                        </p>
+                      </div>
+
+                      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
+                        <motion.div
+                          whileHover={prefersReducedMotion ? undefined : { scale: 1.03, y: -2 }}
+                        >
+                          <Link
+                            href="#best-seller-grid"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-deep transition hover:bg-ice"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <span>Lihat Studi Kasus</span>
+                          </Link>
+                        </motion.div>
+                        <motion.a
+                          whileHover={prefersReducedMotion ? undefined : { scale: 1.03, y: -2 }}
+                          href={activeWaHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/35 bg-white/20 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:border-accent hover:bg-accent"
+                        >
+                          <span>Konsultasi Proyek</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </motion.a>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Right (5): Tagline + Watermark + 3 Specific Deliverables + Tech Pills */}
+                  <motion.div
+                    {...getRevealProps(-14, 0.14)}
+                    className="flex flex-col justify-between gap-6 lg:col-span-5"
+                  >
+                    <div className="relative overflow-hidden">
+                      <p className="relative z-10 font-sans text-2xl font-normal leading-snug text-ice sm:text-[1.85rem]">
+                        Website{" "}
+                        <span className="font-serif italic text-white">
+                          editorial
+                        </span>{" "}
+                        yang cepat &amp; siap konversi.
+                      </p>
+                      <p
+                        aria-hidden="true"
+                        className="pointer-events-none mt-1 select-none font-sans text-5xl font-semibold leading-[0.88] tracking-tight text-sage/20 sm:text-6xl"
+                      >
+                        {activeProduct.watermark[0]} {activeProduct.watermark[1]}
+                      </p>
+                    </div>
+
+                    <ul className="space-y-4">
+                      {activeProduct.highlights.map((item) => {
+                        const Icon = HIGHLIGHT_ICON_MAP[item.icon];
+                        return (
+                          <li key={item.title} className="flex items-start gap-3.5">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 pt-0.5">
+                              <p className="text-sm font-semibold leading-snug text-white">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-ice/75">
+                                {item.desc}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <div className="rounded-[22px] border border-ice/20 bg-white/[0.04] p-4">
+                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
+                        Tech &amp; Fokus Studio
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {activeProduct.tags.map((tag) => (
+                          <motion.span
+                            key={tag}
+                            whileHover={
+                              prefersReducedMotion
+                                ? undefined
+                                : { scale: 1.05, y: -2 }
+                            }
+                            className="rounded-full border border-ice/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-ice backdrop-blur-md"
+                          >
+                            {tag}
+                          </motion.span>
+                        ))}
+                      </div>
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-ice/15 pt-3">
+                        <span className="text-xs text-ice/75">
+                          Landing, Company Profile &amp; Web App
+                        </span>
+                        <Link
+                          href="#best-seller-grid"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:bg-ice hover:text-deep"
+                          aria-label="Lihat studi kasus website"
+                        >
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
             </div>
 
             {/* 3. 4 Produk Paling Laris (dengan jumlah transaksi) */}
-            <div className="space-y-6">
+            <div id="best-seller-grid" className="scroll-mt-28 space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="micro-label text-accent">Best Seller</p>
@@ -650,9 +1251,9 @@ export function ProductShowcasePage({
                       <Link
                         key={item.id}
                         href={`/demo/${item.slug}`}
-                        className="group overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-md"
+                        className="group overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs transition duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_14px_30px_-14px_rgba(28,77,60,0.22)]"
                       >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
                           <Image
                             src={img}
                             alt={item.nama}
@@ -669,7 +1270,7 @@ export function ProductShowcasePage({
                             <span className="font-semibold text-accent">
                               Rp{effPrice.toLocaleString("id-ID")}
                             </span>
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                            <span className="rounded-full border border-hairline bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
                               {item.jumlah_terjual}x Transaksi
                             </span>
                           </div>
@@ -691,7 +1292,7 @@ export function ProductShowcasePage({
                           className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
                         >
                           {porto.cover_url && (
-                            <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                            <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
                               <Image
                                 src={porto.cover_url}
                                 alt={porto.title}
@@ -727,7 +1328,7 @@ export function ProductShowcasePage({
                         key={porto.title}
                         className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
                       >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
                           <Image
                             src={porto.image}
                             alt={porto.title}
@@ -754,38 +1355,70 @@ export function ProductShowcasePage({
               )}
             </div>
 
-            {/* 4. Bottom CTA */}
-            <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-midnight px-6 py-10 text-center text-white sm:flex-row sm:px-10 sm:text-left">
-              <div>
-                <h3 className="font-serif text-2xl font-semibold sm:text-3xl">
-                  Siap Membuat {activeProduct.label}?
-                </h3>
-                <p className="mt-2 max-w-xl text-sm text-white/75">
-                  Konsultasikan kebutuhan acara Anda bersama tim Amerta dan dapatkan rekomendasi terbaik.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <a
-                  href={buildWhatsAppUrl(
-                    settings.whatsapp_number,
-                    `Halo Amerta, saya ingin konsultasi mengenai produk ${activeProduct.label}.`
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-semibold uppercase tracking-wider text-midnight transition hover:bg-white/90"
+            {/* 4. Full-Bleed Video Banner CTA (NO gradient fill — per-tab video & secondary CTA) */}
+            <div className="space-y-6 pt-2">
+              <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-deep sm:text-base">
+                Kami membantu pasangan &amp; brand menghadirkan undangan digital,
+                buku tamu QR, dan website yang berkesan.
+              </p>
+
+              <div className="group relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[26px] border border-hairline bg-deep px-6 py-14 text-center text-white sm:min-h-[380px] sm:px-12">
+                <video
+                  key={`cta-${activeProduct.id}-${activeVideoSrc}`}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  poster={activeProduct.heroImage || posterSrc}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 [@media(hover:hover)]:group-hover:scale-105"
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  Konsultasi WhatsApp
-                </a>
-                {activeProduct.id === "wedding-invitation" && (
-                  <Link
-                    href="/catalog"
-                    className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-transparent px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-white/10"
-                  >
-                    Buka Katalog
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
+                  <source src={activeVideoSrc} type="video/mp4" />
+                </video>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[#092119]/50"
+                />
+
+                <div className="relative z-10 flex max-w-3xl flex-col items-center">
+                  <h3 className="font-sans text-3xl font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl">
+                    Siap membuat {activeProduct.label} berikutnya?
+                  </h3>
+
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <motion.a
+                      whileHover={
+                        prefersReducedMotion
+                          ? undefined
+                          : { scale: 1.06, y: -2 }
+                      }
+                      whileTap={
+                        prefersReducedMotion ? undefined : { scale: 0.96 }
+                      }
+                      href={activeWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-md transition duration-300 hover:border-accent hover:bg-accent"
+                      aria-label={`Konsultasi ${activeProduct.label} via WhatsApp`}
+                    >
+                      <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                    </motion.a>
+                    <motion.div
+                      whileHover={
+                        prefersReducedMotion
+                          ? undefined
+                          : { scale: 1.03, y: -2 }
+                      }
+                    >
+                      <Link
+                        href={activeProduct.secondaryCtaHref}
+                        className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-white/35 bg-white/15 px-6 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md transition hover:border-accent hover:bg-accent"
+                      >
+                        {activeProduct.secondaryCtaLabel}
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </motion.div>
+                  </div>
+                </div>
               </div>
             </div>
           </motion.div>

@@ -4,12 +4,13 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Flame,
   MessageCircle,
   RotateCcw,
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
 import {
@@ -25,6 +26,7 @@ import {
   type SiteSettings,
 } from "@/lib/types";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+import { CatalogArcShowcase } from "./CatalogArcShowcase";
 import { CatalogCard } from "./CatalogCard";
 import { ProductDetailModal } from "./ProductDetailModal";
 import { useSmoothScroll } from "./SmoothScrollProvider";
@@ -54,6 +56,9 @@ export function FullCatalogSection({
   isStandalonePage = false,
   initialStyles = [],
 }: FullCatalogSectionProps) {
+  const [viewMode, setViewMode] = useState<"showcase" | "classic">(() =>
+    initialStyles.length > 0 ? "classic" : "showcase"
+  );
   const [selectedStyles, setSelectedStyles] =
     useState<ProductStyle[]>(initialStyles);
   const [selectedPackages, setSelectedPackages] = useState<string[]>([]);
@@ -66,6 +71,20 @@ export function FullCatalogSection({
   } | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const { setLocked, scrollToId } = useSmoothScroll();
+  const prefersReducedMotion = useReducedMotion();
+
+  const top10PopularProducts = useMemo(() => {
+    return filterAndSortProducts(
+      products,
+      { styles: [], priceSort: "popular" },
+      referenceTime
+    ).slice(0, 10);
+  }, [products, referenceTime]);
+
+  const activeFilterCount =
+    selectedStyles.length +
+    selectedPackages.length +
+    (priceSort !== "popular" ? 1 : 0);
 
   const filteredProducts = useMemo(() => {
     const base = filterAndSortProducts(
@@ -131,10 +150,14 @@ export function FullCatalogSection({
   const resetFilters = () => {
     setCurrentPage(1);
     setSelectedStyles([]);
+    setSelectedPackages([]);
     setPriceSort("popular");
   };
 
-  const hasActiveFilters = selectedStyles.length > 0 || priceSort !== "popular";
+  const hasActiveFilters =
+    selectedStyles.length > 0 ||
+    selectedPackages.length > 0 ||
+    priceSort !== "popular";
   const waUrl = getGeneralWhatsAppUrl(settings);
 
   const openModal = (
@@ -169,75 +192,138 @@ export function FullCatalogSection({
     setSheetOpen(false);
   };
 
+  const handleOpenClassicView = (style?: ProductStyle) => {
+    if (style) {
+      setSelectedStyles([style]);
+      setCurrentPage(1);
+    }
+    setViewMode("classic");
+    scrollToId("full-catalog");
+  };
+
+  const handleOpenShowcaseView = () => {
+    setViewMode("showcase");
+    scrollToId("full-catalog");
+  };
+
   return (
     <section
       id="full-catalog"
       data-header-theme="light"
-      className={`bg-paper text-midnight ${
+      className={`overflow-x-clip bg-paper text-midnight ${
         isStandalonePage
-          ? "pt-28 pb-20 sm:pt-32 sm:pb-24"
+          ? viewMode === "showcase"
+            ? "flex min-h-[100dvh] flex-col justify-center pt-20 pb-8 sm:pt-22 sm:pb-9"
+            : "pt-28 pb-20 sm:pt-32 sm:pb-24"
           : "py-[var(--section-pad-y)]"
       }`}
     >
       <div className="amerta-container">
-        {/* Top Hairline Header */}
-        <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-7 md:flex-row md:items-end">
-          <div>
-            <span className="micro-label text-accent">
-              KOLEKSI LENGKAP
-            </span>
-            <h2 className="mt-3 text-editorial-display text-midnight">
-              Temukan{" "}
-              <span className="font-serif italic text-deep">gaya</span>{" "}
-              pernikahanmu.
-            </h2>
-          </div>
-
-          <div className="flex items-baseline gap-2 font-mono text-xs uppercase tracking-wider text-ink-muted tabular-nums">
-            <span>MENAMPILKAN</span>
-            <strong className="text-lg font-normal text-midnight">
-              {String(filteredProducts.length).padStart(2, "0")}
-            </strong>
-            <span>/ {String(products.length).padStart(2, "0")} DESAIN</span>
-          </div>
-        </div>
-
-        {/* Mobile Filter Trigger + Active Filter Chips */}
-        <div className="mt-6 space-y-3 md:hidden">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={openMobileSheet}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-midnight/25 bg-white px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider text-midnight active:scale-95"
+        <AnimatePresence mode="wait">
+          {viewMode === "showcase" ? (
+            <motion.div
+              key="view-showcase"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             >
-              <SlidersHorizontal
-                className="h-3.5 w-3.5 text-accent"
-                aria-hidden="true"
+              <CatalogArcShowcase
+                products={top10PopularProducts}
+                totalCatalogCount={products.length}
+                referenceTime={referenceTime}
+                onSelectProduct={openModal}
+                onOpenClassicView={handleOpenClassicView}
               />
-              <span>Filter</span>
-              {hasActiveFilters ? (
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] text-white">
-                  {selectedStyles.length + (priceSort !== "popular" ? 1 : 0)}
-                </span>
-              ) : null}
-            </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="view-classic"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Top Hairline Header */}
+              <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-7 md:flex-row md:items-end">
+                <div>
+                  <span className="micro-label text-accent">
+                    KOLEKSI LENGKAP
+                  </span>
+                  <h2 className="mt-3 text-editorial-display text-midnight">
+                    Temukan{" "}
+                    <span className="font-serif italic text-deep">gaya</span>{" "}
+                    pernikahanmu.
+                  </h2>
+                </div>
 
-            {selectedStyles.length > 0 ? (
-              <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-1">
-                {selectedStyles.map((style) => (
+                <div className="flex flex-wrap items-center gap-4">
                   <button
-                    key={style}
                     type="button"
-                    onClick={() => toggleStyle(style)}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-white"
+                    onClick={handleOpenShowcaseView}
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-deep/30 bg-white px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-wider text-deep transition hover:border-deep hover:bg-deep hover:text-white"
                   >
-                    <span>{getStyleLabel(style)}</span>
-                    <X className="h-3 w-3" aria-hidden="true" />
+                    <Flame className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                    <span>Top 10 Populer</span>
                   </button>
-                ))}
+
+                  <div className="flex items-baseline gap-2 font-mono text-xs uppercase tracking-wider text-ink-muted tabular-nums">
+                    <span>MENAMPILKAN</span>
+                    <strong className="text-lg font-normal text-midnight">
+                      {String(filteredProducts.length).padStart(2, "0")}
+                    </strong>
+                    <span>/ {String(products.length).padStart(2, "0")} DESAIN</span>
+                  </div>
+                </div>
               </div>
-            ) : null}
-          </div>
+
+              {/* Mobile Filter Trigger + Active Filter Chips */}
+              <div className="mt-6 space-y-3 md:hidden">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openMobileSheet}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-deep/30 bg-white px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider text-deep active:scale-95"
+                  >
+                    <SlidersHorizontal
+                      className="h-3.5 w-3.5 text-accent"
+                      aria-hidden="true"
+                    />
+                    <span>Filter</span>
+                    {activeFilterCount > 0 ? (
+                      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] text-white">
+                        {activeFilterCount}
+                      </span>
+                    ) : null}
+                  </button>
+
+                  {selectedPackages.length > 0 || selectedStyles.length > 0 ? (
+                    <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-1">
+                      {selectedPackages.map((pkg) => (
+                        <button
+                          key={pkg}
+                          type="button"
+                          onClick={() => togglePackage(pkg)}
+                          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-deep bg-deep px-3.5 py-1.5 text-xs font-medium text-white"
+                        >
+                          <span>{pkg}</span>
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      ))}
+                      {selectedStyles.map((style) => (
+                        <button
+                          key={style}
+                          type="button"
+                          onClick={() => toggleStyle(style)}
+                          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-white"
+                        >
+                          <span>{getStyleLabel(style)}</span>
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
 
           {hasActiveFilters ? (
             <div className="flex items-center justify-between border-b border-hairline pb-3 text-xs">
@@ -360,12 +446,23 @@ export function FullCatalogSection({
               {hasActiveFilters ? (
                 <div className="border-t border-hairline pt-4 space-y-3">
                   <div className="flex flex-wrap gap-1.5">
+                    {selectedPackages.map((pkg) => (
+                      <button
+                        key={pkg}
+                        type="button"
+                        onClick={() => togglePackage(pkg)}
+                        className="tag-pill inline-flex items-center gap-1 rounded-full bg-deep/10 px-2.5 py-1 text-deep hover:bg-deep hover:text-white transition-colors"
+                      >
+                        <span>{pkg}</span>
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    ))}
                     {selectedStyles.map((style) => (
                       <button
                         key={style}
                         type="button"
                         onClick={() => toggleStyle(style)}
-                        className="tag-pill inline-flex items-center gap-1 bg-ice/60 px-2 py-1 text-deep hover:bg-ice"
+                        className="tag-pill inline-flex items-center gap-1 rounded-full bg-ice/70 px-2.5 py-1 text-deep hover:bg-ice"
                       >
                         <span>{getStyleLabel(style)}</span>
                         <X className="h-3 w-3" aria-hidden="true" />
@@ -431,7 +528,7 @@ export function FullCatalogSection({
                               aria-current={active ? "page" : undefined}
                               className={`flex h-9 w-9 items-center justify-center rounded-full font-mono text-xs transition-colors ${
                                 active
-                                  ? "bg-midnight font-semibold text-white"
+                                  ? "bg-deep font-semibold text-white"
                                   : "border border-hairline bg-white text-midnight hover:border-accent hover:text-accent"
                               }`}
                             >
@@ -470,7 +567,7 @@ export function FullCatalogSection({
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-midnight/25 bg-white px-6 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-midnight hover:bg-midnight hover:text-white"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-deep/30 bg-white px-6 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-deep transition-colors hover:border-deep hover:bg-deep hover:text-white"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Reset Filter</span>
@@ -494,6 +591,9 @@ export function FullCatalogSection({
             )}
           </div>
         </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Mobile Filter Bottom Sheet */}
@@ -558,6 +658,34 @@ export function FullCatalogSection({
                               aria-hidden="true"
                             />
                           ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="micro-label text-accent">
+                    Paket Undangan
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {PACKAGE_TIERS.map((pkg) => {
+                      const active = selectedPackages.includes(pkg);
+                      return (
+                        <button
+                          key={pkg}
+                          type="button"
+                          onClick={() => togglePackage(pkg)}
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium ${
+                            active
+                              ? "border-deep bg-deep text-white"
+                              : "border-hairline bg-white text-midnight"
+                          }`}
+                        >
+                          {active ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : null}
+                          <span>{pkg}</span>
                         </button>
                       );
                     })}
