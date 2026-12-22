@@ -168,15 +168,17 @@ export function HeroSection({ settings }: HeroSectionProps) {
             className="hero-entrance relative inline-block font-script font-normal text-white drop-shadow-[0_4px_28px_rgba(0,0,0,0.28)]"
             style={{
               fontSize: "clamp(4.4rem, 15.5vw, 12rem)",
-              lineHeight: 1.08,
-              paddingInline: "0.3em",
+              lineHeight: 1.35,
+              paddingInline: "0.35em",
+              paddingBlock: "0.18em",
               transform: "skewX(-7deg)",
             }}
           >
             <motion.span
               className="inline-block"
-              initial={{ clipPath: "inset(0 100% 0 0)", opacity: 0.35 }}
-              animate={{ clipPath: "inset(0 0% 0 0)", opacity: 1 }}
+              style={{ paddingBlock: "0.25em", paddingInline: "0.2em" }}
+              initial={{ clipPath: "inset(-40% 100% -40% -20%)", opacity: 0.35 }}
+              animate={{ clipPath: "inset(-40% -15% -40% -20%)", opacity: 1 }}
               transition={{
                 clipPath: { duration: 2.3, ease: [0.42, 0, 0.25, 1], delay: 0.15 },
                 opacity: { duration: 0.4, delay: 0.15 },
