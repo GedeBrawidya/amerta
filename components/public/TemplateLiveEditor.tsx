@@ -1,27 +1,33 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
+  Calendar,
   CheckCircle2,
   Edit3,
   Eye,
+  Heart,
   HelpCircle,
+  Image as ImageIcon,
   Lock,
   MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  RotateCcw,
   Save,
   Trash2,
   Unlock,
   Upload,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { InvitationRenderer } from "@/components/templates/InvitationRenderer";
-import type { InvitationData } from "@/components/templates/AmertaPremium-SvaraEditorial";
+import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
+import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { submitClientPortalAction } from "@/app/client/[token]/actions";
 import type { ClientPhotoItem, ClientSubmission, Product } from "@/lib/types";
 
@@ -37,9 +43,47 @@ interface TemplateLiveEditorProps {
   product?: Product | null;
 }
 
+interface ThemeTokens {
+  panelBg: string;
+  headerBorder: string;
+  surfaceMuted: string;
+  sectionCard: string;
+  tabActive: string;
+  tabInactive: string;
+  titleText: string;
+  mutedText: string;
+  accentText: string;
+  primaryBtn: string;
+  secondaryBtn: string;
+  inputBorder: string;
+  inputFocus: string;
+  ring: string;
+  badgeBg: string;
+  progressFill: string;
+}
+
 function getTemplateFormConfig(slug: string) {
   const s = slug.toLowerCase();
   if (s.includes("balinese") || s.includes("bali")) {
+    const theme: ThemeTokens = {
+      panelBg: "bg-[#FAF7F2] text-[#2C241E] border-[#E3D8C6]",
+      headerBorder: "border-[#E3D8C6]",
+      surfaceMuted: "bg-[#F2ECE1]",
+      sectionCard: "bg-white/90 border-[#E5DAC8]",
+      tabActive: "bg-[#4A1F23] text-[#FAF5EC] shadow-xs",
+      tabInactive: "text-[#6E5B49] hover:bg-[#EAE1D2] hover:text-[#2C241E]",
+      titleText: "text-[#6E4F32]",
+      mutedText: "text-[#7A6857]",
+      accentText: "text-[#4A1F23]",
+      primaryBtn: "bg-[#4A1F23] hover:bg-[#5F282D] text-[#FAF5EC]",
+      secondaryBtn:
+        "border-[#D9CBB5] bg-[#F4EEE4] text-[#4A1F23] hover:bg-[#EAE0CF]",
+      inputBorder: "border-[#D8CBB7]",
+      inputFocus: "focus:border-[#C2954E] focus:ring-2 focus:ring-[#C2954E]/20",
+      ring: "ring-[#C2954E]",
+      badgeBg: "bg-[#EFE6D7] text-[#5E4124] border-[#DECDB2]",
+      progressFill: "bg-[#C2954E]",
+    };
     return {
       coupleTitleLabel: "Nama Pasangan (Cover & Hero)",
       coupleTitlePlaceholder: "Contoh: Arya & Candra",
@@ -50,15 +94,30 @@ function getTemplateFormConfig(slug: string) {
       event2Label: "Judul Upacara 2 (Resepsi)",
       event2DetailLabel: "Detail Waktu & Tempat Resepsi",
       hasLiveStream: false,
-      theme: {
-        card: "border-[#E5DDD0] bg-[#FAF8F5] text-[#2C241E]",
-        title: "text-[#6E4F32]",
-        btn: "bg-[#4A1F23] hover:bg-[#5F282D] text-[#FAF5EC]",
-        ring: "ring-[#C2954E]",
-      },
+      theme,
     };
   }
+
   if (s.includes("kraton") || s.includes("jawa")) {
+    const theme: ThemeTokens = {
+      panelBg: "bg-[#FAF6EE] text-[#1E2A22] border-[#D9C5A0]",
+      headerBorder: "border-[#E1D1B5]",
+      surfaceMuted: "bg-[#F1E8D8]",
+      sectionCard: "bg-white/90 border-[#E2D3B9]",
+      tabActive: "bg-[#1B3B2B] text-[#FAF6EE] shadow-xs",
+      tabInactive: "text-[#5C4E3C] hover:bg-[#E9DEC8] hover:text-[#1E2A22]",
+      titleText: "text-[#5C4024]",
+      mutedText: "text-[#6D5E4C]",
+      accentText: "text-[#1B3B2B]",
+      primaryBtn: "bg-[#1B3B2B] hover:bg-[#244E39] text-[#FAF6EE]",
+      secondaryBtn:
+        "border-[#D4C09B] bg-[#F2E9D9] text-[#1B3B2B] hover:bg-[#E7DAC3]",
+      inputBorder: "border-[#D6C4A4]",
+      inputFocus: "focus:border-[#C59B5F] focus:ring-2 focus:ring-[#C59B5F]/20",
+      ring: "ring-[#C59B5F]",
+      badgeBg: "bg-[#EDE2CC] text-[#5C4024] border-[#DAC5A0]",
+      progressFill: "bg-[#1B3B2B]",
+    };
     return {
       coupleTitleLabel: "Nama Pasangan (Cover Kraton)",
       coupleTitlePlaceholder: "Contoh: Bagus & Sekar",
@@ -69,14 +128,29 @@ function getTemplateFormConfig(slug: string) {
       event2Label: "Judul Acara 2 (Resepsi Adat)",
       event2DetailLabel: "Detail Waktu & Tempat Resepsi",
       hasLiveStream: false,
-      theme: {
-        card: "border-[#D9C5A0] bg-[#FAF6EE] text-[#1E2A22]",
-        title: "text-[#5C4024]",
-        btn: "bg-[#1B3B2B] hover:bg-[#244E39] text-[#FAF6EE]",
-        ring: "ring-[#C59B5F]",
-      },
+      theme,
     };
   }
+
+  const theme: ThemeTokens = {
+    panelBg: "bg-[#F7F3EC] text-[#092119] border-[#DDD2C1]",
+    headerBorder: "border-[#DDD2C1]",
+    surfaceMuted: "bg-[#EFE8DC]",
+    sectionCard: "bg-white border-[#DDD2C1]",
+    tabActive: "bg-[#1C4D3C] text-[#E7DCCC] shadow-xs",
+    tabInactive: "text-[#5B6B58] hover:bg-[#E7DCCC]/60 hover:text-[#092119]",
+    titleText: "text-[#1C4D3C]",
+    mutedText: "text-[#5B6B58]",
+    accentText: "text-[#A27A41]",
+    primaryBtn: "bg-[#1C4D3C] hover:bg-[#092119] text-[#E7DCCC]",
+    secondaryBtn:
+      "border-[#D1C4B0] bg-[#EFE8DC] text-[#1C4D3C] hover:bg-[#E7DCCC]",
+    inputBorder: "border-[#D1C4B0]",
+    inputFocus: "focus:border-[#A27A41] focus:ring-2 focus:ring-[#A27A41]/20",
+    ring: "ring-[#A27A41]",
+    badgeBg: "bg-[#EFE8DC] text-[#A27A41] border-[#DDD2C1]",
+    progressFill: "bg-[#A27A41]",
+  };
   return {
     coupleTitleLabel: "Judul Pasangan (Cover)",
     coupleTitlePlaceholder: "Contoh: Nadia & Raka",
@@ -87,12 +161,7 @@ function getTemplateFormConfig(slug: string) {
     event2Label: "Judul Acara 2 (Resepsi)",
     event2DetailLabel: "Detail Waktu & Tempat Acara 2",
     hasLiveStream: true,
-    theme: {
-      card: "border-slate-200 bg-white text-slate-900",
-      title: "text-[#0F4C75]",
-      btn: "bg-[#0F4C75] hover:bg-[#1B262C] text-white",
-      ring: "ring-[#3282B8]",
-    },
+    theme,
   };
 }
 
@@ -139,9 +208,18 @@ export function TemplateLiveEditor({
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("mempelai");
-  const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
-  const previewRef = React.useRef<HTMLDivElement | null>(null);
-  const tplConfig = useMemo(() => getTemplateFormConfig(templateSlug), [templateSlug]);
+  const [onboardingStep, setOnboardingStep] = useState<number | null>(() =>
+    mode === "demo" ? 0 : null
+  );
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const formScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const tplConfig = useMemo(
+    () => getTemplateFormConfig(templateSlug),
+    [templateSlug]
+  );
+  const theme = tplConfig.theme;
 
   const savedInvData = submission?.invitation_data as
     | (Partial<InvitationData> & {
@@ -165,14 +243,115 @@ export function TemplateLiveEditor({
     savedInvData?.uploadedBrideUrl ?? ""
   );
 
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   const maxPhotos = submission?.max_photos ?? 20;
   const coverUsed = coverMediaType === "photo" && uploadedCoverUrl ? 1 : 0;
   const coupleUsed = (uploadedGroomUrl ? 1 : 0) + (uploadedBrideUrl ? 1 : 0);
   const storyUsed = data.loveStories.filter((s) =>
-    Boolean((s as { photo?: string }).photo?.trim())
+    Boolean(s.photo?.trim())
   ).length;
   const totalPhotosUsed = coverUsed + coupleUsed + storyUsed + photos.length;
   const remainingPhotoQuota = Math.max(0, maxPhotos - totalPhotosUsed);
+  const photoQuotaPct =
+    maxPhotos > 0 ? Math.min(100, Math.round((totalPhotosUsed / maxPhotos) * 100)) : 0;
+
+  const revisionsAllowed = submission?.revisions_allowed ?? 1;
+  const revisionsUsed = submission?.revisions_used ?? 0;
+  const isUnlocked = Boolean(submission?.is_unlocked);
+  const isSubmitted = submission?.status === "submitted";
+  const isLocked =
+    mode === "client" &&
+    isSubmitted &&
+    !isUnlocked &&
+    revisionsUsed >= revisionsAllowed;
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  // Lock background scroll on mobile when bottom sheet is open
+  useEffect(() => {
+    if (!panelOpen || !isMobileViewport) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [panelOpen, isMobileViewport]);
+
+  const onboardingKey = useMemo(
+    () =>
+      mode === "client" && submission
+        ? `amerta_onboarding_client_${submission.token}`
+        : `amerta_onboarding_demo_${templateSlug}`,
+    [mode, submission, templateSlug]
+  );
+
+  const dismissOnboarding = useCallback(() => {
+    setOnboardingStep(null);
+    if (mode === "demo") return;
+    try {
+      window.localStorage.setItem(onboardingKey, "1");
+    } catch {
+      // ignore
+    }
+  }, [mode, onboardingKey]);
+
+  useEffect(() => {
+    if (mode === "demo") return;
+    const id = window.setTimeout(() => {
+      try {
+        const seen = window.localStorage.getItem(onboardingKey);
+        if (!seen) {
+          setOnboardingStep(0);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [onboardingKey, mode]);
+
+  // Escape key closes onboarding or mobile sheet
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (onboardingStep !== null) {
+        dismissOnboarding();
+      } else if (panelOpen && isMobileViewport) {
+        setPanelOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onboardingStep, panelOpen, isMobileViewport, dismissOnboarding]);
+
+  const goToOnboardingStep = (next: number) => {
+    const clamped = Math.max(0, Math.min(3, next));
+    setOnboardingStep(clamped);
+    if (clamped === 0) {
+      setPanelOpen(false);
+    } else if (clamped === 1) {
+      // On mobile, keep preview visible so user can actually see Live Preview!
+      if (isMobileViewport) {
+        setPanelOpen(false);
+      } else {
+        setPanelOpen(true);
+      }
+    } else {
+      setPanelOpen(true);
+    }
+  };
 
   const scrollToKeywords = (targets: string[]) => {
     const container = previewRef.current;
@@ -196,7 +375,6 @@ export function TemplateLiveEditor({
     const container = previewRef.current;
     if (!container) return;
     if (tab === "mempelai") {
-      container.scrollIntoView({ behavior: "smooth", block: "start" });
       window.scrollTo({ top: 0, behavior: "smooth" });
       container
         .querySelectorAll<HTMLElement>('[class*="overflow-y-auto"]')
@@ -205,105 +383,25 @@ export function TemplateLiveEditor({
     }
     const keywords: Record<EditorTab, string[]> = {
       mempelai: ["mempelai", "groom", "bride", "pasangan", "assalamu"],
-      acara: ["akad", "resepsi", "pawiwahan", "acara", "schedule", "lokasi", "dress"],
-      cerita: ["story", "kisah", "cerita", "hadiah", "gift", "doa", "tanda kasih"],
+      acara: ["akad", "resepsi", "pawiwahan", "acara", "schedule", "lokasi"],
+      cerita: ["story", "kisah", "cerita", "hadiah", "gift", "tanda kasih"],
       foto: ["galeri", "gallery", "moment", "foto", "jejak"],
     };
     scrollToKeywords(keywords[tab]);
   };
 
-  const scrollToField = (key: keyof InvitationData, prevVal?: string) => {
-    const container = previewRef.current;
-    if (!container) return;
-    if (
-      key === "coupleTitle" ||
-      key === "monogram" ||
-      key === "eventDateLabel" ||
-      key === "eventLocationLabel"
-    ) {
-      container.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      container
-        .querySelectorAll<HTMLElement>('[class*="overflow-y-auto"]')
-        .forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" }));
-      return;
-    }
-    const snippet =
-      typeof prevVal === "string" && prevVal.trim().length >= 3
-        ? prevVal.trim().slice(0, 16).toLowerCase()
-        : "";
-    if (key === "groomName" || key === "groomParents" || key === "groomInstagram") {
-      scrollToKeywords([snippet, "mempelai pria", "putra pertama", "putra"]);
-    } else if (key === "brideName" || key === "brideParents" || key === "brideInstagram") {
-      scrollToKeywords([snippet, "mempelai wanita", "putri kedua", "putri"]);
-    } else if (key === "quote3Lines" || key === "quoteSource") {
-      scrollToKeywords([snippet, "rgveda", "ar-rum", "swastyastu", "tanda-tanda"]);
-    } else if (
-      key === "akadTitle" ||
-      key === "akadInfo" ||
-      key === "resepsiTitle" ||
-      key === "resepsiInfo" ||
-      key === "mapsUrl"
-    ) {
-      scrollToKeywords([snippet, "akad", "pawiwahan", "resepsi", "rangkaian acara"]);
-    } else if (key === "loveStories") {
-      scrollToKeywords(["our story", "love story", "kisah", "cerita"]);
-    } else if (key === "bankAccountText" || key === "giftConfirmWaNumber") {
-      scrollToKeywords(["tanda kasih", "amplop", "hadiah", "rekening"]);
-    } else if (key === "closingQuote" || key === "closingQuoteSource") {
-      scrollToKeywords([snippet, "terima kasih", "doa pengantin", "penutup"]);
-    } else {
-      scrollToPreviewSection(activeTab);
+  const handleTabChange = (tab: EditorTab) => {
+    setActiveTab(tab);
+    formScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    if (!isMobileViewport) {
+      scrollToPreviewSection(tab);
     }
   };
 
-  const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [feedback, setFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-
-  const revisionsAllowed = submission?.revisions_allowed ?? 1;
-  const revisionsUsed = submission?.revisions_used ?? 0;
-  const isUnlocked = Boolean(submission?.is_unlocked);
-  const isSubmitted = submission?.status === "submitted";
-  const isLocked =
-    mode === "client" &&
-    isSubmitted &&
-    !isUnlocked &&
-    revisionsUsed >= revisionsAllowed;
-
-  const onboardingKey = useMemo(
-    () =>
-      mode === "client" && submission
-        ? `amerta_onboarding_client_${submission.token}`
-        : `amerta_onboarding_demo_${templateSlug}`,
-    [mode, submission, templateSlug]
-  );
-
-  useEffect(() => {
-    if (mode === "demo") {
-      setOnboardingStep(0);
-      return;
-    }
-    try {
-      const seen = window.localStorage.getItem(onboardingKey);
-      if (!seen) {
-        setOnboardingStep(0);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [onboardingKey, mode]);
-
-  const dismissOnboarding = () => {
-    setOnboardingStep(null);
-    if (mode === "demo") return;
-    try {
-      window.localStorage.setItem(onboardingKey, "1");
-    } catch {
-      // ignore
+  const handlePeekPreview = () => {
+    scrollToPreviewSection(activeTab);
+    if (isMobileViewport) {
+      setPanelOpen(false);
     }
   };
 
@@ -320,9 +418,18 @@ export function TemplateLiveEditor({
     value: InvitationData[K]
   ) => {
     if (isLocked) return;
-    const prevVal = typeof data[key] === "string" ? (data[key] as string) : undefined;
     setData((prev) => ({ ...prev, [key]: value }));
-    scrollToField(key, prevVal);
+  };
+
+  const handleResetDemo = () => {
+    setData(initialData);
+    setMusicNote(submission?.music_note ?? "");
+    setExtraNotes(submission?.extra_notes ?? "");
+    setFeedback({
+      type: "success",
+      text: "Data demo berhasil dikembalikan ke awal.",
+    });
+    setTimeout(() => setFeedback(null), 2500);
   };
 
   const uploadSinglePhoto = async (file: File): Promise<string | null> => {
@@ -358,7 +465,7 @@ export function TemplateLiveEditor({
         ? Boolean(uploadedGroomUrl)
         : slot === "bride"
         ? Boolean(uploadedBrideUrl)
-        : Boolean((data.loveStories[slot.storyIdx] as { photo?: string } | undefined)?.photo?.trim());
+        : Boolean(data.loveStories[slot.storyIdx]?.photo?.trim());
 
     if (!alreadyHasSlotPhoto && remainingPhotoQuota <= 0) {
       setFeedback({
@@ -384,10 +491,7 @@ export function TemplateLiveEditor({
         updateField("bridePhoto", url);
       } else {
         const next = [...data.loveStories];
-        next[slot.storyIdx] = {
-          ...next[slot.storyIdx],
-          photo: url,
-        } as (typeof next)[number];
+        next[slot.storyIdx] = { ...next[slot.storyIdx], photo: url };
         updateField("loveStories", next);
       }
     } catch (err) {
@@ -434,7 +538,10 @@ export function TemplateLiveEditor({
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Gagal mengunggah foto. Silakan coba lagi.",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Gagal mengunggah foto. Silakan coba lagi.",
       });
     } finally {
       setUploading(false);
@@ -476,7 +583,9 @@ export function TemplateLiveEditor({
         resepsi_info: data.resepsiInfo,
         maps_url: data.mapsUrl,
         opening_quote: data.quote3Lines,
-        love_story: data.loveStories.map((s) => `${s.year} - ${s.title}: ${s.body}`).join("\n"),
+        love_story: data.loveStories
+          .map((s) => `${s.year} - ${s.title}: ${s.body}`)
+          .join("\n"),
         music_note: musicNote,
         extra_notes: extraNotes || data.bankAccountText,
         whatsapp_number: data.giftConfirmWaNumber,
@@ -503,41 +612,128 @@ export function TemplateLiveEditor({
     }
   };
 
-  const tabs: { id: EditorTab; label: string }[] = [
-    { id: "mempelai", label: "Mempelai" },
-    { id: "acara", label: "Acara" },
-    { id: "cerita", label: "Cerita & Hadiah" },
-    { id: "foto", label: `Foto (${totalPhotosUsed}/${maxPhotos})` },
+  const tabs: { id: EditorTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
+    {
+      id: "mempelai",
+      label: "Mempelai",
+      shortLabel: "Mempelai",
+      icon: <UserRound className="h-3.5 w-3.5" />,
+    },
+    {
+      id: "acara",
+      label: "Acara",
+      shortLabel: "Acara",
+      icon: <Calendar className="h-3.5 w-3.5" />,
+    },
+    {
+      id: "cerita",
+      label: "Cerita",
+      shortLabel: "Cerita",
+      icon: <Heart className="h-3.5 w-3.5" />,
+    },
+    {
+      id: "foto",
+      label: `Foto ${totalPhotosUsed}/${maxPhotos}`,
+      shortLabel: "Foto",
+      icon: <ImageIcon className="h-3.5 w-3.5" />,
+    },
+  ];
+
+  const onboardingSteps = [
+    {
+      title: "Buka Panel Editor",
+      body: "Ketuk tombol editor di pojok kiri bawah untuk mulai mengubah nama mempelai, jadwal acara, hingga cerita.",
+      cta: "Buka Panel",
+    },
+    {
+      title: "Live Preview Real-time",
+      body: isMobileViewport
+        ? "Setiap perubahan otomatis tampil langsung di halaman undangan ini. Ketuk 'Lihat Preview' kapan saja untuk mengecek hasilnya."
+        : "Setiap perubahan di panel kiri langsung terlihat di halaman undangan sebelah kanan secara real-time.",
+      cta: "Lanjut",
+    },
+    {
+      title: "Isi Data per Bagian",
+      body: "Gunakan tab Mempelai, Acara, Cerita, dan Foto untuk mengedit tiap bagian undangan dengan rapi.",
+      cta: "Lanjut",
+    },
+    {
+      title: mode === "demo" ? "Pesan Template Ini" : "Simpan Data Undangan",
+      body:
+        mode === "demo"
+          ? "Sudah cocok dengan tampilannya? Ketuk 'Pesan Sekarang' untuk melanjutkan order via WhatsApp."
+          : `Setelah semua data lengkap, ketuk 'Simpan & Kirim Data'. Kuota revisi Anda: ${revisionsAllowed}x.`,
+      cta: "Selesai",
+    },
   ];
 
   return (
-    <div className="relative flex min-h-screen w-full bg-slate-50">
-      {/* Side Panel Editor */}
+    <div className="relative flex min-h-screen w-full overflow-x-clip bg-paper">
+      {/* Mobile Backdrop */}
       {panelOpen && (
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-full max-w-[390px] flex-col border-r backdrop-blur-xl shadow-[4px_0_24px_rgba(15,23,42,0.06)] ${tplConfig.theme.card}`}>
+        <button
+          type="button"
+          aria-label="Tutup panel editor"
+          onClick={() => setPanelOpen(false)}
+          className="fixed inset-0 z-[150] bg-black/45 backdrop-blur-[2px] md:hidden"
+        />
+      )}
+
+      {/* Side Panel (Desktop) / Bottom Sheet (Mobile) */}
+      {panelOpen && (
+        <aside
+          aria-label="Editor Data Undangan"
+          className={`fixed z-[170] flex flex-col border shadow-[0_-8px_32px_rgba(15,23,42,0.16)] md:shadow-[4px_0_24px_rgba(15,23,42,0.08)] inset-x-0 bottom-0 rounded-t-3xl md:inset-y-0 md:left-0 md:right-auto md:h-[100dvh] md:max-h-[100dvh] md:w-[400px] md:rounded-none md:border-y-0 md:border-l-0 transition-[height,max-height] duration-300 ${
+            onboardingStep === 2 || onboardingStep === 3
+              ? "h-[68dvh] max-h-[68dvh]"
+              : "h-[84dvh] max-h-[84dvh]"
+          } ${theme.panelBg}`}
+        >
+          {/* Mobile Drag Handle */}
+          <div className="flex justify-center pt-2.5 pb-1 md:hidden">
+            <div className="h-1 w-10 rounded-full bg-black/20" />
+          </div>
+
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className={`text-[11px] font-semibold uppercase tracking-wider ${tplConfig.theme.title}`}>
+          <div
+            className={`flex items-center justify-between gap-2 border-b px-4 py-3 md:px-5 md:py-3.5 ${theme.headerBorder}`}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider ${theme.titleText}`}
+                >
                   {mode === "demo" ? "Live Demo Editor" : "Dashboard Klien"}
                 </span>
                 {submission?.package_name && (
-                  <span className="rounded-full bg-sky-50 border border-sky-200/60 px-2 py-0.5 text-[10px] font-medium text-sky-800">
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${theme.badgeBg}`}
+                  >
                     {submission.package_name}
                   </span>
                 )}
               </div>
-              <h2 className="mt-0.5 text-sm font-bold text-slate-900 line-clamp-1">
-                {productName}
-              </h2>
+              <h2 className="mt-0.5 truncate text-sm font-bold">{productName}</h2>
             </div>
-            <div className="flex items-center gap-1">
+
+            <div className="flex shrink-0 items-center gap-1">
+              {mode === "demo" && (
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  title="Reset data demo"
+                  aria-label="Reset data demo"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setOnboardingStep(0)}
+                onClick={() => goToOnboardingStep(0)}
                 title="Panduan Pengisian"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+                aria-label="Panduan Pengisian"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl opacity-75 transition hover:bg-black/5 hover:opacity-100"
               >
                 <HelpCircle className="h-4 w-4" />
               </button>
@@ -545,239 +741,253 @@ export function TemplateLiveEditor({
                 type="button"
                 onClick={() => setPanelOpen(false)}
                 title="Tutup Panel"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+                aria-label="Tutup Panel"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl opacity-75 transition hover:bg-black/5 hover:opacity-100"
               >
-                <PanelLeftClose className="h-4 w-4" />
+                <PanelLeftClose className="hidden h-4 w-4 md:block" />
+                <X className="h-4 w-4 md:hidden" />
               </button>
             </div>
           </div>
 
           {/* Status / Revision Banner (Client mode only) */}
-          {mode === "demo" ? null : isLocked ? (
-            <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900">
-              <p className="font-semibold flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-rose-600" />
-                Batas Revisi Tercapai ({revisionsUsed}/{revisionsAllowed})
-              </p>
-              <p className="mt-0.5 text-[11px] text-rose-800">
-                Fitur ubah data sedang dikunci. Hubungi admin Amerta jika Anda membutuhkan akses unlock untuk revisi tambahan.
-              </p>
-            </div>
-          ) : (
-            <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-xs text-neutral-700 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                {isUnlocked ? (
-                  <Unlock className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Edit3 className="h-3.5 w-3.5 text-sky-600" />
-                )}
-                {isUnlocked
-                  ? "Akses Revisi Dibuka Admin"
-                  : isSubmitted
-                  ? `Revisi terpakai: ${revisionsUsed} / ${revisionsAllowed}`
-                  : `Pengisian Pertama (Kuota revisi: ${revisionsAllowed}x)`}
-              </span>
-              {submission?.client_slug && (
-                <span className="text-[11px] font-medium text-emerald-700">
-                  /{submission.client_slug}
+          {mode === "client" && (
+            isLocked ? (
+              <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900">
+                <p className="flex items-center gap-1.5 font-semibold">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+                  Batas Revisi Tercapai ({revisionsUsed}/{revisionsAllowed})
+                </p>
+                <p className="mt-0.5 text-[11px] text-rose-800">
+                  Fitur ubah data sedang dikunci. Hubungi admin Amerta jika butuh revisi tambahan.
+                </p>
+              </div>
+            ) : (
+              <div
+                className={`flex items-center justify-between gap-2 border-b px-4 py-2 text-xs ${theme.headerBorder} ${theme.surfaceMuted}`}
+              >
+                <span className="flex min-w-0 items-center gap-1.5 truncate">
+                  {isUnlocked ? (
+                    <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                  ) : (
+                    <Edit3 className={`h-3.5 w-3.5 shrink-0 ${theme.accentText}`} />
+                  )}
+                  <span className="truncate">
+                    {isUnlocked
+                      ? "Akses Revisi Dibuka Admin"
+                      : isSubmitted
+                      ? `Revisi terpakai: ${revisionsUsed}/${revisionsAllowed}`
+                      : `Pengisian Pertama (revisi ${revisionsAllowed}x)`}
+                  </span>
                 </span>
-              )}
-            </div>
+                {submission?.client_slug && (
+                  <span className="shrink-0 text-[11px] font-semibold text-emerald-700">
+                    /{submission.client_slug}
+                  </span>
+                )}
+              </div>
+            )
           )}
 
-          {/* Tabs */}
-          <div className="relative">
-            <div className="flex border-b border-slate-200/80 bg-slate-50/70 px-3 py-2 gap-1.5 overflow-x-auto">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    scrollToPreviewSection(tab.id);
-                  }}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                    activeTab === tab.id
-                      ? "bg-white text-sky-700 shadow-xs border border-slate-200/80"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+          {/* Segmented Tabs */}
+          <div
+            className={`border-b px-3 py-2 ${theme.headerBorder} ${theme.surfaceMuted} ${
+              onboardingStep === 2 ? `relative z-10 ring-2 ring-inset ${theme.ring}` : ""
+            }`}
+          >
+            <div className="grid grid-cols-4 gap-1.5">
+              {tabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleTabChange(tab.id)}
+                    className={`flex min-h-[40px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 ${
+                      active ? theme.tabActive : theme.tabInactive
+                    }`}
+                  >
+                    {tab.icon}
+                    <span className="truncate sm:hidden">{tab.shortLabel}</span>
+                    <span className="hidden truncate sm:inline">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
-
-            {onboardingStep === 2 && (
-              <div className={`absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
-                    3. Isi Data Undangan
-                  </p>
-                  <button
-                    type="button"
-                    onClick={dismissOnboarding}
-                    className="text-[11px] text-neutral-400 hover:text-neutral-700"
-                  >
-                    Lewati
-                  </button>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  Pilih tab di atas dan ubah judul pasangan, detail acara, hingga doa—tampilan undangan langsung berubah secara real-time.
-                </p>
-                <div className="mt-3 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setOnboardingStep(3)}
-                    className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
-                  >
-                    Lanjut <ArrowRight className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Form Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div
+            ref={formScrollRef}
+            className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4"
+          >
             {activeTab === "mempelai" && (
               <>
-                <FieldInput
-                  label={tplConfig.coupleTitleLabel}
-                  value={data.coupleTitle}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("coupleTitle", v)}
-                  placeholder={tplConfig.coupleTitlePlaceholder}
-                />
-                <div className="grid grid-cols-2 gap-3">
+                <FormSection title="Identitas Cover" theme={theme}>
                   <FieldInput
-                    label="Monogram / Inisial"
-                    value={data.monogram}
+                    label={tplConfig.coupleTitleLabel}
+                    value={data.coupleTitle}
                     disabled={isLocked}
-                    onChange={(v) => updateField("monogram", v)}
-                    placeholder="N & R"
+                    onChange={(v) => updateField("coupleTitle", v)}
+                    placeholder={tplConfig.coupleTitlePlaceholder}
+                    theme={theme}
+                  />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <FieldInput
+                      label="Monogram / Inisial"
+                      value={data.monogram}
+                      disabled={isLocked}
+                      onChange={(v) => updateField("monogram", v)}
+                      placeholder="A & C"
+                      theme={theme}
+                    />
+                    <FieldInput
+                      label="Tanggal Singkat"
+                      value={data.eventDateLabel}
+                      disabled={isLocked}
+                      onChange={(v) => updateField("eventDateLabel", v)}
+                      placeholder="20 Desember 2026"
+                      theme={theme}
+                    />
+                  </div>
+                  <FieldInput
+                    label="Kota / Lokasi Singkat"
+                    value={data.eventLocationLabel}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("eventLocationLabel", v)}
+                    placeholder={tplConfig.locationPlaceholder}
+                    theme={theme}
+                  />
+                </FormSection>
+
+                <FormSection title="Mempelai Pria" theme={theme}>
+                  <FieldInput
+                    label="Nama Lengkap & Gelar"
+                    value={data.groomName}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("groomName", v)}
+                    placeholder="Nama lengkap mempelai pria"
+                    theme={theme}
+                  />
+                  <FieldTextarea
+                    label="Orang Tua Mempelai Pria"
+                    value={data.groomParents}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("groomParents", v)}
+                    placeholder="Putra pertama dari Bpk. ... & Ibu ..."
+                    rows={2}
+                    theme={theme}
                   />
                   <FieldInput
-                    label="Tanggal Singkat"
-                    value={data.eventDateLabel}
+                    label="Instagram (opsional)"
+                    value={data.groomInstagram ?? ""}
                     disabled={isLocked}
-                    onChange={(v) => updateField("eventDateLabel", v)}
-                    placeholder="20 Desember 2026"
+                    onChange={(v) => updateField("groomInstagram", v)}
+                    placeholder="https://instagram.com/username"
+                    theme={theme}
                   />
-                </div>
-                <FieldInput
-                  label="Kota / Lokasi Singkat"
-                  value={data.eventLocationLabel}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("eventLocationLabel", v)}
-                  placeholder={tplConfig.locationPlaceholder}
-                />
-                <hr className="border-neutral-200" />
-                <FieldInput
-                  label="Nama Lengkap Mempelai Pria"
-                  value={data.groomName}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("groomName", v)}
-                />
-                <FieldTextarea
-                  label="Orang Tua Mempelai Pria"
-                  value={data.groomParents}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("groomParents", v)}
-                  rows={2}
-                />
-                <FieldInput
-                  label="Instagram Mempelai Pria (opsional)"
-                  value={data.groomInstagram ?? ""}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("groomInstagram", v)}
-                />
-                <hr className="border-neutral-200" />
-                <FieldInput
-                  label="Nama Lengkap Mempelai Wanita"
-                  value={data.brideName}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("brideName", v)}
-                />
-                <FieldTextarea
-                  label="Orang Tua Mempelai Wanita"
-                  value={data.brideParents}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("brideParents", v)}
-                  rows={2}
-                />
-                <FieldInput
-                  label="Instagram Mempelai Wanita (opsional)"
-                  value={data.brideInstagram ?? ""}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("brideInstagram", v)}
-                />
-                <FieldTextarea
-                  label={tplConfig.quoteLabel}
-                  value={data.quote3Lines}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("quote3Lines", v)}
-                  rows={3}
-                />
-                <FieldInput
-                  label="Sumber Kutipan / Ayat (opsional)"
-                  value={data.quoteSource ?? ""}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("quoteSource", v)}
-                  placeholder="Contoh: RGVEDA X.85.42 atau QS. Ar-Rum: 21"
-                />
+                </FormSection>
+
+                <FormSection title="Mempelai Wanita" theme={theme}>
+                  <FieldInput
+                    label="Nama Lengkap & Gelar"
+                    value={data.brideName}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("brideName", v)}
+                    placeholder="Nama lengkap mempelai wanita"
+                    theme={theme}
+                  />
+                  <FieldTextarea
+                    label="Orang Tua Mempelai Wanita"
+                    value={data.brideParents}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("brideParents", v)}
+                    placeholder="Putri kedua dari Bpk. ... & Ibu ..."
+                    rows={2}
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="Instagram (opsional)"
+                    value={data.brideInstagram ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("brideInstagram", v)}
+                    placeholder="https://instagram.com/username"
+                    theme={theme}
+                  />
+                </FormSection>
+
+                <FormSection title="Salam & Kutipan Pembuka" theme={theme}>
+                  <FieldTextarea
+                    label={tplConfig.quoteLabel}
+                    value={data.quote3Lines}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("quote3Lines", v)}
+                    placeholder="Tuliskan doa atau kutipan pembuka..."
+                    rows={3}
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="Sumber Kutipan / Ayat (opsional)"
+                    value={data.quoteSource ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("quoteSource", v)}
+                    placeholder="Contoh: RGVEDA X.85.42 atau QS. Ar-Rum: 21"
+                    theme={theme}
+                  />
+                </FormSection>
               </>
             )}
 
             {activeTab === "acara" && (
               <>
-                <FieldInput
-                  label={tplConfig.event1Label}
-                  value={data.akadTitle}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("akadTitle", v)}
-                />
-                <FieldTextarea
-                  label={tplConfig.event1DetailLabel}
-                  value={data.akadInfo}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("akadInfo", v)}
-                  rows={3}
-                />
-                <FieldInput
-                  label={tplConfig.event2Label}
-                  value={data.resepsiTitle}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("resepsiTitle", v)}
-                />
-                <FieldTextarea
-                  label={tplConfig.event2DetailLabel}
-                  value={data.resepsiInfo}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("resepsiInfo", v)}
-                  rows={3}
-                />
-                <FieldInput
-                  label="Link Google Maps"
-                  value={data.mapsUrl}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("mapsUrl", v)}
-                />
-                {tplConfig.hasLiveStream && (
-                  <>
-                    <FieldInput
-                      label="Jadwal Live Streaming (opsional)"
-                      value={data.liveStreamSchedule ?? ""}
-                      disabled={isLocked}
-                      onChange={(v) => updateField("liveStreamSchedule", v)}
-                    />
-                    <FieldInput
-                      label="Link Live Streaming (opsional)"
-                      value={data.liveStreamUrl ?? ""}
-                      disabled={isLocked}
-                      onChange={(v) => updateField("liveStreamUrl", v)}
-                    />
-                  </>
-                )}
+                <FormSection title="Rangkaian Acara 1" theme={theme}>
+                  <FieldInput
+                    label={tplConfig.event1Label}
+                    value={data.akadTitle}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("akadTitle", v)}
+                    theme={theme}
+                  />
+                  <FieldTextarea
+                    label={tplConfig.event1DetailLabel}
+                    value={data.akadInfo}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("akadInfo", v)}
+                    placeholder="Hari, tanggal · jam · nama & alamat lokasi"
+                    rows={3}
+                    theme={theme}
+                  />
+                </FormSection>
+
+                <FormSection title="Rangkaian Acara 2" theme={theme}>
+                  <FieldInput
+                    label={tplConfig.event2Label}
+                    value={data.resepsiTitle}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("resepsiTitle", v)}
+                    theme={theme}
+                  />
+                  <FieldTextarea
+                    label={tplConfig.event2DetailLabel}
+                    value={data.resepsiInfo}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("resepsiInfo", v)}
+                    placeholder="Hari, tanggal · jam · nama & alamat lokasi"
+                    rows={3}
+                    theme={theme}
+                  />
+                </FormSection>
+
+                <FormSection title="Lokasi Maps" theme={theme}>
+                  <FieldInput
+                    label="Link Google Maps"
+                    value={data.mapsUrl}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("mapsUrl", v)}
+                    placeholder="https://maps.app.goo.gl/..."
+                    theme={theme}
+                  />
+                </FormSection>
               </>
             )}
 
@@ -785,8 +995,8 @@ export function TemplateLiveEditor({
               <>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-neutral-700">
-                      Love Story
+                    <span className={`text-xs font-bold uppercase tracking-wider ${theme.titleText}`}>
+                      Love Story ({data.loveStories.length})
                     </span>
                     {!isLocked && (
                       <button
@@ -797,105 +1007,119 @@ export function TemplateLiveEditor({
                             { year: "2026", title: "Momen Baru", body: "" },
                           ])
                         }
-                        className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100"
+                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-3 py-1 text-xs font-semibold transition ${theme.secondaryBtn}`}
                       >
-                        <Plus className="h-3 w-3" /> Tambah
+                        <Plus className="h-3.5 w-3.5" /> Tambah
                       </button>
                     )}
                   </div>
+
                   {data.loveStories.map((story, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-2"
+                      className={`rounded-2xl border p-3.5 space-y-2.5 ${theme.sectionCard}`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <input
-                          type="text"
-                          disabled={isLocked}
-                          value={story.year}
-                          onChange={(e) => {
-                            const next = [...data.loveStories];
-                            next[idx] = { ...next[idx], year: e.target.value };
-                            updateField("loveStories", next);
-                          }}
-                          className="w-24 rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
-                          placeholder="Tahun"
-                        />
+                        <span className={`text-[11px] font-bold uppercase tracking-wider ${theme.mutedText}`}>
+                          Momen #{idx + 1}
+                        </span>
                         {!isLocked && data.loveStories.length > 1 && (
                           <button
                             type="button"
+                            aria-label={`Hapus momen ${idx + 1}`}
                             onClick={() =>
                               updateField(
                                 "loveStories",
                                 data.loveStories.filter((_, i) => i !== idx)
                               )
                             }
-                            className="text-rose-600 hover:text-rose-800"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-50"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         )}
                       </div>
-                      <input
-                        type="text"
-                        disabled={isLocked}
-                        value={story.title}
-                        onChange={(e) => {
-                          const next = [...data.loveStories];
-                          next[idx] = { ...next[idx], title: e.target.value };
-                          updateField("loveStories", next);
-                        }}
-                        className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs font-medium"
-                        placeholder="Judul momen"
-                      />
-                      <textarea
-                        disabled={isLocked}
+
+                      <div className="grid grid-cols-[96px_1fr] gap-2.5">
+                        <FieldInput
+                          label="Tahun"
+                          value={story.year}
+                          disabled={isLocked}
+                          placeholder="2024"
+                          onChange={(val) => {
+                            const next = [...data.loveStories];
+                            next[idx] = { ...next[idx], year: val };
+                            updateField("loveStories", next);
+                          }}
+                          theme={theme}
+                        />
+                        <FieldInput
+                          label="Judul Momen"
+                          value={story.title}
+                          disabled={isLocked}
+                          placeholder="Judul singkat"
+                          onChange={(val) => {
+                            const next = [...data.loveStories];
+                            next[idx] = { ...next[idx], title: val };
+                            updateField("loveStories", next);
+                          }}
+                          theme={theme}
+                        />
+                      </div>
+
+                      <FieldTextarea
+                        label="Cerita Singkat"
                         rows={2}
                         value={story.body}
-                        onChange={(e) => {
+                        disabled={isLocked}
+                        placeholder="Ceritakan momen spesial kalian..."
+                        onChange={(val) => {
                           const next = [...data.loveStories];
-                          next[idx] = { ...next[idx], body: e.target.value };
+                          next[idx] = { ...next[idx], body: val };
                           updateField("loveStories", next);
                         }}
-                        className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
-                        placeholder="Cerita singkat..."
+                        theme={theme}
                       />
+
                       {mode === "client" && maxPhotos > 0 && (
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          {(story as { photo?: string }).photo ? (
-                            <div className="flex items-center gap-2">
+                        <div className="pt-1">
+                          {story.photo ? (
+                            <div className="flex items-center gap-3">
                               <img
-                                src={(story as { photo?: string }).photo}
+                                src={story.photo}
                                 alt={`Story ${idx + 1}`}
-                                className="h-10 w-10 rounded object-cover border border-neutral-200"
+                                className="h-12 w-12 rounded-xl border border-black/10 object-cover"
                               />
                               {!isLocked && (
                                 <button
                                   type="button"
                                   onClick={() => {
                                     const next = [...data.loveStories];
-                                    next[idx] = {
-                                      ...next[idx],
-                                      photo: "",
-                                    } as (typeof next)[number];
+                                    next[idx] = { ...next[idx], photo: "" };
                                     updateField("loveStories", next);
                                   }}
-                                  className="text-[11px] font-medium text-rose-600 hover:underline"
+                                  className="min-h-[36px] rounded-lg px-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
                                 >
                                   Hapus Foto
                                 </button>
                               )}
                             </div>
                           ) : !isLocked ? (
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50">
-                              <Upload className="h-3 w-3" />
+                            <label
+                              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${theme.secondaryBtn}`}
+                            >
+                              <Upload className="h-3.5 w-3.5" />
                               Upload Foto Story (1 kuota)
                               <input
                                 type="file"
                                 accept="image/*"
-                                disabled={uploading || isLocked || remainingPhotoQuota <= 0}
-                                onChange={(e) => handleSlotUpload({ storyIdx: idx }, e)}
-                                className="hidden"
+                                disabled={
+                                  uploading || isLocked || remainingPhotoQuota <= 0
+                                }
+                                onChange={(e) =>
+                                  handleSlotUpload({ storyIdx: idx }, e)
+                                }
+                                className="sr-only"
                               />
                             </label>
                           ) : null}
@@ -905,118 +1129,145 @@ export function TemplateLiveEditor({
                   ))}
                 </div>
 
-                <hr className="border-neutral-200" />
-                <FieldInput
-                  label="Rekening / Amplop Digital"
-                  value={data.bankAccountText}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("bankAccountText", v)}
-                  placeholder="BCA · 1234567890 · a.n. Nama"
-                />
-                <FieldInput
-                  label="WhatsApp Konfirmasi Hadiah"
-                  value={data.giftConfirmWaNumber ?? ""}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("giftConfirmWaNumber", v)}
-                  placeholder="6281234567890"
-                />
-                <FieldTextarea
-                  label="Kutipan / Doa Penutup"
-                  value={data.closingQuote}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("closingQuote", v)}
-                  rows={2}
-                />
-                <FieldInput
-                  label="Sumber / Judul Doa Penutup"
-                  value={data.closingQuoteSource}
-                  disabled={isLocked}
-                  onChange={(v) => updateField("closingQuoteSource", v)}
-                  placeholder="Contoh: Doa Pengantin / QS. Ar-Rum: 21"
-                />
-                <FieldInput
-                  label="Musik Latar (Link YouTube Music / Spotify)"
-                  value={musicNote}
-                  disabled={isLocked}
-                  onChange={setMusicNote}
-                  placeholder="https://music.youtube.com/... atau https://open.spotify.com/..."
-                />
-                <FieldTextarea
-                  label="Catatan Tambahan untuk Admin"
-                  value={extraNotes}
-                  disabled={isLocked}
-                  onChange={setExtraNotes}
-                  rows={2}
-                />
+                <FormSection title="Hadiah & Doa Penutup" theme={theme}>
+                  <FieldInput
+                    label="Rekening / Amplop Digital"
+                    value={data.bankAccountText}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("bankAccountText", v)}
+                    placeholder="BCA · 1234567890 · a.n. Nama"
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="WhatsApp Konfirmasi Hadiah"
+                    value={data.giftConfirmWaNumber ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("giftConfirmWaNumber", v)}
+                    placeholder="6281234567890"
+                    theme={theme}
+                  />
+                  <FieldTextarea
+                    label="Kutipan / Doa Penutup"
+                    value={data.closingQuote}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("closingQuote", v)}
+                    rows={2}
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="Sumber / Judul Doa Penutup"
+                    value={data.closingQuoteSource}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("closingQuoteSource", v)}
+                    placeholder="Contoh: Doa Pengantin"
+                    theme={theme}
+                  />
+                </FormSection>
+
+                <FormSection title="Musik & Catatan" theme={theme}>
+                  <FieldInput
+                    label="Musik Latar (Link YouTube / Spotify)"
+                    value={musicNote}
+                    disabled={isLocked}
+                    onChange={setMusicNote}
+                    placeholder="https://open.spotify.com/..."
+                    theme={theme}
+                  />
+                  <FieldTextarea
+                    label="Catatan Tambahan untuk Admin"
+                    value={extraNotes}
+                    disabled={isLocked}
+                    onChange={setExtraNotes}
+                    placeholder="Permintaan khusus jika ada..."
+                    rows={2}
+                    theme={theme}
+                  />
+                </FormSection>
               </>
             )}
 
             {activeTab === "foto" && (
               <div className="space-y-4">
                 {mode === "demo" ? (
-                  <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
-                    Upload foto dinonaktifkan pada mode demo. Pada dashboard klien asli, kuota foto otomatis terbagi untuk Cover/Hero (atau Video YouTube), Foto Mempelai Pria &amp; Wanita, Foto Love Story, dan sisanya untuk Galeri.
-                  </p>
+                  <div
+                    className={`rounded-2xl border p-4 text-xs leading-relaxed space-y-2 ${theme.sectionCard}`}
+                  >
+                    <p className={`font-bold ${theme.titleText}`}>
+                      Mode Live Demo
+                    </p>
+                    <p className={theme.mutedText}>
+                      Upload foto dinonaktifkan pada mode demo. Saat Anda memesan,
+                      dashboard klien otomatis membagi kuota foto untuk Cover/Hero
+                      (atau Video YouTube), Foto Mempelai Pria &amp; Wanita, Foto
+                      Love Story, dan Galeri.
+                    </p>
+                  </div>
                 ) : maxPhotos === 0 ? (
-                  <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
+                  <div
+                    className={`rounded-2xl border p-4 text-xs ${theme.sectionCard} ${theme.mutedText}`}
+                  >
                     Paket Anda adalah paket Teks Saja (tanpa galeri foto).
-                  </p>
+                  </div>
                 ) : (
                   <>
                     {/* Live Quota Summary */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
-                      <div className="flex items-center justify-between font-semibold text-slate-800">
+                    <div
+                      className={`rounded-2xl border p-3.5 text-xs space-y-2 ${theme.sectionCard}`}
+                    >
+                      <div className="flex items-center justify-between font-bold">
                         <span>Kuota Foto Paket</span>
-                        <span>
+                        <span className={theme.accentText}>
                           {totalPhotosUsed} / {maxPhotos} Terpakai
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600">
-                        Cover ({coverUsed}) · Mempelai ({coupleUsed}) · Story ({storyUsed}) · Galeri ({photos.length}) ·{" "}
-                        <strong className="text-sky-700">
-                          Sisa Galeri: {remainingPhotoQuota}
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-black/10">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${theme.progressFill}`}
+                          style={{ width: `${photoQuotaPct}%` }}
+                        />
+                      </div>
+                      <p className={`text-[11px] ${theme.mutedText}`}>
+                        Cover ({coverUsed}) · Mempelai ({coupleUsed}) · Story (
+                        {storyUsed}) · Galeri ({photos.length}) ·{" "}
+                        <strong className={theme.accentText}>
+                          Sisa: {remainingPhotoQuota}
                         </strong>
                       </p>
                     </div>
 
-                    {/* 1. Cover / Hero (Foto atau Video YouTube) */}
-                    <div className="rounded-xl border border-neutral-200 p-3 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-neutral-800">
-                          1. Cover / Hero (Kiri Desktop)
-                        </span>
-                        <div className="flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5 text-[11px]">
-                          <button
-                            type="button"
-                            disabled={isLocked}
-                            onClick={() => setCoverMediaType("photo")}
-                            className={`rounded-md px-2 py-0.5 font-medium ${
-                              coverMediaType === "photo"
-                                ? "bg-white text-neutral-900 shadow-xs"
-                                : "text-neutral-500"
-                            }`}
-                          >
-                            Foto (1 slot)
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isLocked}
-                            onClick={() => {
-                              setCoverMediaType("video");
-                              if (uploadedCoverUrl) {
-                                setUploadedCoverUrl("");
-                                updateField("coverPhoto", initialData.coverPhoto);
-                              }
-                            }}
-                            className={`rounded-md px-2 py-0.5 font-medium ${
-                              coverMediaType === "video"
-                                ? "bg-white text-neutral-900 shadow-xs"
-                                : "text-neutral-500"
-                            }`}
-                          >
-                            Video YT (0 slot)
-                          </button>
-                        </div>
+                    {/* 1. Cover / Hero */}
+                    <FormSection title="1. Cover / Hero (Kiri Desktop)" theme={theme}>
+                      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-black/5 p-1 text-xs">
+                        <button
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => setCoverMediaType("photo")}
+                          className={`min-h-[36px] rounded-lg font-semibold transition ${
+                            coverMediaType === "photo"
+                              ? theme.tabActive
+                              : theme.tabInactive
+                          }`}
+                        >
+                          Foto (1 slot)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => {
+                            setCoverMediaType("video");
+                            if (uploadedCoverUrl) {
+                              setUploadedCoverUrl("");
+                              updateField("coverPhoto", initialData.coverPhoto);
+                            }
+                          }}
+                          className={`min-h-[36px] rounded-lg font-semibold transition ${
+                            coverMediaType === "video"
+                              ? theme.tabActive
+                              : theme.tabInactive
+                          }`}
+                        >
+                          Video YT (0 slot)
+                        </button>
                       </div>
 
                       {coverMediaType === "video" ? (
@@ -1026,11 +1277,12 @@ export function TemplateLiveEditor({
                           disabled={isLocked}
                           onChange={(v) => updateField("videoUrl", v)}
                           placeholder="https://www.youtube.com/watch?v=..."
+                          theme={theme}
                         />
                       ) : (
                         <div className="flex items-center gap-3">
-                          {uploadedCoverUrl ? (
-                            <div className="relative h-14 w-14 overflow-hidden rounded-lg border border-neutral-200">
+                          {uploadedCoverUrl && (
+                            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-black/10">
                               <img
                                 src={uploadedCoverUrl}
                                 alt="Cover"
@@ -1039,47 +1291,48 @@ export function TemplateLiveEditor({
                               {!isLocked && (
                                 <button
                                   type="button"
+                                  aria-label="Hapus foto cover"
                                   onClick={() => {
                                     setUploadedCoverUrl("");
                                     updateField("coverPhoto", initialData.coverPhoto);
                                   }}
-                                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white"
                                 >
-                                  <X className="h-3 w-3" />
+                                  <X className="h-3.5 w-3.5" />
                                 </button>
                               )}
                             </div>
-                          ) : null}
+                          )}
                           {!isLocked && (
-                            <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 text-xs font-medium text-neutral-700 hover:border-sky-500">
-                              <Upload className="h-3.5 w-3.5" />
-                              {uploadedCoverUrl ? "Ganti Foto Cover" : "Upload Foto Cover"}
+                            <label
+                              className={`flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs font-semibold transition ${theme.inputBorder} ${theme.surfaceMuted}`}
+                            >
+                              <Upload className="h-4 w-4" />
+                              {uploadedCoverUrl
+                                ? "Ganti Foto Cover"
+                                : "Upload Foto Cover"}
                               <input
                                 type="file"
                                 accept="image/*"
                                 disabled={uploading || isLocked}
                                 onChange={(e) => handleSlotUpload("cover", e)}
-                                className="hidden"
+                                className="sr-only"
                               />
                             </label>
                           )}
                         </div>
                       )}
-                    </div>
+                    </FormSection>
 
-                    {/* 2. Foto Mempelai Pria & Wanita */}
-                    <div className="rounded-xl border border-neutral-200 p-3 space-y-2.5">
-                      <span className="block text-xs font-semibold text-neutral-800">
-                        2. Foto Mempelai Pria &amp; Wanita
-                      </span>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        {/* Groom */}
-                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 text-center space-y-1.5">
-                          <p className="text-[11px] font-medium text-neutral-700">
-                            Mempelai Pria
-                          </p>
+                    {/* 2. Foto Mempelai */}
+                    <FormSection title="2. Foto Mempelai" theme={theme}>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div
+                          className={`rounded-xl border p-2.5 text-center space-y-2 ${theme.surfaceMuted} ${theme.headerBorder}`}
+                        >
+                          <p className="text-[11px] font-semibold">Mempelai Pria</p>
                           {uploadedGroomUrl && (
-                            <div className="relative mx-auto h-16 w-16 overflow-hidden rounded-lg border">
+                            <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-xl border border-black/10">
                               <img
                                 src={uploadedGroomUrl}
                                 alt="Mempelai Pria"
@@ -1088,39 +1341,43 @@ export function TemplateLiveEditor({
                               {!isLocked && (
                                 <button
                                   type="button"
+                                  aria-label="Hapus foto mempelai pria"
                                   onClick={() => {
                                     setUploadedGroomUrl("");
                                     updateField("groomPhoto", initialData.groomPhoto);
                                   }}
-                                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white"
                                 >
-                                  <X className="h-3 w-3" />
+                                  <X className="h-3.5 w-3.5" />
                                 </button>
                               )}
                             </div>
                           )}
                           {!isLocked && (
-                            <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50">
-                              <Upload className="h-3 w-3" />
+                            <label
+                              className={`inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-xs font-semibold transition ${theme.secondaryBtn}`}
+                            >
+                              <Upload className="h-3.5 w-3.5" />
                               {uploadedGroomUrl ? "Ganti" : "Upload"}
                               <input
                                 type="file"
                                 accept="image/*"
                                 disabled={uploading || isLocked}
                                 onChange={(e) => handleSlotUpload("groom", e)}
-                                className="hidden"
+                                className="sr-only"
                               />
                             </label>
                           )}
                         </div>
 
-                        {/* Bride */}
-                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 text-center space-y-1.5">
-                          <p className="text-[11px] font-medium text-neutral-700">
+                        <div
+                          className={`rounded-xl border p-2.5 text-center space-y-2 ${theme.surfaceMuted} ${theme.headerBorder}`}
+                        >
+                          <p className="text-[11px] font-semibold">
                             Mempelai Wanita
                           </p>
                           {uploadedBrideUrl && (
-                            <div className="relative mx-auto h-16 w-16 overflow-hidden rounded-lg border">
+                            <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-xl border border-black/10">
                               <img
                                 src={uploadedBrideUrl}
                                 alt="Mempelai Wanita"
@@ -1129,92 +1386,100 @@ export function TemplateLiveEditor({
                               {!isLocked && (
                                 <button
                                   type="button"
+                                  aria-label="Hapus foto mempelai wanita"
                                   onClick={() => {
                                     setUploadedBrideUrl("");
                                     updateField("bridePhoto", initialData.bridePhoto);
                                   }}
-                                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white"
                                 >
-                                  <X className="h-3 w-3" />
+                                  <X className="h-3.5 w-3.5" />
                                 </button>
                               )}
                             </div>
                           )}
                           {!isLocked && (
-                            <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50">
-                              <Upload className="h-3 w-3" />
+                            <label
+                              className={`inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-xs font-semibold transition ${theme.secondaryBtn}`}
+                            >
+                              <Upload className="h-3.5 w-3.5" />
                               {uploadedBrideUrl ? "Ganti" : "Upload"}
                               <input
                                 type="file"
                                 accept="image/*"
                                 disabled={uploading || isLocked}
                                 onChange={(e) => handleSlotUpload("bride", e)}
-                                className="hidden"
+                                className="sr-only"
                               />
                             </label>
                           )}
                         </div>
                       </div>
-                    </div>
+                    </FormSection>
 
-                    {/* 3. Galeri Foto (Sisa Kuota) */}
-                    <div className="space-y-2.5">
-                      <span className="block text-xs font-semibold text-neutral-800">
-                        3. Galeri Foto (Sisa Kuota: {remainingPhotoQuota})
-                      </span>
+                    {/* 3. Galeri Foto */}
+                    <FormSection
+                      title={`3. Galeri Foto (Sisa: ${remainingPhotoQuota})`}
+                      theme={theme}
+                    >
                       {!isLocked && (
                         <label
-                          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center ${
+                          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center transition ${
                             remainingPhotoQuota > 0
-                              ? "cursor-pointer border-neutral-300 bg-neutral-50 hover:border-sky-500"
-                              : "cursor-not-allowed border-neutral-200 bg-neutral-100 opacity-60"
+                              ? `cursor-pointer ${theme.inputBorder} ${theme.surfaceMuted}`
+                              : "cursor-not-allowed border-black/10 bg-black/5 opacity-60"
                           }`}
                         >
-                          <Upload className="h-5 w-5 text-sky-600" />
-                          <span className="mt-1 text-xs font-medium text-neutral-700">
+                          <Upload className={`h-5 w-5 ${theme.accentText}`} />
+                          <span className="mt-1.5 text-xs font-semibold">
                             {uploading
                               ? "Mengunggah..."
                               : remainingPhotoQuota > 0
                               ? "Pilih / Upload Foto Galeri"
                               : "Kuota Foto Penuh"}
                           </span>
-                          <span className="text-[11px] text-neutral-500">
-                            Sisa kuota untuk galeri: {remainingPhotoQuota} foto
+                          <span className={`text-[11px] ${theme.mutedText}`}>
+                            Sisa kuota galeri: {remainingPhotoQuota} foto
                           </span>
                           <input
                             type="file"
                             accept="image/*"
                             multiple
-                            disabled={uploading || isLocked || remainingPhotoQuota <= 0}
+                            disabled={
+                              uploading || isLocked || remainingPhotoQuota <= 0
+                            }
                             onChange={handlePhotoUpload}
-                            className="hidden"
+                            className="sr-only"
                           />
                         </label>
                       )}
-                      <div className="grid grid-cols-3 gap-2">
-                        {photos.map((p, idx) => (
-                          <div
-                            key={idx}
-                            className="group relative aspect-square overflow-hidden rounded-lg border border-neutral-200"
-                          >
-                            <img
-                              src={p.url}
-                              alt={`Galeri ${idx + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                            {!isLocked && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemovePhoto(idx)}
-                                className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white opacity-0 transition group-hover:opacity-100"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                      {photos.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2">
+                          {photos.map((p, idx) => (
+                            <div
+                              key={idx}
+                              className="group relative aspect-square overflow-hidden rounded-xl border border-black/10"
+                            >
+                              <img
+                                src={p.url}
+                                alt={`Galeri ${idx + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                              {!isLocked && (
+                                <button
+                                  type="button"
+                                  aria-label={`Hapus foto galeri ${idx + 1}`}
+                                  onClick={() => handleRemovePhoto(idx)}
+                                  className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white opacity-100 transition md:opacity-0 md:group-hover:opacity-100"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </FormSection>
                   </>
                 )}
               </div>
@@ -1222,200 +1487,286 @@ export function TemplateLiveEditor({
           </div>
 
           {/* Footer Action */}
-          <div className="relative border-t border-black/10 p-4 space-y-2">
-            {onboardingStep === 3 && (
-              <div className={`absolute bottom-full left-3 right-3 z-50 mb-2 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
-                    {mode === "demo" ? "4. Pesan Template Ini" : "4. Simpan Data Undangan"}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={dismissOnboarding}
-                    className="text-[11px] text-neutral-400 hover:text-neutral-700"
-                  >
-                    Tutup
-                  </button>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  {mode === "demo"
-                    ? "Suka dengan tampilannya? Klik Pesan Sekarang di bawah untuk order template ini via WhatsApp."
-                    : `Setelah semua data terisi, klik Simpan & Kirim Data. Kuota revisi Anda: ${revisionsAllowed}x.`}
-                </p>
-                <div className="mt-3 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={dismissOnboarding}
-                    className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Selesai
-                  </button>
-                </div>
-              </div>
-            )}
-
+          <div
+            className={`border-t px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-2 ${theme.headerBorder} ${theme.panelBg}`}
+          >
             {feedback && (
               <div
-                className={`rounded-lg px-3 py-2 text-xs ${
+                className={`rounded-xl border px-3 py-2 text-xs ${
                   feedback.type === "success"
-                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                    : "bg-rose-50 text-rose-800 border border-rose-200"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                    : "border-rose-200 bg-rose-50 text-rose-900"
                 }`}
               >
                 {feedback.text}
               </div>
             )}
+
             {mode === "client" && submission && (
               <Link
                 href={`/client/${submission.token}/tamu`}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/15 bg-black/5 px-4 py-2 text-xs font-semibold hover:bg-black/10 transition"
+                className={`flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition ${theme.secondaryBtn}`}
               >
                 <Users className="h-3.5 w-3.5" />
                 Kelola Tamu &amp; Share WA ({submission.guests?.length ?? 0})
               </Link>
             )}
-            {mode === "demo" ? (
-              <a
-                href={waOrderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-sm transition ${tplConfig.theme.btn} ${
-                  onboardingStep === 3 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
-                }`}
-              >
-                <MessageCircle className="h-4 w-4" />
-                Pesan Sekarang
-              </a>
-            ) : isLocked ? (
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-100 px-4 py-2.5 text-xs font-semibold text-rose-700 cursor-not-allowed"
+                onClick={handlePeekPreview}
+                className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition md:hidden ${theme.secondaryBtn}`}
               >
-                <Lock className="h-4 w-4" />
-                Edit Terkunci — Hubungi Admin
+                <Eye className="h-4 w-4" />
+                Preview
               </button>
-            ) : (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleSave}
-                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-60 transition ${tplConfig.theme.btn} ${
-                  onboardingStep === 3 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
-                }`}
-              >
-                <Save className="h-4 w-4" />
-                {saving ? "Menyimpan..." : "Simpan & Kirim Data"}
-              </button>
-            )}
+
+              {mode === "demo" ? (
+                <a
+                  href={waOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold shadow-sm transition ${theme.primaryBtn} ${
+                    onboardingStep === 3 ? `ring-2 ${theme.ring} ring-offset-2` : ""
+                  }`}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Pesan Sekarang
+                </a>
+              ) : isLocked ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex min-h-[46px] flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-rose-100 px-4 text-xs font-semibold text-rose-700"
+                >
+                  <Lock className="h-4 w-4" />
+                  Edit Terkunci
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSave}
+                  className={`flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold transition disabled:opacity-60 ${theme.primaryBtn} ${
+                    onboardingStep === 3 ? `ring-2 ${theme.ring} ring-offset-2` : ""
+                  }`}
+                >
+                  <Save className="h-4 w-4" />
+                  {saving ? "Menyimpan..." : "Simpan & Kirim Data"}
+                </button>
+              )}
+            </div>
           </div>
         </aside>
       )}
 
       {/* Floating Toggle Button when panel is closed */}
       {!panelOpen && (
-        <div className="fixed bottom-5 left-5 z-50">
-          {onboardingStep === 0 && (
-            <div className={`mb-3 w-72 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
-              <div className="flex items-start justify-between gap-2">
-                <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
-                  1. Buka Panel Editor Data
-                </p>
-                <button
-                  type="button"
-                  onClick={dismissOnboarding}
-                  className="text-[11px] text-neutral-400 hover:text-neutral-700"
-                >
-                  Lewati
-                </button>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                Klik tombol di bawah untuk membuka side panel dan mulai mengubah data undangan secara langsung.
-              </p>
-              <div className="mt-3 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPanelOpen(true);
-                    setOnboardingStep(1);
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
-                >
-                  Buka Panel <ArrowRight className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-          )}
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[160]">
           <button
             type="button"
             onClick={() => {
               setPanelOpen(true);
-              if (onboardingStep === 0) setOnboardingStep(1);
+              if (onboardingStep === 0) goToOnboardingStep(1);
             }}
-            className={`flex items-center gap-2 rounded-full border border-black/10 px-4 py-3 text-xs font-semibold shadow-xl transition ${tplConfig.theme.btn} ${
-              onboardingStep === 0 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
+            className={`flex min-h-[46px] items-center gap-2 rounded-full border border-black/10 px-4 py-2.5 text-xs font-semibold shadow-xl transition active:scale-[0.98] ${theme.primaryBtn} ${
+              onboardingStep === 0 ? `ring-2 ${theme.ring} ring-offset-2` : ""
             }`}
           >
             <PanelLeftOpen className="h-4 w-4" />
-            {mode === "demo" ? "Coba Edit Data (Live)" : "Edit Data Undangan"}
+            <span>{mode === "demo" ? "Edit Data Demo" : "Edit Data Undangan"}</span>
           </button>
         </div>
       )}
 
-      {/* Main Live Preview Area */}
+      {/* Responsive Step-by-Step Onboarding Card */}
+      {onboardingStep !== null && (
+        <OnboardingCard
+          step={onboardingStep}
+          totalSteps={onboardingSteps.length}
+          title={onboardingSteps[onboardingStep].title}
+          body={onboardingSteps[onboardingStep].body}
+          ctaLabel={onboardingSteps[onboardingStep].cta}
+          panelOpen={panelOpen}
+          theme={theme}
+          onBack={() => goToOnboardingStep(onboardingStep - 1)}
+          onNext={() => {
+            if (onboardingStep >= onboardingSteps.length - 1) {
+              dismissOnboarding();
+            } else {
+              goToOnboardingStep(onboardingStep + 1);
+            }
+          }}
+          onDismiss={dismissOnboarding}
+        />
+      )}
+
+      {/* Main Live Preview Area (isolated stacking context so template z-[100]/z-[130] overlays NEVER hide editor/onboarding) */}
       <main
-        className={`relative flex-1 transition-all duration-300 ${
-          panelOpen ? "md:pl-[390px]" : ""
+        className={`relative z-0 min-w-0 flex-1 overflow-x-clip transition-all duration-300 ${
+          panelOpen ? "md:pl-[400px]" : ""
         }`}
       >
         {/* Clean Floating Preview Pill */}
         <div
-          className={`fixed top-4 right-4 z-30 flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur-md ${
-            onboardingStep === 1 ? `ring-2 ${tplConfig.theme.ring} ring-offset-2` : ""
-          }`}
+          className={`fixed top-3 right-3 z-[140] items-center gap-1.5 rounded-full border border-hairline bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-deep shadow-sm backdrop-blur-md sm:text-xs ${
+            panelOpen ? "hidden md:flex" : "flex"
+          } ${onboardingStep === 1 ? `ring-2 ${theme.ring} ring-offset-2` : ""}`}
         >
-          <Eye className="h-3.5 w-3.5 text-sky-600" />
-          <span>Live Preview · {productName}</span>
+          <Eye className="h-3.5 w-3.5 shrink-0 text-[#A27A41]" />
+          <span className="max-w-[170px] truncate sm:max-w-none">
+            Live Preview · {productName}
+          </span>
         </div>
 
-        {onboardingStep === 1 && (
-          <div className={`fixed top-14 right-4 z-50 w-72 rounded-2xl border p-4 shadow-2xl ${tplConfig.theme.card}`}>
-            <div className="flex items-start justify-between gap-2">
-              <p className={`text-xs font-bold ${tplConfig.theme.title}`}>
-                2. Live Preview Real-time
-              </p>
-              <button
-                type="button"
-                onClick={dismissOnboarding}
-                className="text-[11px] text-neutral-400 hover:text-neutral-700"
-              >
-                Lewati
-              </button>
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-              Setiap perubahan di panel kiri langsung terlihat di halaman undangan ini secara real-time.
-            </p>
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setOnboardingStep(2)}
-                className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold transition ${tplConfig.theme.btn}`}
-              >
-                Lanjut <ArrowRight className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div ref={previewRef}>
+        <div ref={previewRef} className="relative z-0 w-full min-w-0 overflow-x-clip isolate">
           <InvitationRenderer
             templateSlug={templateSlug}
             productId={productId || product?.id}
+            productName={productName}
             data={data}
           />
         </div>
       </main>
     </div>
+  );
+}
+
+function OnboardingCard({
+  step,
+  totalSteps,
+  title,
+  body,
+  ctaLabel,
+  panelOpen,
+  theme,
+  onBack,
+  onNext,
+  onDismiss,
+}: {
+  step: number;
+  totalSteps: number;
+  title: string;
+  body: string;
+  ctaLabel: string;
+  panelOpen: boolean;
+  theme: ThemeTokens;
+  onBack: () => void;
+  onNext: () => void;
+  onDismiss: () => void;
+}) {
+  // Smart non-overlapping positioning for mobile & desktop
+  const positionClass =
+    step === 0
+      ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 md:right-auto md:w-80"
+      : step === 1
+      ? "top-14 left-4 right-4 md:left-auto md:right-4 md:w-80"
+      : step === 2
+      ? "top-3 left-4 right-4 md:top-24 md:left-[416px] md:right-auto md:w-80"
+      : panelOpen
+      ? "top-3 left-4 right-4 md:top-auto md:bottom-6 md:left-[416px] md:right-auto md:w-80"
+      : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 md:right-auto md:w-80";
+
+  return (
+    <div
+      role="dialog"
+      aria-label={`Panduan langkah ${step + 1} dari ${totalSteps}`}
+      className={`fixed z-[180] rounded-2xl border p-3.5 shadow-2xl backdrop-blur-md transition-all sm:p-4 ${theme.panelBg} ${positionClass}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${theme.badgeBg}`}
+            >
+              {step + 1}/{totalSteps}
+            </span>
+            <p className={`truncate text-xs font-bold ${theme.titleText}`}>
+              {title}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-medium transition hover:bg-black/5 ${theme.mutedText}`}
+        >
+          Lewati
+        </button>
+      </div>
+
+      <p className={`mt-2 text-xs leading-relaxed ${theme.mutedText}`}>{body}</p>
+
+      {/* Progress dots & Navigation */}
+      <div className="mt-3.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          {Array.from({ length: totalSteps }).map((_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 rounded-full transition-all ${
+                i === step
+                  ? `w-5 ${theme.progressFill}`
+                  : "w-1.5 bg-black/15"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={onBack}
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition ${theme.secondaryBtn}`}
+            >
+              <ArrowLeft className="h-3 w-3" />
+              Kembali
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onNext}
+            className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl px-3.5 text-[11px] font-semibold transition ${theme.primaryBtn}`}
+          >
+            {step >= totalSteps - 1 ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {ctaLabel}
+              </>
+            ) : (
+              <>
+                {ctaLabel}
+                <ArrowRight className="h-3 w-3" />
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FormSection({
+  title,
+  theme,
+  children,
+}: {
+  title: string;
+  theme: ThemeTokens;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      className={`rounded-2xl border p-3.5 space-y-3 ${theme.sectionCard}`}
+    >
+      <h3
+        className={`text-[11px] font-bold uppercase tracking-wider ${theme.titleText}`}
+      >
+        {title}
+      </h3>
+      {children}
+    </section>
   );
 }
 
@@ -1425,23 +1776,25 @@ function FieldInput({
   onChange,
   disabled,
   placeholder,
+  theme,
 }: {
   label: string;
   value: string;
   onChange: (val: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  theme: ThemeTokens;
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-xs font-medium text-neutral-700">{label}</span>
+      <span className="block text-[11px] font-semibold opacity-80">{label}</span>
       <input
         type="text"
         value={value}
         disabled={disabled}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900 focus:border-sky-600 focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500"
+        className={`min-h-[44px] md:min-h-[38px] w-full rounded-xl border bg-white px-3 py-2 text-base md:text-xs text-neutral-900 placeholder:text-neutral-400 transition focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500 ${theme.inputBorder} ${theme.inputFocus}`}
       />
     </label>
   );
@@ -1452,23 +1805,28 @@ function FieldTextarea({
   value,
   onChange,
   disabled,
+  placeholder,
   rows = 3,
+  theme,
 }: {
   label: string;
   value: string;
   onChange: (val: string) => void;
   disabled?: boolean;
+  placeholder?: string;
   rows?: number;
+  theme: ThemeTokens;
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-xs font-medium text-neutral-700">{label}</span>
+      <span className="block text-[11px] font-semibold opacity-80">{label}</span>
       <textarea
         rows={rows}
         value={value}
         disabled={disabled}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900 focus:border-sky-600 focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500"
+        className={`w-full rounded-xl border bg-white px-3 py-2 text-base md:text-xs text-neutral-900 placeholder:text-neutral-400 transition focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500 ${theme.inputBorder} ${theme.inputFocus}`}
       />
     </label>
   );
