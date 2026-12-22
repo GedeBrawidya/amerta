@@ -1009,6 +1009,7 @@ export async function createClientSubmissionLink(
     max_photos: number;
     revisions_allowed: number;
     active_months: number;
+    whatsapp_number?: string;
   },
   actorEmail: string
 ): Promise<ClientSubmission> {
@@ -1026,6 +1027,7 @@ export async function createClientSubmissionLink(
     revisions_allowed: input.revisions_allowed,
     revisions_used: 0,
     is_unlocked: false,
+    is_paused: false,
     active_months: input.active_months,
     published_at: null,
     expires_at: null,
@@ -1043,7 +1045,7 @@ export async function createClientSubmissionLink(
     love_story: "",
     music_note: "",
     extra_notes: "",
-    whatsapp_number: "",
+    whatsapp_number: input.whatsapp_number?.trim() || "",
     photos: [],
     created_at: now,
     submitted_at: null,
@@ -1149,6 +1151,51 @@ export async function toggleClientUnlockRecord(
       action: "UPDATE",
       entity_type: "client_link",
       entity_label: `${isUnlocked ? "Unlock" : "Lock"} edit untuk ${updated.client_label}`,
+    });
+  }
+
+  return updated;
+}
+
+export async function incrementClientSlugOpenCount(
+  slug: string
+): Promise<void> {
+  await mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex(
+      (c) => c.client_slug && c.client_slug === slug
+    );
+    if (idx < 0) return;
+    const existing = store.client_submissions[idx];
+    store.client_submissions[idx] = {
+      ...existing,
+      open_count: (existing.open_count ?? 0) + 1,
+    };
+  });
+}
+
+export async function toggleClientUrlPausedRecord(
+  id: string,
+  isPaused: boolean,
+  actorEmail: string
+): Promise<ClientSubmission | null> {
+  const updated = await mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.id === id);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const next: ClientSubmission = {
+      ...existing,
+      is_paused: isPaused,
+    };
+    store.client_submissions[idx] = next;
+    return next;
+  });
+
+  if (updated) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "UPDATE",
+      entity_type: "client_link",
+      entity_label: `${isPaused ? "Jeda" : "Aktifkan"} URL untuk ${updated.client_label}`,
     });
   }
 

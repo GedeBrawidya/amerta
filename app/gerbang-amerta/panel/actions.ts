@@ -31,6 +31,7 @@ import {
   saveReviewRecord,
   setClientPublishedUrlRecord,
   toggleClientUnlockRecord,
+  toggleClientUrlPausedRecord,
   updateSiteSettings,
 } from "@/lib/db/repository";
 import type { ClientSubmission } from "@/lib/types";
@@ -521,6 +522,7 @@ export async function createClientLinkAction(input: {
   product_name: string;
   package_id?: string;
   package_name?: string;
+  whatsapp_number?: string;
 }): Promise<ActionResult & { token?: string; submission?: ClientSubmission }> {
   const session = await requireAdminSession();
   const label = input.client_label.trim();
@@ -586,6 +588,7 @@ export async function createClientLinkAction(input: {
       max_photos,
       revisions_allowed,
       active_months,
+      whatsapp_number: input.whatsapp_number?.trim() || "",
     },
     session.email
   );
@@ -615,6 +618,29 @@ export async function toggleClientUnlockAction(
     message: isUnlocked
       ? `Fitur ubah data untuk ${updated.client_label} berhasil di-unlock.`
       : `Fitur ubah data untuk ${updated.client_label} dikunci kembali.`,
+  };
+}
+
+export async function toggleClientUrlPausedAction(
+  id: string,
+  isPaused: boolean
+): Promise<ActionResult & { submission?: ClientSubmission }> {
+  const session = await requireAdminSession();
+  const updated = await toggleClientUrlPausedRecord(id, isPaused, session.email);
+  if (!updated) {
+    return { ok: false, message: "Data klien tidak ditemukan." };
+  }
+  revalidatePath("/gerbang-amerta/panel");
+  revalidatePath(`/client/${updated.token}`);
+  if (updated.client_slug) {
+    revalidatePath(`/${updated.client_slug}`);
+  }
+  return {
+    ok: true,
+    submission: updated,
+    message: isPaused
+      ? `URL undangan ${updated.client_label} dijeda sementara.`
+      : `URL undangan ${updated.client_label} diaktifkan kembali.`,
   };
 }
 

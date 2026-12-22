@@ -150,6 +150,8 @@ export interface ClientSubmission {
   revisions_allowed: number;
   revisions_used: number;
   is_unlocked?: boolean;
+  is_paused?: boolean;
+  open_count?: number;
   active_months: number;
   published_at?: string | null;
   expires_at: string | null;
