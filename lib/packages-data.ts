@@ -118,7 +118,7 @@ export const CLASSIC_VARIANTS: Record<
 export const INVITATION_TIERS: PackageTier[] = [
   {
     id: "amerta-classic",
-    name: "AMERTA CLASSIC",
+    name: "ELVE CLASSIC",
     ctaLabel: "Pilih Classic",
     tagline: "Undangan simpel & bersih untuk acara inti.",
     priceShort: CLASSIC_VARIANTS["with-photo"].priceShort,
@@ -132,7 +132,7 @@ export const INVITATION_TIERS: PackageTier[] = [
   },
   {
     id: "amerta-premium",
-    name: "AMERTA PREMIUM",
+    name: "ELVE PREMIUM",
     ctaLabel: "Pilih Premium",
     tagline: "Paling lengkap dengan video, kado, & adat.",
     badge: "Paling Diminati",
@@ -154,7 +154,7 @@ export const INVITATION_TIERS: PackageTier[] = [
   },
   {
     id: "amerta-custom",
-    name: "AMERTA CUSTOM",
+    name: "ELVE CUSTOM",
     ctaLabel: "Pilih Custom",
     tagline: "Desain eksklusif sesuai keinginanmu.",
     priceShort: "Rp350rb",
@@ -228,7 +228,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Pembagian sesi acara & kuota per sesi",
       "Custom branding layar check-in & badge tamu",
       "Pendampingan teknis saat hari-H (online)",
-      "Integrasi dengan undangan digital Amerta",
+      "Integrasi dengan undangan digital Elve",
     ],
     waMessage:
       "Halo Amerta, aku mau konsultasi paket *Event & Custom Flow* untuk sistem QR & dashboard tamu.",
@@ -317,7 +317,7 @@ export const CUSTOM_WEB_TIERS: PackageTier[] = [
       "Tampilan cepat & nyaman di HP pelanggan",
     ],
     waMessage:
-      "Halo Amerta, aku mau tanya pembuatan website *Katalog & Micro-Store*.",
+      "Halo Elve, aku mau tanya pembuatan website *Katalog & Micro-Store*.",
   },
   {
     id: "web-booking",
@@ -445,7 +445,7 @@ export const ADDONS_LIST: AddonItem[] = [
   {
     name: "Lifetime",
     price: "Rp 200.000",
-    note: "Aktif selama Amerta beroperasi.",
+    note: "Aktif selama Elve beroperasi.",
     category: "populer",
   },
   {

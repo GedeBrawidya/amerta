@@ -74,7 +74,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
         <div className="grid grid-cols-1 gap-8 border-b border-ice/20 pb-14 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <span className="micro-label text-accent">
-              {`${(settings.brand_name?.trim() || "AMERTA").toUpperCase()} STUDIO`}
+              BY ELVE
             </span>
             <h2 className="mt-4 text-editorial-display text-white">
               {settings.footer_cta_title}
@@ -105,7 +105,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
                 <div className="relative h-14 w-44 overflow-hidden rounded-[2px] sm:h-16 sm:w-48">
                   <Image
                     src={logoSrc}
-                    alt={settings.brand_name || "Amerta"}
+                    alt={settings.brand_name || "Elve"}
                     fill
                     sizes="192px"
                     className="object-contain object-left"

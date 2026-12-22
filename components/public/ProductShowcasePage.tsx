@@ -99,7 +99,7 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
     secondaryCtaLabel: "Buka Katalog",
     secondaryCtaHref: "/catalog",
     tags: ["#Editorial", "#AdatBali", "#ExpressDay"],
-    watermark: ["amerta", "story"],
+    watermark: ["elve", "story"],
     highlights: [
       {
         title: "Link Nama Tamu Tanpa Batas",
@@ -986,7 +986,7 @@ export function ProductShowcasePage({
                       <div className="flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                         <span className="font-mono text-[11px] text-ice/85">
-                          checkin.amerta.id/live
+                          checkin.byelve.id/live
                         </span>
                       </div>
                       <span className="rounded-full border border-ice/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ice">
@@ -1079,7 +1079,7 @@ export function ProductShowcasePage({
                         <span className="h-2.5 w-2.5 rounded-full bg-ice/20" />
                       </div>
                       <span className="truncate rounded-full border border-ice/15 bg-white/5 px-3 py-0.5 font-mono text-[10px] text-ice/80 sm:text-[11px]">
-                        amerta.id/studio
+                        byelve.id/studio
                       </span>
                       <span className="hidden rounded-full bg-accent px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white sm:inline-block">
                         Next.js

@@ -122,7 +122,7 @@ export function ClientPortalForm({
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent">
-              PORTAL PENGISIAN DATA KLIEN · AMERTA
+              PORTAL PENGISIAN DATA KLIEN · ELVE
             </span>
             <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-midnight sm:text-4xl">
               Halo, {submission.client_label}

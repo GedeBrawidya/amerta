@@ -35,7 +35,7 @@ export function getGeneralWhatsAppUrl(settings: SiteSettings): string {
   return buildWhatsAppUrl(
     settings.whatsapp_number,
     settings.wa_template_general ||
-      "Halo Amerta, aku tertarik membuat undangan pernikahan."
+      "Halo Elve, aku tertarik membuat undangan pernikahan."
   );
 }
 

@@ -687,7 +687,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
           {/* Bottom-left Editorial Caption */}
           <div className="absolute bottom-12 left-12 z-10 max-w-lg text-white">
             <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
-              AMERTA EDITORIAL · {data.eventDateLabel}
+              ELVE EDITORIAL · {data.eventDateLabel}
             </p>
             <h2 className="mt-2 font-serif text-5xl font-medium tracking-tight text-white">
               {data.coupleTitle}
@@ -1349,7 +1349,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </motion.div>
 
             <div className="flex w-full items-center justify-center border-y border-[var(--border-hairline)] bg-[var(--bg-base)] py-3.5 font-mono text-[10px] uppercase tracking-[0.38em] text-[var(--gold)]">
-              · &nbsp; {data.monogram} &nbsp; · &nbsp; AMERTA &nbsp; ·
+              · &nbsp; {data.monogram} &nbsp; · &nbsp; ELVE &nbsp; ·
             </div>
           </section>
 
