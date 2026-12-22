@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Copy,
   MapPin,
+  MessageCircle,
   X,
 } from "lucide-react";
 import {
@@ -30,6 +31,12 @@ import {
   type WeddingEventItem,
 } from "@/src/data/weddingData";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
+import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import {
+  buildGiftConfirmWaUrl,
+  resolveGiftAccounts,
+  resolveGiftShipping,
+} from "@/components/templates/core/gift-utils";
 
 const EASE_BALI = [0.16, 1, 0.3, 1] as const;
 const RSVP_KEY = "amerta_royal_balinese_rsvp_v2";
@@ -2172,30 +2179,23 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                         className="overflow-hidden"
                       >
                         <div className="mb-5 space-y-3 rounded-xl border border-[#C2954E]/65 bg-[#FFFBF5] p-4 text-left text-[#3B1D1E] shadow-md">
-                          {(data?.bankAccountText?.trim()
-                            ? [
-                                {
-                                  bank:
-                                    data.bankAccountText.split("·")[0]?.trim() ||
-                                    "Rekening",
-                                  accountNumber:
-                                    data.bankAccountText.split("·")[1]?.trim() ||
-                                    data.bankAccountText,
-                                  accountHolder:
-                                    data.bankAccountText
-                                      .split("·")[2]
-                                      ?.replace(/^a\.n\.\s*/i, "")
-                                      .trim() || title,
-                                },
-                              ]
-                            : BALI.gift.accounts
-                          ).map((account) => (
+                          {resolveGiftAccounts(
+                            data,
+                            data?.emptyWhenBlank
+                              ? []
+                              : BALI.gift.accounts.map((a) => ({
+                                  bankName: a.bank,
+                                  accountNumber: a.accountNumber,
+                                  accountHolder: a.accountHolder,
+                                })),
+                            title
+                          ).map((account, accIdx) => (
                             <div
-                              key={account.bank}
+                              key={`${account.bankName}-${account.accountNumber}-${accIdx}`}
                               className="rounded-lg border border-[#C2954E]/40 bg-[#FAF5EC] p-3.5"
                             >
                               <p className="font-cinzel text-xs font-semibold text-[#9C4A33]">
-                                {account.bank}
+                                {account.bankName}
                               </p>
                               <p className="mt-1 font-mono text-sm font-bold tracking-wider text-[#3B1D1E]">
                                 {account.accountNumber}
@@ -2211,17 +2211,69 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                                 className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#C2954E] bg-[#3B1D1E] px-3.5 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-[#E6C586] transition hover:bg-[#52282A]"
                               >
                                 <Copy className="h-3 w-3" />
-                                Salin Rekening
+                                Salin Nomor Rekening
                               </button>
                             </div>
                           ))}
-                          <div className="rounded-lg border border-[#C2954E]/35 bg-[#F2E7D5]/65 p-3 text-[10px] leading-5 text-[#5B463B]">
-                            <strong className="text-[#3B1D1E]">
-                              Kirim Kado:
-                            </strong>{" "}
-                            {BALI.gift.shippingRecipient},{" "}
-                            {BALI.gift.shippingAddress}
-                          </div>
+                          {(() => {
+                            const shipping = resolveGiftShipping(
+                              data,
+                              data?.emptyWhenBlank
+                                ? undefined
+                                : {
+                                    recipientName: BALI.gift.shippingRecipient,
+                                    address: BALI.gift.shippingAddress,
+                                  }
+                            );
+                            if (!shipping) return null;
+                            const fullAddress = [
+                              shipping.recipientName,
+                              shipping.phone,
+                              shipping.address,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ");
+                            return (
+                              <div className="rounded-lg border border-[#C2954E]/35 bg-[#F2E7D5]/65 p-3 text-[10px] leading-5 text-[#5B463B]">
+                                <p className="font-cinzel text-[10px] font-semibold text-[#9C4A33]">
+                                  Kirim Kado
+                                </p>
+                                {shipping.recipientName ? (
+                                  <p className="mt-0.5 font-semibold text-[#3B1D1E]">
+                                    {shipping.recipientName}
+                                    {shipping.phone ? ` (${shipping.phone})` : ""}
+                                  </p>
+                                ) : null}
+                                <p>{shipping.address}</p>
+                                <button
+                                  type="button"
+                                  onClick={() => void copyAccount(fullAddress)}
+                                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#C2954E]/70 bg-[#FFFBF5] px-3 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#3B1D1E] transition hover:bg-[#F2E7D5]"
+                                >
+                                  <Copy className="h-3 w-3" />
+                                  Salin Alamat
+                                </button>
+                              </div>
+                            );
+                          })()}
+                          {(() => {
+                            const waUrl = buildGiftConfirmWaUrl(
+                              data?.giftConfirmWaNumber,
+                              title
+                            );
+                            if (!waUrl) return null;
+                            return (
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#C2954E] bg-[#1C4D3C] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#FAF5EC] transition hover:bg-[#153B2E]"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                Konfirmasi via WhatsApp
+                              </a>
+                            );
+                          })()}
                         </div>
                       </motion.div>
                     ) : (
@@ -2581,6 +2633,17 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 className="pointer-events-none absolute -bottom-2 -left-[4%] z-30 max-h-20 w-[108%] max-w-none object-contain object-bottom"
               />
             </footer>
+            <AmertaWatermarkFooter
+              coupleTitle={title}
+              theme={{
+                bg: "#2C1517",
+                text: "#FAF5EC",
+                muted: "#D9C7B7",
+                accent: "#E6C586",
+                border: "rgba(194, 149, 78, 0.4)",
+                isDark: true,
+              }}
+            />
           </div>
         </div>
 

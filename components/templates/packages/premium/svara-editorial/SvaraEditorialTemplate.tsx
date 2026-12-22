@@ -8,10 +8,10 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
-  Gift,
   Heart,
   MapPin,
   Menu,
+  MessageCircle,
   Music,
   Pause,
   Radio,
@@ -33,6 +33,12 @@ import { useSmoothScroll } from "@/components/public/SmoothScrollProvider";
 
 export type { InvitationData } from "@/components/templates/core/invitation-types";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
+import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import {
+  buildGiftConfirmWaUrl,
+  resolveGiftAccounts,
+  resolveGiftShipping,
+} from "@/components/templates/core/gift-utils";
 
 const EASE_LUXURY = [0.22, 1, 0.36, 1] as const;
 
@@ -112,7 +118,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   const [activeSectionId, setActiveSectionId] = useState("inv-hero");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
-  const [copiedGift, setCopiedGift] = useState(false);
+  const [copiedGiftKey, setCopiedGiftKey] = useState<string | null>(null);
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -311,20 +317,28 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
     [data.videoUrl]
   );
 
-  const handleCopyGift = async () => {
-    await navigator.clipboard.writeText(data.bankAccountText).catch(() => {});
-    setCopiedGift(true);
-    window.setTimeout(() => setCopiedGift(false), 2200);
+  const giftAccounts = useMemo(
+    () => resolveGiftAccounts(data, [], data.coupleTitle),
+    [data]
+  );
+
+  const giftShipping = useMemo(
+    () => resolveGiftShipping(data),
+    [data]
+  );
+
+  const handleCopyText = async (key: string, value: string) => {
+    await navigator.clipboard.writeText(value).catch(() => {});
+    setCopiedGiftKey(key);
+    window.setTimeout(() => {
+      setCopiedGiftKey((curr) => (curr === key ? null : curr));
+    }, 2200);
   };
 
-  const giftConfirmWaUrl = useMemo(() => {
-    const raw = (data.giftConfirmWaNumber || "").replace(/[^\d]/g, "");
-    const normalized = raw.startsWith("0")
-      ? `62${raw.slice(1)}`
-      : raw || "6281234567890";
-    const text = `Halo ${data.coupleTitle}, saya ingin mengkonfirmasi pengiriman tanda kasih/kado pernikahan.`;
-    return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
-  }, [data.giftConfirmWaNumber, data.coupleTitle]);
+  const giftConfirmWaUrl = useMemo(
+    () => buildGiftConfirmWaUrl(data.giftConfirmWaNumber, data.coupleTitle),
+    [data.giftConfirmWaNumber, data.coupleTitle]
+  );
 
   // Gallery distribution
   const galleryPool = data.galleryPhotos;
@@ -1548,53 +1562,117 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </p>
               </div>
 
-              {/* Luxury Editorial Bank Card */}
-              <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-midnight via-[#16364D] to-[#0F4C75] p-5 text-left text-white shadow-lg">
-                <div className="pointer-events-none absolute -top-8 -right-8 h-28 w-28 rounded-full bg-[var(--gold)]/15 blur-xl" />
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.26em] text-[var(--gold)]">
-                    DIGITAL GIFT CARD
-                  </span>
-                  <span className="font-serif text-sm tracking-widest text-white/75">
-                    {data.monogram}
-                  </span>
+              {/* Luxury Editorial Bank Cards */}
+              {giftAccounts.length > 0 ? (
+                <div className="space-y-3">
+                  {giftAccounts.map((acc, idx) => {
+                    const copyKey = `acc-${idx}`;
+                    const isCopied = copiedGiftKey === copyKey;
+                    return (
+                      <div
+                        key={`${acc.bankName}-${acc.accountNumber}-${idx}`}
+                        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-midnight via-[#16364D] to-[#0F4C75] p-5 text-left text-white shadow-lg"
+                      >
+                        <div className="pointer-events-none absolute -top-8 -right-8 h-28 w-28 rounded-full bg-[var(--gold)]/15 blur-xl" />
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[9px] uppercase tracking-[0.26em] text-[var(--gold)]">
+                            {acc.bankName}
+                          </span>
+                          <span className="font-serif text-sm tracking-widest text-white/75">
+                            {data.monogram}
+                          </span>
+                        </div>
+                        <p className="mt-4 font-mono text-base font-semibold tracking-wider text-white">
+                          {acc.accountNumber}
+                        </p>
+                        <p className="mt-1 font-serif text-xs italic text-ice/80">
+                          a.n. {acc.accountHolder}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopyText(copyKey, acc.accountNumber)
+                          }
+                          className="mt-4 inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-all hover:bg-white/20"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-300" />
+                              <span>Nomor Tersalin</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-[var(--gold)]" />
+                              <span>Salin Nomor Rekening</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-                <p className="mt-5 font-mono text-sm tracking-wider text-white">
-                  {data.bankAccountText}
-                </p>
-                <p className="mt-2 font-serif text-xs italic text-ice/75">
-                  {data.coupleTitle}
-                </p>
-              </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-[var(--border-hairline)] p-5 text-xs text-[var(--text-muted)]">
+                  Belum ada data rekening. Silakan isi di form Hadiah &amp; Amplop Digital.
+                </div>
+              )}
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleCopyGift}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--accent)] bg-white px-3 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--bg-base)]"
-                >
-                  {copiedGift ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>Tersalin</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Salin Rekening</span>
-                    </>
-                  )}
-                </button>
+              {giftShipping ? (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 text-left shadow-xs">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--gold)]">
+                    Kirim Kado
+                  </p>
+                  {giftShipping.recipientName ? (
+                    <p className="mt-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                      {giftShipping.recipientName}
+                      {giftShipping.phone ? ` (${giftShipping.phone})` : ""}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                    {giftShipping.address}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopyText(
+                        "shipping",
+                        [
+                          giftShipping.recipientName,
+                          giftShipping.phone,
+                          giftShipping.address,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      )
+                    }
+                    className="mt-3 inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--accent)] px-3.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--bg-base)]"
+                  >
+                    {copiedGiftKey === "shipping" ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-600" />
+                        <span>Alamat Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>Salin Alamat</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+
+              {giftConfirmWaUrl ? (
                 <a
                   href={giftConfirmWaUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3 font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-all hover:bg-midnight"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-all hover:bg-midnight"
                 >
-                  <Gift className="h-3.5 w-3.5 text-[var(--gold)]" />
-                  <span>Konfirmasi</span>
+                  <MessageCircle className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  <span>Konfirmasi via WhatsApp</span>
                 </a>
-              </div>
+              ) : null}
             </motion.div>
           </section>
 
@@ -1614,11 +1692,19 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 {data.coupleTitle}
               </p>
               <EditorialDivider />
-              <p className="pt-4 font-mono text-[10px] uppercase tracking-[0.24em] text-ice/55">
-                Crafted by Amerta Digital Atelier
-              </p>
             </motion.div>
           </footer>
+          <AmertaWatermarkFooter
+            coupleTitle={data.coupleTitle}
+            theme={{
+              bg: "#0B1A26",
+              text: "#FFFFFF",
+              muted: "#CBD5E1",
+              accent: "#C9A96E",
+              border: "rgba(201, 169, 110, 0.3)",
+              isDark: true,
+            }}
+          />
         </main>
       </div>
 
