@@ -98,7 +98,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
     <section
       ref={containerRef}
       data-header-theme="dark"
-      aria-label="Halaman utama Amerta"
+      aria-label="Halaman utama By Elve"
       className="relative flex h-[100dvh] min-h-[600px] w-full items-center justify-center overflow-hidden bg-midnight text-white"
     >
       {/* Fullscreen Hero Media */}
@@ -128,7 +128,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
           ) : (
             <iframe
               src={parsedVideo.embedUrl}
-              title="Video latar Amerta"
+              title="Video latar By Elve"
               allow="autoplay; fullscreen; picture-in-picture"
               onError={() => setFailedMediaUrl(settings.hero_media_url)}
               className="pointer-events-none absolute left-1/2 top-1/2 h-[120vh] w-[177.78vh] min-h-full min-w-full -translate-x-1/2 -translate-y-1/2 border-0"
@@ -163,16 +163,26 @@ export function HeroSection({ settings }: HeroSectionProps) {
       {/* Centered Editorial Wedding Typography & Dual Pill CTAs */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center sm:px-8">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 sm:gap-6">
-          {/* Giant Brand Wordmark */}
+          {/* Giant Calligraphy Brand Wordmark with Handwriting Reveal */}
           <h1
-            className="hero-entrance font-bodoni font-normal uppercase text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.22)]"
+            className="hero-entrance relative inline-block font-calligraphy font-normal text-white drop-shadow-[0_4px_28px_rgba(0,0,0,0.28)]"
             style={{
-              fontSize: "clamp(3.25rem, 12vw, 9.75rem)",
-              lineHeight: 0.88,
-              letterSpacing: "0.12em",
+              fontSize: "clamp(4.2rem, 15vw, 11.5rem)",
+              lineHeight: 1.05,
+              paddingInline: "0.25em",
             }}
           >
-            {settings.brand_name?.trim() || "AMERTA"}
+            <motion.span
+              className="inline-block"
+              initial={{ clipPath: "inset(0 100% 0 0)", opacity: 0.4 }}
+              animate={{ clipPath: "inset(0 0% 0 0)", opacity: 1 }}
+              transition={{
+                clipPath: { duration: 2.3, ease: [0.42, 0, 0.25, 1], delay: 0.15 },
+                opacity: { duration: 0.4, delay: 0.15 },
+              }}
+            >
+              By Elve
+            </motion.span>
           </h1>
 
           {/* Rotating Wedding Subheadline Centered Between Title & Buttons */}
