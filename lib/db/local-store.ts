@@ -65,38 +65,12 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
   };
 }
 
-declare global {
-  var __amertaKvEnsurePromise: Promise<void> | undefined;
-}
-
-async function ensureKvTable() {
-  const pg = getPgClient();
-  if (!pg) return;
-  if (!globalThis.__amertaKvEnsurePromise) {
-    globalThis.__amertaKvEnsurePromise = pg
-      .unsafe(
-        `CREATE TABLE IF NOT EXISTS amerta_kv (
-          key TEXT PRIMARY KEY,
-          value JSONB NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )`
-      )
-      .then(() => undefined)
-      .catch((err) => {
-        globalThis.__amertaKvEnsurePromise = undefined;
-        throw err;
-      });
-  }
-  return globalThis.__amertaKvEnsurePromise;
-}
-
 let writeLock: Promise<void> = Promise.resolve();
 
 export async function readLocalStore(): Promise<LocalStoreData> {
   const pg = getPgClient();
   if (pg) {
     try {
-      await ensureKvTable();
       const rows = await pg<{ value: Partial<LocalStoreData> }[]>`
         SELECT value FROM amerta_kv WHERE key = 'amerta_store' LIMIT 1
       `;
@@ -124,7 +98,6 @@ export async function readLocalStore(): Promise<LocalStoreData> {
 async function writeLocalStoreUnlocked(data: LocalStoreData): Promise<void> {
   const pg = getPgClient();
   if (pg) {
-    await ensureKvTable();
     const jsonStr = JSON.stringify(data);
     await pg`
       INSERT INTO amerta_kv (key, value, updated_at)
