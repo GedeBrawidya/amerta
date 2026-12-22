@@ -122,9 +122,25 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
+  const [displayGuestName, setDisplayGuestName] = useState(
+    data.guestName || "Tamu Undangan"
+  );
   const [rsvpName, setRsvpName] = useState(
     data.guestName !== "Tamu Undangan" ? data.guestName : ""
   );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const toParam = params.get("to")?.trim();
+    if (toParam) {
+      setDisplayGuestName(toParam);
+      setRsvpName(toParam);
+      return;
+    }
+    if (data.guestName) {
+      setDisplayGuestName(data.guestName);
+    }
+  }, [data.guestName]);
   const [rsvpStatus, setRsvpStatus] = useState<"hadir" | "ragu" | "tidak">(
     "hadir"
   );
@@ -469,7 +485,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   Kepada Yth. Bapak/Ibu/Saudara/i
                 </p>
                 <p className="mt-1.5 font-serif text-xl font-medium text-white">
-                  {data.guestName}
+                  {displayGuestName}
                 </p>
               </motion.div>
 
@@ -595,7 +611,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 transition={{ duration: 0.28, ease: EASE_LUXURY }}
                 className="overflow-hidden whitespace-nowrap rounded-full border border-white/25 bg-midnight/80 px-3.5 py-2 text-[11px] text-ice shadow-md backdrop-blur-md"
               >
-                Tamu: <strong className="text-white">{data.guestName}</strong>
+                Tamu: <strong className="text-white">{displayGuestName}</strong>
               </motion.div>
             ) : null}
           </AnimatePresence>

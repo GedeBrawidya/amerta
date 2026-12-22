@@ -474,13 +474,18 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   }, [opened, isDesktop]);
 
   useEffect(() => {
-    if (data.guestName) {
-      setGuestLabel(data.guestName);
+    const params = new URLSearchParams(window.location.search);
+    const toParam = params.get("to")?.trim();
+    if (toParam) {
+      setGuestLabel(toParam);
+      setRsvpName(toParam);
       return;
     }
-    const params = new URLSearchParams(window.location.search);
-    const toParam = params.get("to");
-    if (toParam?.trim()) setGuestLabel(toParam.trim());
+    if (data.guestName && data.guestName !== "Tamu Undangan") {
+      setGuestLabel(data.guestName);
+    } else if (data.guestName) {
+      setGuestLabel(data.guestName);
+    }
   }, [data.guestName]);
 
   useEffect(() => {
