@@ -1,3 +1,15 @@
+export interface GiftAccount {
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+}
+
+export interface GiftShippingAddress {
+  recipientName: string;
+  phone?: string;
+  address: string;
+}
+
 export interface InvitationData {
   coupleTitle: string;
   monogram: string;
@@ -46,8 +58,11 @@ export interface InvitationData {
   closingHashtag?: string;
   giftPhoto: string;
   bankAccountText: string;
+  giftAccounts?: GiftAccount[];
+  giftShipping?: GiftShippingAddress;
   giftConfirmWaNumber?: string;
   backHref?: string;
   backLabel?: string;
   audioUrl?: string; // Opsional: URL file MP3 backsound
+  emptyWhenBlank?: boolean; // Jika true (URL asli klien), jangan tampilkan data demo saat field kosong
 }
