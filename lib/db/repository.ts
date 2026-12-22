@@ -179,7 +179,21 @@ export async function getPublicSiteBundle(): Promise<PublicSiteBundle> {
   cacheTag(PUBLIC_CACHE_TAG);
   cacheLife("minutes");
 
-  const raw = await getRawDataBundle();
+  let raw: Awaited<ReturnType<typeof getRawDataBundle>>;
+  try {
+    raw = await getRawDataBundle();
+  } catch (err) {
+    console.warn(
+      "[amerta/db] getPublicSiteBundle falling back to seed data:",
+      err instanceof Error ? err.message : String(err)
+    );
+    raw = {
+      settings: structuredClone(DEFAULT_SITE_SETTINGS),
+      products: structuredClone(DEFAULT_PRODUCTS),
+      reviews: structuredClone(DEFAULT_REVIEWS),
+      faqs: structuredClone(DEFAULT_FAQS),
+    };
+  }
   const now = new Date();
   const publishedProducts = raw.products.filter((p) => p.status === "published");
   const featured = selectFeaturedCatalog(publishedProducts, now);
@@ -199,8 +213,16 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   cacheTag(PUBLIC_CACHE_TAG);
   cacheLife("minutes");
 
-  const raw = await getRawDataBundle();
-  return raw.products.find((p) => p.slug === slug) ?? null;
+  try {
+    const raw = await getRawDataBundle();
+    return raw.products.find((p) => p.slug === slug) ?? null;
+  } catch (err) {
+    console.warn(
+      "[amerta/db] getProductBySlug falling back to seed data:",
+      err instanceof Error ? err.message : String(err)
+    );
+    return DEFAULT_PRODUCTS.find((p) => p.slug === slug) ?? null;
+  }
 }
 
 export async function getAdminLogs(limit = 20): Promise<AdminLogItem[]> {

@@ -20,7 +20,9 @@ export function getPgClient(): ReturnType<typeof postgres> | null {
   if (!globalThis.__amertaPgClient) {
     globalThis.__amertaPgClient = postgres(url, {
       prepare: false,
-      max: 10,
+      max: process.env.VERCEL ? 3 : 10,
+      idle_timeout: 20,
+      connect_timeout: 10,
     });
   }
   return globalThis.__amertaPgClient;
