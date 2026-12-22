@@ -36,10 +36,10 @@
   --color-ink-muted: var(--amerta-ink-secondary);
   --color-hairline: var(--amerta-hairline);
 
-  --font-display: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-poppins: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
+  --font-poppins: var(--font-poppins-google), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-jakarta), var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-script: var(--font-great-vibes), "Great Vibes", cursive;
   --font-cinzel: var(--font-cinzel-google), "Cinzel", Georgia, serif;
