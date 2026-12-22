@@ -256,7 +256,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [autoScroll, setAutoScroll] = useState(false);
 
-  const { playing, play, toggle } = useRindik(BALI.music.audioUrl);
+  const { playing, play, toggle } = useRindik(
+    data?.audioUrl?.trim() || BALI.music.audioUrl
+  );
   const photos = data?.galleryPhotos?.length
     ? data.galleryPhotos.map((url, idx) => ({
         id: `client-bali-${idx}`,

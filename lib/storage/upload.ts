@@ -5,7 +5,11 @@ import {
   createSupabaseServiceClient,
   isSupabaseServiceConfigured,
 } from "../db/supabase-server";
-import { isCloudinaryConfigured, uploadToCloudinary } from "./cloudinary";
+import {
+  isCloudinaryConfigured,
+  uploadAudioToCloudinary,
+  uploadToCloudinary,
+} from "./cloudinary";
 import { isR2Configured, uploadToR2 } from "./r2";
 
 export type UploadFolder =
@@ -88,4 +92,75 @@ export async function uploadImage(
   await fs.mkdir(targetDir, { recursive: true });
   await fs.writeFile(path.join(targetDir, filename), webpBuffer);
   return { url: `/uploads/${folder}/${filename}` };
+}
+
+const ALLOWED_AUDIO_MIME_TYPES = new Set<string>([
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/ogg",
+]);
+
+const MAX_AUDIO_BYTES = 15 * 1024 * 1024; // 15MB
+
+export async function uploadAudio(
+  file: File,
+  folder: UploadFolder = "client"
+): Promise<{ url: string }> {
+  const mime = file.type.toLowerCase();
+  const extMatch = file.name.match(/\.(mp3|m4a|aac|wav|ogg)$/i);
+  if (!ALLOWED_AUDIO_MIME_TYPES.has(mime) && !extMatch) {
+    throw new Error("Format lagu harus MP3, M4A, WAV, atau OGG.");
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    throw new Error("Ukuran file lagu maksimal 15 MB.");
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const ext = (extMatch?.[1] || "mp3").toLowerCase();
+  const filename = `${crypto.randomUUID()}.${ext}`;
+  const storagePath = `${folder}/audio/${filename}`;
+  const contentType = mime || (ext === "m4a" ? "audio/mp4" : `audio/${ext}`);
+
+  if (isCloudinaryConfigured()) {
+    return uploadAudioToCloudinary(`${folder}/audio`, filename, buffer, contentType);
+  }
+
+  if (isR2Configured()) {
+    return uploadToR2(storagePath, buffer, contentType);
+  }
+
+  if (isSupabaseServiceConfigured()) {
+    const supabase = createSupabaseServiceClient();
+    if (supabase) {
+      const bucket = process.env.SUPABASE_STORAGE_BUCKET || "amerta-media";
+      const { error } = await supabase.storage
+        .from(bucket)
+        .upload(storagePath, buffer, {
+          contentType,
+          cacheControl: "31536000",
+          upsert: false,
+        });
+      if (error) {
+        throw new Error(`Gagal mengunggah lagu ke Supabase Storage: ${error.message}`);
+      }
+      const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+      return { url: data.publicUrl };
+    }
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Storage upload belum aktif di Vercel. Pastikan Cloudinary sudah diset lalu redeploy."
+    );
+  }
+
+  const targetDir = path.join(process.cwd(), "public", "uploads", folder, "audio");
+  await fs.mkdir(targetDir, { recursive: true });
+  await fs.writeFile(path.join(targetDir, filename), buffer);
+  return { url: `/uploads/${folder}/audio/${filename}` };
 }

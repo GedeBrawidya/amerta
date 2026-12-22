@@ -452,7 +452,7 @@ export function KratonStorybookTemplate({
   const closingSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const { isPlaying, play, toggle } = useJavaneseMusic(
-    WEDDING_DATA.music.audioUrl
+    data?.audioUrl?.trim() || WEDDING_DATA.music.audioUrl
   );
 
   // Read ?to= query parameter on mount

@@ -284,6 +284,7 @@ export function TemplateLiveEditor({
 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -540,6 +541,42 @@ export function TemplateLiveEditor({
       });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (mode === "demo" || isLocked || !submission) return;
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingAudio(true);
+    setFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("token", submission.token);
+      fd.append("kind", "audio");
+      const res = await fetch("/api/client-upload", {
+        method: "POST",
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.url) {
+        throw new Error(json.error || "Gagal mengunggah lagu.");
+      }
+      updateField("audioUrl", json.url as string);
+      setFeedback({
+        type: "success",
+        text: "File lagu berhasil diunggah! Jangan lupa klik Simpan.",
+      });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal mengunggah lagu.",
+      });
+    } finally {
+      setUploadingAudio(false);
     }
   };
 
@@ -1500,8 +1537,65 @@ export function TemplateLiveEditor({
                 </FormSection>
 
                 <FormSection title="Musik & Catatan" theme={theme}>
+                  {mode === "client" && (
+                    <div className="space-y-2">
+                      <span className="block text-[11px] font-semibold opacity-80">
+                        Upload File Lagu (MP3 / M4A / WAV / OGG, maks 15 MB)
+                      </span>
+                      {data.audioUrl ? (
+                        <div className={`space-y-2 rounded-xl border p-2.5 ${theme.surfaceMuted} ${theme.headerBorder}`}>
+                          <audio
+                            controls
+                            src={data.audioUrl}
+                            className="h-9 w-full"
+                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`truncate text-[10px] ${theme.mutedText}`}>
+                              Lagu terpasang
+                            </span>
+                            {!isLocked && (
+                              <button
+                                type="button"
+                                onClick={() => updateField("audioUrl", "")}
+                                className="rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                              >
+                                Hapus Lagu
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ) : null}
+                      {!isLocked && (
+                        <label
+                          className={`flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs font-semibold transition ${theme.inputBorder} ${theme.surfaceMuted}`}
+                        >
+                          <Upload className="h-4 w-4" />
+                          {uploadingAudio
+                            ? "Mengunggah lagu..."
+                            : data.audioUrl
+                            ? "Ganti File Lagu"
+                            : "Upload File Lagu (.mp3 / .m4a)"}
+                          <input
+                            type="file"
+                            accept="audio/*,.mp3,.m4a,.wav,.ogg"
+                            disabled={uploadingAudio || isLocked}
+                            onChange={handleAudioUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
                   <FieldInput
-                    label="Musik Latar (Link YouTube / Spotify)"
+                    label="Atau URL Lagu Langsung (.mp3)"
+                    value={data.audioUrl ?? ""}
+                    disabled={isLocked}
+                    onChange={(v) => updateField("audioUrl", v)}
+                    placeholder="https://.../backsound.mp3"
+                    theme={theme}
+                  />
+                  <FieldInput
+                    label="Referensi Musik (Link YouTube / Spotify)"
                     value={musicNote}
                     disabled={isLocked}
                     onChange={setMusicNote}

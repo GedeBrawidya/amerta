@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientSubmissionByToken } from "@/lib/db/repository";
-import { uploadImage } from "@/lib/storage/upload";
+import { uploadAudio, uploadImage } from "@/lib/storage/upload";
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,7 +41,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await uploadImage(file, "client");
+    const kind = String(formData.get("kind") ?? "").trim().toLowerCase();
+    const isAudio =
+      kind === "audio" ||
+      file.type.toLowerCase().startsWith("audio/") ||
+      /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name);
+
+    const result = isAudio
+      ? await uploadAudio(file, "client")
+      : await uploadImage(file, "client");
     return NextResponse.json(result);
   } catch (err) {
     const message =
