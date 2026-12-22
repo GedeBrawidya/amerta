@@ -484,13 +484,13 @@ export function AdminDashboardShell({
               onClick={() => setCommandOpen(true)}
               aria-label="Cari halaman atau klien (Ctrl+K)"
               title="Cari cepat (Ctrl+K)"
-              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-border-strong)] hover:bg-[var(--adm-surface)] hover:text-[var(--adm-text)] sm:min-w-[190px] sm:justify-between"
+              className="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-border-strong)] hover:bg-[var(--adm-surface)] hover:text-[var(--adm-text)] sm:min-w-[180px] sm:justify-between"
             >
               <span className="inline-flex items-center gap-2">
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Cari cepat...</span>
               </span>
-              <span className="hidden rounded-[5px] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1.5 py-0.5 text-[10px] leading-none md:inline">
+              <span className="hidden rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1.5 py-0.5 text-[10px] leading-none md:inline">
                 ⌘K
               </span>
             </button>
@@ -498,7 +498,7 @@ export function AdminDashboardShell({
             <Link
               href="/"
               target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 text-[13px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3.5 text-[13px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
             >
               <span className="hidden sm:inline">Lihat Website</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

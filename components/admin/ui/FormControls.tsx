@@ -62,7 +62,7 @@ export function Field({
 }
 
 const CONTROL_BASE =
-  "w-full rounded-[10px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3.5 text-[14px] text-[var(--adm-text)] placeholder:text-[#8a948e] transition-all duration-150 hover:border-[var(--adm-border-strong)] focus:border-[var(--adm-primary)] focus:bg-[var(--adm-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-primary)]/12 disabled:cursor-not-allowed disabled:bg-[var(--adm-surface-subtle)] disabled:text-[var(--adm-text-muted)]";
+  "w-full rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3.5 text-[14px] text-[var(--adm-text)] placeholder:text-[#8c9488] transition-all duration-150 hover:border-[var(--adm-border-strong)] focus:border-[var(--adm-primary)] focus:bg-[var(--adm-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-primary)]/12 disabled:cursor-not-allowed disabled:bg-[var(--adm-surface-subtle)] disabled:text-[var(--adm-text-muted)]";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
@@ -242,7 +242,7 @@ export function Select({
             return next;
           });
         }}
-        className={`flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border px-3.5 text-left text-[14px] text-[var(--adm-text)] transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-primary)]/12 disabled:cursor-not-allowed disabled:bg-[var(--adm-surface-subtle)] disabled:text-[var(--adm-text-muted)] ${
+        className={`flex h-10 w-full items-center justify-between gap-2 rounded-[6px] border px-3.5 text-left text-[14px] text-[var(--adm-text)] transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-primary)]/12 disabled:cursor-not-allowed disabled:bg-[var(--adm-surface-subtle)] disabled:text-[var(--adm-text-muted)] ${
           hasError
             ? "border-[var(--adm-danger)] bg-[var(--adm-surface)]"
             : open
@@ -264,7 +264,7 @@ export function Select({
       {open ? (
         <ul
           role="listbox"
-          className="absolute left-0 z-40 mt-1.5 max-h-60 w-full min-w-[180px] overflow-y-auto rounded-[12px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-1.5 shadow-[var(--adm-shadow-md)]"
+          className="absolute left-0 z-40 mt-1.5 max-h-60 w-full min-w-[180px] overflow-y-auto rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-1 shadow-[var(--adm-shadow-md)]"
         >
           {options.map((opt, idx) => {
             const isSelected = opt.value === currentValue;

@@ -1,26 +1,26 @@
-/* Scoped design tokens for /gerbang-amerta/panel — clean airy light bento aesthetic */
+/* Scoped design tokens for /gerbang-amerta/panel — synced with Amerta frontend DNA */
 .amerta-admin {
-  --adm-bg: #f4f6f4;
+  --adm-bg: #f7f3ec;
   --adm-surface: #ffffff;
-  --adm-surface-subtle: #eff3f0;
-  --adm-input-bg: #f4f6f5;
-  --adm-border: #e1e7e3;
-  --adm-border-strong: #c8d2cb;
-  --adm-sidebar: #0d241c;
+  --adm-surface-subtle: #efe8dc;
+  --adm-input-bg: #fbf8f3;
+  --adm-border: #ddd2c1;
+  --adm-border-strong: #c9bca7;
+  --adm-sidebar: #092119;
   --adm-sidebar-active: #1c4d3c;
   --adm-sidebar-hover: rgba(231, 220, 204, 0.08);
   --adm-sidebar-text: rgba(247, 243, 236, 0.84);
-  --adm-sidebar-muted: #c2aa83;
+  --adm-sidebar-muted: #c8b28d;
   --adm-accent-gold: #a27a41;
   --adm-primary: #1c4d3c;
-  --adm-primary-hover: #0d241c;
+  --adm-primary-hover: #092119;
   --adm-sage: #768772;
   --adm-linen: #e7dccc;
-  --adm-tint-emerald: #eaf2ed;
-  --adm-tint-gold: #faf3e5;
-  --adm-tint-sage: #eef2ee;
-  --adm-text: #141c18;
-  --adm-text-muted: #66736c;
+  --adm-tint-emerald: #eaf1ec;
+  --adm-tint-gold: #f8f0e1;
+  --adm-tint-sage: #eef1ea;
+  --adm-text: #092119;
+  --adm-text-muted: #5b6b58;
   --adm-danger: #b42318;
   --adm-danger-bg: #fef3f2;
   --adm-danger-border: #fecdca;
@@ -30,14 +30,14 @@
   --adm-success: #166534;
   --adm-success-bg: #effaf3;
   --adm-success-border: #c3ebd0;
-  --adm-radius: 10px;
-  --adm-radius-lg: 16px;
-  --adm-shadow-sm: 0 1px 2px rgba(13, 36, 28, 0.03), 0 4px 14px -4px rgba(13, 36, 28, 0.05);
-  --adm-shadow-md: 0 12px 32px -10px rgba(13, 36, 28, 0.14), 0 2px 8px rgba(13, 36, 28, 0.06);
+  --adm-radius: 6px;
+  --adm-radius-lg: 12px;
+  --adm-shadow-sm: 0 1px 2px rgba(9, 33, 25, 0.04), 0 6px 18px -8px rgba(9, 33, 25, 0.08);
+  --adm-shadow-md: 0 14px 34px -10px rgba(9, 33, 25, 0.16), 0 2px 8px rgba(9, 33, 25, 0.06);
 
   background-color: var(--adm-bg);
   color: var(--adm-text);
-  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-poppins), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
