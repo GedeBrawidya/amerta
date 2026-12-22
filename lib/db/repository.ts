@@ -14,7 +14,7 @@ import type {
   ReviewItem,
   SiteSettings,
 } from "../types";
-import { getDb } from "./client";
+import { getDb, getPgClient } from "./client";
 import { mutateLocalStore, readLocalStore } from "./local-store";
 import {
   adminLogs,
@@ -162,8 +162,8 @@ export async function getRawDataBundle() {
     return buildSeedDataBundle();
   }
 
-  const db = getDb();
-  if (!db) {
+  const pg = getPgClient();
+  if (!pg) {
     const store = await readLocalStore();
     return {
       settings: store.settings,
@@ -173,26 +173,77 @@ export async function getRawDataBundle() {
     };
   }
 
-  const settingsRows = await db
-    .select()
-    .from(siteSettings)
-    .where(eq(siteSettings.id, "default"))
-    .limit(1);
-  const productRows = await db.select().from(products).orderBy(asc(products.urutan));
-  const reviewRows = await db.select().from(reviews).orderBy(asc(reviews.urutan));
-  const faqRows = await db.select().from(faqs).orderBy(asc(faqs.urutan));
+  const settingsRows = await pg<SiteSettings[]>`
+    SELECT id, brand_name, logo_url, footer_logo_url, favicon_url, accent_color,
+           tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
+           hero_subheadline, hero_scroll_label, whatsapp_number, cta_navbar_text,
+           cta_footer_text, cta_modal_text, wa_template_general, wa_template_product,
+           keunggulan_items, footer_cta_title, instagram_url, email, service_hours,
+           copyright_text, updated_at, updated_by
+    FROM site_settings
+    WHERE id = 'default'
+    LIMIT 1
+  `;
+  const productRows = await pg<Product[]>`
+    SELECT id, nama, slug, gaya, harga, harga_promo, promo_aktif, promo_mulai,
+           promo_selesai, label_promo, featured_promo, jumlah_terjual,
+           override_best_seller, media, deskripsi, fitur, link_demo, status,
+           urutan, created_at, updated_at
+    FROM products
+    ORDER BY urutan ASC
+  `;
+  const reviewRows = await pg<ReviewItem[]>`
+    SELECT id, nama_pasangan, kota, tanggal_acara, rating, teks, foto_url,
+           urutan, is_published, created_at
+    FROM reviews
+    ORDER BY urutan ASC
+  `;
+  const faqRows = await pg<FaqItem[]>`
+    SELECT id, urutan, pertanyaan, jawaban, is_published, created_at
+    FROM faqs
+    ORDER BY urutan ASC
+  `;
 
-  const settings = mapDbSettings(settingsRows[0]);
-  const mappedProducts =
+  const rawSettings = settingsRows[0];
+  const settings: SiteSettings = rawSettings
+    ? {
+        ...rawSettings,
+        hero_type: rawSettings.hero_type === "video" ? "video" : "image",
+        updated_at: new Date(rawSettings.updated_at).toISOString(),
+      }
+    : structuredClone(DEFAULT_SITE_SETTINGS);
+
+  const mappedProducts: Product[] =
     productRows.length > 0
-      ? productRows.map(mapDbProduct)
+      ? productRows.map((row) => ({
+          ...row,
+          promo_mulai: row.promo_mulai
+            ? new Date(row.promo_mulai).toISOString()
+            : null,
+          promo_selesai: row.promo_selesai
+            ? new Date(row.promo_selesai).toISOString()
+            : null,
+          status: row.status === "draft" ? "draft" : "published",
+          created_at: new Date(row.created_at).toISOString(),
+          updated_at: new Date(row.updated_at).toISOString(),
+        }))
       : structuredClone(DEFAULT_PRODUCTS);
-  const mappedReviews =
+
+  const mappedReviews: ReviewItem[] =
     reviewRows.length > 0
-      ? reviewRows.map(mapDbReview)
+      ? reviewRows.map((row) => ({
+          ...row,
+          created_at: new Date(row.created_at).toISOString(),
+        }))
       : structuredClone(DEFAULT_REVIEWS);
-  const mappedFaqs =
-    faqRows.length > 0 ? faqRows.map(mapDbFaq) : structuredClone(DEFAULT_FAQS);
+
+  const mappedFaqs: FaqItem[] =
+    faqRows.length > 0
+      ? faqRows.map((row) => ({
+          ...row,
+          created_at: new Date(row.created_at).toISOString(),
+        }))
+      : structuredClone(DEFAULT_FAQS);
 
   return {
     settings,
@@ -269,8 +320,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 }
 
 export async function getAdminLogs(limit = 20): Promise<AdminLogItem[]> {
-  const db = getDb();
-  if (!db) {
+  const pg = getPgClient();
+  if (!pg) {
     const store = await readLocalStore();
     return [...store.logs]
       .sort(
@@ -279,12 +330,16 @@ export async function getAdminLogs(limit = 20): Promise<AdminLogItem[]> {
       )
       .slice(0, limit);
   }
-  const rows = await db
-    .select()
-    .from(adminLogs)
-    .orderBy(desc(adminLogs.createdAt))
-    .limit(limit);
-  return rows.map(mapDbLog);
+  const rows = await pg<AdminLogItem[]>`
+    SELECT id, actor_email, action, entity_type, entity_label, created_at
+    FROM admin_logs
+    ORDER BY created_at DESC
+    LIMIT ${limit}
+  `;
+  return rows.map((row) => ({
+    ...row,
+    created_at: new Date(row.created_at).toISOString(),
+  }));
 }
 
 export async function recordAdminLog(entry: {
@@ -762,32 +817,24 @@ export async function recordAnalyticsEvent(input: {
 }
 
 export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
-  const db = getDb();
+  const pg = getPgClient();
 
-  if (db) {
-    const eventCounts = await db
-      .select({
-        event_name: analyticsEvents.eventName,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(analyticsEvents)
-      .groupBy(analyticsEvents.eventName);
-    const topRows = await db
-      .select({
-        product_id: analyticsEvents.productId,
-        product_name: analyticsEvents.productName,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(analyticsEvents)
-      .where(
-        and(
-          isNotNull(analyticsEvents.productId),
-          isNotNull(analyticsEvents.productName)
-        )
-      )
-      .groupBy(analyticsEvents.productId, analyticsEvents.productName)
-      .orderBy(desc(sql`count(*)`))
-      .limit(5);
+  if (pg) {
+    const eventCounts = await pg<{ event_name: string; count: number }[]>`
+      SELECT event_name, COUNT(*)::int AS count
+      FROM analytics_events
+      GROUP BY event_name
+    `;
+    const topRows = await pg<
+      { product_id: string | null; product_name: string | null; count: number }[]
+    >`
+      SELECT product_id, product_name, COUNT(*)::int AS count
+      FROM analytics_events
+      WHERE product_id IS NOT NULL AND product_name IS NOT NULL
+      GROUP BY product_id, product_name
+      ORDER BY COUNT(*) DESC
+      LIMIT 5
+    `;
 
     let wa_clicks = 0;
     let detail_clicks = 0;
