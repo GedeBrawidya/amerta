@@ -174,7 +174,7 @@ export function FaqManagerPanel({ faqs, onNotify }: FaqManagerProps) {
             <button
               type="submit"
               disabled={pending || !form.formState.isDirty}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{pending ? "Menyimpan..." : "Simpan FAQ"}</span>
@@ -217,20 +217,29 @@ export function FaqManagerPanel({ faqs, onNotify }: FaqManagerProps) {
                 <span>Edit</span>
               </button>
               {confirmId === item.id ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const res = await deleteFaqAction(item.id);
-                      setConfirmId(null);
-                      onNotify(res);
-                    })
-                  }
-                  className="min-h-[38px] rounded-xl bg-red-600 px-3 text-xs font-semibold text-white"
-                >
-                  Hapus
-                </button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const res = await deleteFaqAction(item.id);
+                        setConfirmId(null);
+                        onNotify(res);
+                      })
+                    }
+                    className="min-h-[38px] rounded-xl bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    Ya, Hapus
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmId(null)}
+                    className="min-h-[38px] rounded-xl border border-ice bg-white px-2.5 text-xs font-semibold text-midnight"
+                  >
+                    Batal
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -477,7 +486,7 @@ export function ReviewManagerPanel({ reviews, onNotify }: ReviewManagerProps) {
             <button
               type="submit"
               disabled={pending || !form.formState.isDirty}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{pending ? "Menyimpan..." : "Simpan Review"}</span>
@@ -494,6 +503,9 @@ export function ReviewManagerPanel({ reviews, onNotify }: ReviewManagerProps) {
           >
             <div>
               <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-bold text-accent">
+                  #{String(rev.urutan).padStart(2, "0")}
+                </span>
                 <h3 className="font-serif text-lg font-semibold text-midnight">
                   {rev.nama_pasangan}
                 </h3>
@@ -504,6 +516,11 @@ export function ReviewManagerPanel({ reviews, onNotify }: ReviewManagerProps) {
                   <Star className="h-3.5 w-3.5 fill-amber-500" />
                   <span className="text-xs font-semibold">{rev.rating}</span>
                 </span>
+                {!rev.is_published ? (
+                  <span className="rounded-full bg-ice/60 px-2 py-0.5 text-[10px] font-semibold text-midnight">
+                    Tersembunyi
+                  </span>
+                ) : null}
               </div>
               <p className="mt-1 text-xs leading-relaxed text-midnight/75">
                 &ldquo;{rev.teks}&rdquo;
@@ -519,20 +536,29 @@ export function ReviewManagerPanel({ reviews, onNotify }: ReviewManagerProps) {
                 <span>Edit</span>
               </button>
               {confirmId === rev.id ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const res = await deleteReviewAction(rev.id);
-                      setConfirmId(null);
-                      onNotify(res);
-                    })
-                  }
-                  className="min-h-[38px] rounded-xl bg-red-600 px-3 text-xs font-semibold text-white"
-                >
-                  Hapus
-                </button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const res = await deleteReviewAction(rev.id);
+                        setConfirmId(null);
+                        onNotify(res);
+                      })
+                    }
+                    className="min-h-[38px] rounded-xl bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    Ya, Hapus
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmId(null)}
+                    className="min-h-[38px] rounded-xl border border-ice bg-white px-2.5 text-xs font-semibold text-midnight"
+                  >
+                    Batal
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"

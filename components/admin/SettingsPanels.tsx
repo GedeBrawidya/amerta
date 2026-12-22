@@ -21,12 +21,20 @@ interface SettingsPanelProps {
   onNotify: (res: ActionResult) => void;
 }
 
+const AMERTA_ACCENT_PRESETS = [
+  { hex: "#A27A41", label: "Champagne Gold" },
+  { hex: "#1C4D3C", label: "Emerald" },
+  { hex: "#768772", label: "Sage" },
+  { hex: "#092119", label: "Obsidian Green" },
+];
+
 export function SettingsPanels({
   settings,
   section,
   onNotify,
 }: SettingsPanelProps) {
   const [pending, startTransition] = useTransition();
+  const [confirmReset, setConfirmReset] = useState(false);
 
   // Brand state
   const [brandName, setBrandName] = useState(settings.brand_name);
@@ -107,9 +115,41 @@ export function SettingsPanels({
   const handleReset = () => {
     startTransition(async () => {
       const res = await resetSettingsSectionAction(section);
+      setConfirmReset(false);
       onNotify(res);
     });
   };
+
+  const renderResetButton = () =>
+    confirmReset ? (
+      <div className="inline-flex items-center gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={handleReset}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+        >
+          <span>Ya, Reset</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmReset(false)}
+          className="inline-flex min-h-[40px] items-center rounded-full border border-ice bg-white px-4 py-2 text-xs font-semibold text-midnight hover:bg-surface-soft"
+        >
+          Batal
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => setConfirmReset(true)}
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep hover:bg-surface-soft disabled:opacity-50"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+        <span>Reset Bawaan</span>
+      </button>
+    );
 
   if (section === "brand") {
     return (
@@ -132,34 +172,70 @@ export function SettingsPanels({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-semibold text-midnight">
-              Modul Brand &amp; Logo
+              Modul Brand &amp; Warna
             </h2>
             <p className="text-sm text-midnight/70">
-              Ubah nama brand, logo navbar &amp; footer, serta favicon.
+              Ubah nama brand, logo navbar &amp; footer, favicon, dan warna aksen utama.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={handleReset}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep hover:bg-surface-soft"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Bawaan</span>
-          </button>
+          {renderResetButton()}
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-            Nama Brand
-          </label>
-          <input
-            type="text"
-            required
-            value={brandName}
-            onChange={(e) => setBrandName(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              Nama Brand
+            </label>
+            <input
+              type="text"
+              required
+              value={brandName}
+              onChange={(e) => setBrandName(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-ice px-3.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
+              Warna Aksen Utama
+            </label>
+            <div className="mt-1.5 flex items-center gap-2">
+              <input
+                type="color"
+                value={/^#[0-9A-Fa-f]{6}$/.test(accentColor) ? accentColor : "#A27A41"}
+                onChange={(e) => setAccentColor(e.target.value.toUpperCase())}
+                aria-label="Pilih warna aksen"
+                className="h-[44px] w-12 cursor-pointer rounded-xl border border-ice bg-white p-1"
+              />
+              <input
+                type="text"
+                value={accentColor}
+                onChange={(e) => setAccentColor(e.target.value)}
+                placeholder="#A27A41"
+                className="min-h-[44px] flex-1 rounded-xl border border-ice px-3.5 font-mono text-sm uppercase"
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {AMERTA_ACCENT_PRESETS.map((preset) => (
+                <button
+                  key={preset.hex}
+                  type="button"
+                  onClick={() => setAccentColor(preset.hex)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                    accentColor.toUpperCase() === preset.hex
+                      ? "border-midnight bg-paper-alt text-midnight"
+                      : "border-ice bg-white text-ink-muted hover:border-accent"
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-black/10"
+                    style={{ backgroundColor: preset.hex }}
+                  />
+                  <span>{preset.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <ImageUploadField
@@ -223,15 +299,7 @@ export function SettingsPanels({
               Pilih latar belakang gambar atau link video embed beserta teks pemancing scroll.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={handleReset}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Bawaan</span>
-          </button>
+          {renderResetButton()}
         </div>
 
         <div>
@@ -400,15 +468,7 @@ export function SettingsPanels({
               Semua tombol WhatsApp di website akan mengikuti nomor dan template di sini.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={handleReset}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Bawaan</span>
-          </button>
+          {renderResetButton()}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -525,15 +585,7 @@ export function SettingsPanels({
               Sesuaikan teks harga mulai, kecepatan pengerjaan, masa aktif, dan kebebasan edit.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={handleReset}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Bawaan</span>
-          </button>
+          {renderResetButton()}
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -631,15 +683,7 @@ export function SettingsPanels({
             Atur tagline, teks ajakan akhir, sosial media, jam layanan, dan hak cipta.
           </p>
         </div>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={handleReset}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ice px-4 py-2 text-xs font-semibold text-deep"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>Reset Bawaan</span>
-        </button>
+        {renderResetButton()}
       </div>
 
       <div>

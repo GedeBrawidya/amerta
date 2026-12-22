@@ -352,7 +352,7 @@ export const DEFAULT_LOGS: AdminLogItem[] = [
     actor_email: "system@amerta.id",
     action: "SEED",
     entity_type: "system",
-    entity_label: "Inisialisasi katalog awal Amerta (7 desain, 4 review, 8 FAQ)",
+    entity_label: "Inisialisasi katalog awal Amerta (3 desain, 4 review, 8 FAQ)",
     created_at: "2026-12-01T09:00:00.000Z",
   },
 ];

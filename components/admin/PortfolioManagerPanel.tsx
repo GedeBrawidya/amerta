@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import {
   deletePortfolioAction,
@@ -27,7 +28,8 @@ export function PortfolioManagerPanel({
   const [coverUrl, setCoverUrl] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [description, setDescription] = useState("");
-  const [urutan, setUrutan] = useState(1);
+  const [urutan, setUrutan] = useState(portfolios.length + 1);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const resetForm = () => {
@@ -70,6 +72,7 @@ export function PortfolioManagerPanel({
   const handleDelete = (id: string) => {
     startTransition(async () => {
       const res = await deletePortfolioAction(id);
+      setConfirmDeleteId(null);
       onNotify(res);
       if (editingId === id) resetForm();
     });
@@ -193,11 +196,14 @@ export function PortfolioManagerPanel({
             className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
           >
             {item.cover_url && (
-              <div className="aspect-[4/3] w-full overflow-hidden bg-paper-alt">
-                <img
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
+                <Image
                   src={item.cover_url}
                   alt={item.title}
-                  className="h-full w-full object-cover"
+                  fill
+                  unoptimized
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover"
                 />
               </div>
             )}
@@ -233,14 +239,34 @@ export function PortfolioManagerPanel({
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item.id)}
-                    className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
-                    title="Hapus"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {confirmDeleteId === item.id ? (
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => handleDelete(item.id)}
+                        className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                      >
+                        Hapus
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded-lg border border-hairline px-2 py-1 text-[11px] font-semibold text-midnight"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(item.id)}
+                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                      title="Hapus"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

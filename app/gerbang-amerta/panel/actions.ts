@@ -21,6 +21,7 @@ import {
   deletePortfolioItemRecord,
   deleteProductRecord,
   deleteReviewRecord,
+  getClientSubmissions,
   getPortfolioItems,
   getRawDataBundle,
   recordAdminLog,
@@ -342,6 +343,17 @@ export async function saveProductAction(input: unknown): Promise<ActionResult> {
   }
 
   const data = parsed.data;
+  const existingProducts = (await getRawDataBundle()).products;
+  const duplicateSlug = existingProducts.find(
+    (p) => p.slug === data.slug && p.id !== data.id
+  );
+  if (duplicateSlug) {
+    return {
+      ok: false,
+      message: `Slug "${data.slug}" sudah dipakai oleh desain "${duplicateSlug.nama}". Gunakan slug lain.`,
+    };
+  }
+
   await saveProductRecord(
     {
       id: data.id,
@@ -520,6 +532,12 @@ export async function createClientLinkAction(input: {
 
   const bundle = await getRawDataBundle();
   const product = bundle.products.find((p) => p.id === input.product_id);
+  if (!product) {
+    return {
+      ok: false,
+      message: "Template yang dipilih tidak ditemukan di katalog. Silakan muat ulang halaman.",
+    };
+  }
 
   let max_photos = 9;
   let revisions_allowed = 1;
@@ -617,6 +635,25 @@ export async function saveClientPublishedUrlAction(input: {
   }
 
   const publishedUrl = isExternal ? raw : `/${normalizedSlug}`;
+  const allSubmissions = await getClientSubmissions();
+  const current = allSubmissions.find((c) => c.id === input.id);
+  if (!current) {
+    return { ok: false, message: "Data klien tidak ditemukan." };
+  }
+  const slugTaken = allSubmissions.find(
+    (c) =>
+      c.id !== input.id &&
+      c.client_slug &&
+      c.client_slug === normalizedSlug
+  );
+  if (slugTaken) {
+    return {
+      ok: false,
+      message: `Slug "/${normalizedSlug}" sudah digunakan oleh klien "${slugTaken.client_label}". Gunakan slug lain.`,
+    };
+  }
+
+  const previousSlug = current.client_slug;
   const updated = await setClientPublishedUrlRecord(
     input.id,
     { client_slug: normalizedSlug, published_url: publishedUrl },
@@ -630,6 +667,9 @@ export async function saveClientPublishedUrlAction(input: {
   revalidatePath("/gerbang-amerta/panel");
   revalidatePath(`/client/${updated.token}`);
   revalidatePath(`/${normalizedSlug}`);
+  if (previousSlug && previousSlug !== normalizedSlug) {
+    revalidatePath(`/${previousSlug}`);
+  }
   return {
     ok: true,
     message: `URL undangan jadi (${publishedUrl}) berhasil disimpan dan siap dikirim ke klien.`,
@@ -649,6 +689,28 @@ export async function savePortfolioAction(input: {
   if (!input.title.trim()) {
     return { ok: false, message: "Judul portofolio wajib diisi." };
   }
+  const trimmedLink = input.link_url.trim();
+  if (
+    trimmedLink &&
+    !trimmedLink.startsWith("/") &&
+    !/^https?:\/\//i.test(trimmedLink)
+  ) {
+    return {
+      ok: false,
+      message: "Link URL proyek harus diawali https://, http://, atau /.",
+    };
+  }
+  const trimmedCover = input.cover_url.trim();
+  if (
+    trimmedCover &&
+    !trimmedCover.startsWith("/") &&
+    !/^https?:\/\//i.test(trimmedCover)
+  ) {
+    return {
+      ok: false,
+      message: "Cover portofolio harus berupa path / atau URL https://.",
+    };
+  }
   if (!input.id) {
     const existing = await getPortfolioItems();
     const count = existing.filter((p) => p.category === input.category).length;
@@ -659,7 +721,10 @@ export async function savePortfolioAction(input: {
       };
     }
   }
-  await savePortfolioItemRecord(input, session.email);
+  await savePortfolioItemRecord(
+    { ...input, link_url: trimmedLink, cover_url: trimmedCover },
+    session.email
+  );
   revalidatePath("/product");
   revalidatePath("/gerbang-amerta/panel");
   return { ok: true, message: "Portofolio berhasil disimpan." };

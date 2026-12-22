@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  Copy,
   Eye,
   EyeOff,
   ImagePlus,
@@ -13,11 +14,14 @@ import {
   Pencil,
   Search,
   Tag,
+  Trash2,
   Video,
 } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState, useTransition } from "react";
 import {
+  deleteProductAction,
+  duplicateProductAction,
   saveProductAction,
   toggleProductStatusAction,
   type ActionResult,
@@ -43,6 +47,7 @@ import { ImageUploadField } from "./ImageUploadField";
 interface CatalogManagerPanelProps {
   products: Product[];
   settings: SiteSettings;
+  referenceTime?: string;
   onNotify: (res: ActionResult) => void;
 }
 
@@ -136,6 +141,7 @@ function createEmptyDraft(nextOrder: number): ProductDraftForm {
 export function CatalogManagerPanel({
   products,
   settings,
+  referenceTime,
   onNotify,
 }: CatalogManagerPanelProps) {
   const [search, setSearch] = useState("");
@@ -149,10 +155,21 @@ export function CatalogManagerPanel({
   const [sortBy, setSortBy] = useState<"urutan" | "terlaris" | "harga">("urutan");
   const [draft, setDraft] = useState<ProductDraftForm | null>(null);
   const [initialDraft, setInitialDraft] = useState<ProductDraftForm | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"card" | "modal">("card");
   const [pending, startTransition] = useTransition();
   const isDraftDirty =
     draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+
+  const safeHarga = (raw: string) => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+
+  const closeDraft = () => {
+    setDraft(null);
+    setInitialDraft(null);
+  };
 
   const missingTemplateProducts = useMemo(
     () => products.filter((p) => !hasTemplateInCode(p.slug, p.id)),
@@ -182,10 +199,23 @@ export function CatalogManagerPanel({
       })
       .sort((a, b) => {
         if (sortBy === "terlaris") return b.jumlah_terjual - a.jumlah_terjual;
-        if (sortBy === "harga") return getEffectivePrice(a) - getEffectivePrice(b);
+        if (sortBy === "harga") {
+          return (
+            getEffectivePrice(a, referenceTime) -
+            getEffectivePrice(b, referenceTime)
+          );
+        }
         return a.urutan - b.urutan;
       });
-  }, [products, search, statusFilter, packageFilter, styleFilter, sortBy]);
+  }, [
+    products,
+    search,
+    statusFilter,
+    packageFilter,
+    styleFilter,
+    sortBy,
+    referenceTime,
+  ]);
 
   const handleSaveDraft = (e: React.FormEvent) => {
     e.preventDefault();
@@ -396,8 +426,13 @@ export function CatalogManagerPanel({
 
       {/* Product List */}
       <div className="space-y-3">
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-sage/45 bg-white p-8 text-center text-sm text-ink-muted">
+            Tidak ada produk katalog yang cocok dengan filter saat ini.
+          </div>
+        ) : null}
         {filtered.map((item) => {
-          const promoActive = isProductPromoActive(item);
+          const promoActive = isProductPromoActive(item, referenceTime);
           const hasTemplate = hasTemplateInCode(item.slug, item.id);
           const thumb =
             item.media.find((m) => m.type === "image")?.url ??
@@ -467,7 +502,7 @@ export function CatalogManagerPanel({
 
                   <div className="mt-1.5 flex items-baseline gap-2">
                     <span className="text-sm font-bold text-deep">
-                      {formatRupiah(getEffectivePrice(item))}
+                      {formatRupiah(getEffectivePrice(item, referenceTime))}
                     </span>
                     {promoActive ? (
                       <span className="text-xs text-midnight/45 line-through">
@@ -517,6 +552,58 @@ export function CatalogManagerPanel({
                     </>
                   )}
                 </button>
+
+                <button
+                  type="button"
+                  disabled={pending}
+                  title="Duplikasi sebagai draft"
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await duplicateProductAction(item.id);
+                      onNotify(res);
+                    })
+                  }
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-ice bg-white px-3 py-2 text-xs font-semibold text-deep hover:bg-surface-soft disabled:opacity-50"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Duplikasi</span>
+                </button>
+
+                {confirmDeleteId === item.id ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await deleteProductAction(item.id);
+                          setConfirmDeleteId(null);
+                          onNotify(res);
+                        })
+                      }
+                      className="min-h-[40px] rounded-xl bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                    >
+                      Ya, Hapus
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="min-h-[40px] rounded-xl border border-ice bg-white px-3 text-xs font-semibold text-midnight"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    aria-label={`Hapus ${item.nama}`}
+                    onClick={() => setConfirmDeleteId(item.id)}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -532,7 +619,7 @@ export function CatalogManagerPanel({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setDraft(null)}
+                onClick={closeDraft}
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-ice bg-white px-4 py-2 text-xs font-semibold text-midnight shadow-xs transition-colors hover:bg-surface-soft"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -1118,14 +1205,14 @@ export function CatalogManagerPanel({
                       <div className="mt-1 flex items-baseline gap-2">
                         <span className="font-semibold text-deep">
                           {formatRupiah(
-                            draft.promo_aktif && Number(draft.harga_promo) > 0
-                              ? Number(draft.harga_promo)
-                              : Number(draft.harga)
+                            draft.promo_aktif && safeHarga(draft.harga_promo) > 0
+                              ? safeHarga(draft.harga_promo)
+                              : safeHarga(draft.harga)
                           )}
                         </span>
                         {draft.promo_aktif ? (
                           <span className="text-xs text-midnight/45 line-through">
-                            {formatRupiah(Number(draft.harga))}
+                            {formatRupiah(safeHarga(draft.harga))}
                           </span>
                         ) : null}
                       </div>
@@ -1139,14 +1226,14 @@ export function CatalogManagerPanel({
                     <div className="flex items-baseline gap-2">
                       <span className="text-xl font-bold text-deep">
                         {formatRupiah(
-                          draft.promo_aktif && Number(draft.harga_promo) > 0
-                            ? Number(draft.harga_promo)
-                            : Number(draft.harga)
+                          draft.promo_aktif && safeHarga(draft.harga_promo) > 0
+                            ? safeHarga(draft.harga_promo)
+                            : safeHarga(draft.harga)
                         )}
                       </span>
                       {draft.promo_aktif ? (
                         <span className="text-sm text-midnight/45 line-through">
-                          {formatRupiah(Number(draft.harga))}
+                          {formatRupiah(safeHarga(draft.harga))}
                         </span>
                       ) : null}
                     </div>
@@ -1176,7 +1263,7 @@ export function CatalogManagerPanel({
                 <div className="mt-8 flex items-center justify-end gap-3 border-t border-ice pt-5">
                   <button
                     type="button"
-                    onClick={() => setDraft(null)}
+                    onClick={closeDraft}
                     className="min-h-[44px] rounded-full border border-deep/20 bg-white px-5 py-2 text-sm font-semibold text-deep"
                   >
                     Batal

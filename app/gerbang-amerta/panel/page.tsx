@@ -13,6 +13,7 @@ import {
 
 async function AdminContent() {
   const session = await requireAdminSession();
+  const now = new Date();
   const [bundle, logs, analytics, clientSubmissions, portfolios] = await Promise.all([
     getRawDataBundle(),
     getAdminLogs(20),
@@ -21,7 +22,7 @@ async function AdminContent() {
     getPortfolioItems(),
   ]);
 
-  const featured = selectFeaturedCatalog(bundle.products, new Date());
+  const featured = selectFeaturedCatalog(bundle.products, now);
 
   return (
     <AdminDashboardShell
@@ -35,6 +36,7 @@ async function AdminContent() {
       analytics={analytics}
       clientSubmissions={clientSubmissions}
       portfolios={portfolios}
+      referenceTime={now.toISOString()}
       storageMode={isDatabaseConfigured() ? "Postgres (Drizzle)" : "Local JSON"}
     />
   );

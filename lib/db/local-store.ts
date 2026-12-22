@@ -111,31 +111,39 @@ export async function readLocalStore(): Promise<LocalStoreData> {
   }
 }
 
-export async function writeLocalStore(data: LocalStoreData): Promise<void> {
-  writeLock = writeLock.then(async () => {
-    const pg = getPgClient();
-    if (pg) {
-      await ensureKvTable();
-      const jsonStr = JSON.stringify(data);
-      await pg`
-        INSERT INTO amerta_kv (key, value, updated_at)
-        VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
-        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-      `;
-      return;
-    }
+async function writeLocalStoreUnlocked(data: LocalStoreData): Promise<void> {
+  const pg = getPgClient();
+  if (pg) {
+    await ensureKvTable();
+    const jsonStr = JSON.stringify(data);
+    await pg`
+      INSERT INTO amerta_kv (key, value, updated_at)
+      VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+    `;
+    return;
+  }
 
-    await fs.mkdir(path.dirname(STORE_FILE_PATH), { recursive: true });
-    await fs.writeFile(STORE_FILE_PATH, JSON.stringify(data, null, 2), "utf8");
-  });
-  return writeLock;
+  await fs.mkdir(path.dirname(STORE_FILE_PATH), { recursive: true });
+  await fs.writeFile(STORE_FILE_PATH, JSON.stringify(data, null, 2), "utf8");
+}
+
+export async function writeLocalStore(data: LocalStoreData): Promise<void> {
+  const run = writeLock.then(() => writeLocalStoreUnlocked(data));
+  writeLock = run.catch(() => {});
+  return run;
 }
 
 export async function mutateLocalStore<T>(
   updater: (store: LocalStoreData) => T | Promise<T>
 ): Promise<T> {
-  const current = await readLocalStore();
-  const result = await updater(current);
-  await writeLocalStore(current);
+  let result!: T;
+  const run = writeLock.then(async () => {
+    const current = await readLocalStore();
+    result = await updater(current);
+    await writeLocalStoreUnlocked(current);
+  });
+  writeLock = run.catch(() => {});
+  await run;
   return result;
 }

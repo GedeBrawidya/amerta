@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
   logoutAdminAction,
   publishAllChangesAction,
@@ -28,6 +28,7 @@ import {
 } from "@/app/gerbang-amerta/panel/actions";
 import type { AdminSession } from "@/lib/auth/session";
 import { getEffectivePrice, isProductPromoActive } from "@/lib/catalog-logic";
+import { hasTemplateInCode } from "@/components/templates/core/template-registry";
 import type {
   AdminLogItem,
   AnalyticsCounts,
@@ -70,6 +71,7 @@ interface AdminDashboardShellProps {
   analytics: AnalyticsCounts;
   clientSubmissions: ClientSubmission[];
   portfolios?: PortfolioItem[];
+  referenceTime?: string;
   storageMode: string;
 }
 
@@ -103,12 +105,28 @@ export function AdminDashboardShell({
   analytics,
   clientSubmissions,
   portfolios = [],
+  referenceTime,
   storageMode,
 }: AdminDashboardShellProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [activeTab, setActiveTabState] = useState<AdminTab>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notice, setNotice] = useState<ActionResult | null>(null);
   const [publishing, startPublishTransition] = useTransition();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab") as AdminTab | null;
+    if (tabParam && TABS.some((t) => t.id === tabParam)) {
+      window.setTimeout(() => setActiveTabState(tabParam), 0);
+    }
+  }, []);
+
+  const setActiveTab = (tab: AdminTab) => {
+    setActiveTabState(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.replaceState({}, "", url.toString());
+  };
 
   const handleNotify = (res: ActionResult) => {
     setNotice(res);
@@ -119,7 +137,9 @@ export function AdminDashboardShell({
 
   const brandDisplay = settings.brand_name?.trim() || "Amerta";
   const publishedCount = products.filter((p) => p.status === "published").length;
-  const activePromoCount = products.filter((p) => isProductPromoActive(p)).length;
+  const activePromoCount = products.filter((p) =>
+    isProductPromoActive(p, referenceTime)
+  ).length;
   const contentTabs = TABS.filter((t) => t.group === "content");
   const appearanceTabs = TABS.filter((t) => t.group === "appearance");
 
@@ -442,28 +462,47 @@ export function AdminDashboardShell({
               </div>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {featured.items.map((entry) => (
-                  <div
-                    key={entry.product.id}
-                    className="rounded-xl border border-ice bg-surface-soft p-3.5"
-                  >
-                    <span
-                      className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
-                        entry.badgeType === "promo"
-                          ? "bg-accent text-white"
-                          : "bg-midnight text-ice"
+                {featured.items.map((entry) => {
+                  const hasTpl = hasTemplateInCode(
+                    entry.product.slug,
+                    entry.product.id
+                  );
+                  return (
+                    <div
+                      key={entry.product.id}
+                      className={`rounded-xl border p-3.5 ${
+                        hasTpl
+                          ? "border-ice bg-surface-soft"
+                          : "border-amber-300 bg-amber-50/70"
                       }`}
                     >
-                      {entry.badgeType === "promo" ? "Promo" : "Best Seller"}
-                    </span>
-                    <p className="mt-2 font-serif text-base font-semibold text-midnight">
-                      {entry.product.nama}
-                    </p>
-                    <p className="text-xs font-semibold text-deep">
-                      {formatRupiah(getEffectivePrice(entry.product))}
-                    </p>
-                  </div>
-                ))}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                            entry.badgeType === "promo"
+                              ? "bg-accent text-white"
+                              : "bg-midnight text-ice"
+                          }`}
+                        >
+                          {entry.badgeType === "promo" ? "Promo" : "Best Seller"}
+                        </span>
+                        {!hasTpl ? (
+                          <span className="inline-block rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-950">
+                            Template Hilang
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-2 font-serif text-base font-semibold text-midnight">
+                        {entry.product.nama}
+                      </p>
+                      <p className="text-xs font-semibold text-deep">
+                        {formatRupiah(
+                          getEffectivePrice(entry.product, referenceTime)
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -536,12 +575,14 @@ export function AdminDashboardShell({
           <CatalogManagerPanel
             products={products}
             settings={settings}
+            referenceTime={referenceTime}
             onNotify={handleNotify}
           />
         ) : activeTab === "clients" ? (
           <ClientLinksPanel
             submissions={clientSubmissions}
             products={products}
+            referenceTime={referenceTime}
             onNotify={handleNotify}
           />
         ) : activeTab === "faq" ? (

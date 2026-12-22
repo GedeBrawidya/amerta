@@ -18,7 +18,7 @@ import {
   Unlock,
 } from "lucide-react";
 import Image from "next/image";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
   createClientLinkAction,
   deleteClientLinkAction,
@@ -27,25 +27,55 @@ import {
   type ActionResult,
 } from "@/app/gerbang-amerta/panel/actions";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
-import { getPackageTierLabel, slugifyDesignName } from "@/lib/catalog-logic";
+import {
+  getPackageTierLabel,
+  getStyleLabel,
+  slugifyDesignName,
+} from "@/lib/catalog-logic";
 import type { ClientSubmission, Product } from "@/lib/types";
 
 interface ClientLinksPanelProps {
   submissions: ClientSubmission[];
   products: Product[];
+  referenceTime?: string;
   onNotify: (res: ActionResult) => void;
 }
 
 const PACKAGE_OPTIONS = [
-  { id: "classic-text", tier: "Amerta Classic", name: "Classic — Teks Saja (4 Bln, 0 Foto, 1x Revisi)" },
-  { id: "classic-photo", tier: "Amerta Classic", name: "Classic — Dengan Foto (4 Bln, 9 Foto, 1x Revisi)" },
-  { id: "premium", tier: "Amerta Premium", name: "Premium — Lengkap (6 Bln, 20 Foto, 2x Revisi)" },
-  { id: "custom", tier: "Amerta Custom", name: "Custom — Eksklusif (12 Bln, 30 Foto, 5x Revisi)" },
-];
+  {
+    id: "classic-text",
+    tier: "Amerta Classic",
+    shortLabel: "Classic — Teks Saja",
+    meta: "4 Bln · 0 Foto · 1× Revisi",
+  },
+  {
+    id: "classic-photo",
+    tier: "Amerta Classic",
+    shortLabel: "Classic — Dengan Foto",
+    meta: "4 Bln · 9 Foto · 1× Revisi",
+  },
+  {
+    id: "premium",
+    tier: "Amerta Premium",
+    shortLabel: "Premium — Lengkap",
+    meta: "6 Bln · 20 Foto · 2× Revisi",
+  },
+  {
+    id: "custom",
+    tier: "Amerta Custom",
+    shortLabel: "Custom — Eksklusif",
+    meta: "12 Bln · 30 Foto · 5× Revisi",
+  },
+] as const;
 
-function formatCountdown(expiresAt: string | null): string | null {
+function formatCountdown(
+  expiresAt: string | null,
+  referenceTime?: string
+): string | null {
   if (!expiresAt) return null;
-  const diff = new Date(expiresAt).getTime() - Date.now();
+  const nowMs = referenceTime ? new Date(referenceTime).getTime() : NaN;
+  if (Number.isNaN(nowMs)) return null;
+  const diff = new Date(expiresAt).getTime() - nowMs;
   if (Number.isNaN(diff)) return null;
   if (diff <= 0) return "Kadaluarsa";
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -56,51 +86,139 @@ function formatCountdown(expiresAt: string | null): string | null {
 export function ClientLinksPanel({
   submissions,
   products,
+  referenceTime,
   onNotify,
 }: ClientLinksPanelProps) {
   const [clientLabel, setClientLabel] = useState("");
   const defaultPackage =
     PACKAGE_OPTIONS.find((pkg) =>
+      products.some(
+        (p) =>
+          getPackageTierLabel(p.gaya) === pkg.tier &&
+          hasTemplateInCode(p.slug, p.id)
+      )
+    ) ??
+    PACKAGE_OPTIONS.find((pkg) =>
       products.some((p) => getPackageTierLabel(p.gaya) === pkg.tier)
-    ) ?? PACKAGE_OPTIONS[0];
-  const [selectedPackageId, setSelectedPackageId] = useState(defaultPackage.id);
-  const [templateSearch, setTemplateSearch] = useState("");
-  const selectedPkgTier =
-    PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId)?.tier ?? "Amerta Classic";
-  const filteredTemplates = products.filter((p) => {
-    const matchesTier = getPackageTierLabel(p.gaya) === selectedPkgTier;
-    const matchesSearch =
-      !templateSearch.trim() ||
-      p.nama.toLowerCase().includes(templateSearch.trim().toLowerCase());
-    return matchesTier && matchesSearch;
-  });
-  const [selectedProductId, setSelectedProductId] = useState(
-    products.find((p) => getPackageTierLabel(p.gaya) === defaultPackage.tier)?.id ??
-      products[0]?.id ??
-      ""
+    ) ??
+    PACKAGE_OPTIONS[0];
+
+  const [selectedPackageId, setSelectedPackageId] = useState<string>(
+    defaultPackage.id
   );
-  const selectedProduct = products.find((p) => p.id === selectedProductId);
-  const selectedHasTemplate = selectedProduct
-    ? hasTemplateInCode(selectedProduct.slug, selectedProduct.id)
-    : true;
+  const [showAllTiers, setShowAllTiers] = useState(false);
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<string>(() => {
+    const firstActive = products.find(
+      (p) =>
+        getPackageTierLabel(p.gaya) === defaultPackage.tier &&
+        hasTemplateInCode(p.slug, p.id)
+    );
+    return firstActive?.id ?? products[0]?.id ?? "";
+  });
+
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [slugDrafts, setSlugDrafts] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
 
+  const selectedPkg =
+    PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId) ??
+    PACKAGE_OPTIONS[0];
+
+  const tierCountMap = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of products) {
+      const tier = getPackageTierLabel(p.gaya);
+      counts[tier] = (counts[tier] ?? 0) + 1;
+    }
+    return counts;
+  }, [products]);
+
+  const selectedTierCount = tierCountMap[selectedPkg.tier] ?? 0;
+  const effectiveShowAll = showAllTiers || selectedTierCount === 0;
+
+  const filteredTemplates = useMemo(() => {
+    const q = templateSearch.trim().toLowerCase();
+    return [...products]
+      .filter((p) => {
+        if (!effectiveShowAll && getPackageTierLabel(p.gaya) !== selectedPkg.tier) {
+          return false;
+        }
+        if (
+          q &&
+          !p.nama.toLowerCase().includes(q) &&
+          !p.slug.toLowerCase().includes(q) &&
+          !p.gaya.some((g) => getStyleLabel(g).toLowerCase().includes(q))
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        // Active code templates first, published before draft, then order
+        const aReady = hasTemplateInCode(a.slug, a.id) ? 1 : 0;
+        const bReady = hasTemplateInCode(b.slug, b.id) ? 1 : 0;
+        if (aReady !== bReady) return bReady - aReady;
+        if (a.status !== b.status) return a.status === "published" ? -1 : 1;
+        return a.urutan - b.urutan;
+      });
+  }, [products, effectiveShowAll, selectedPkg.tier, templateSearch]);
+
+  // Ensure the effective selection always belongs to the visible template list
+  const selectedProduct = useMemo(
+    () => filteredTemplates.find((p) => p.id === selectedProductId) ?? null,
+    [filteredTemplates, selectedProductId]
+  );
+
+  const selectedHasTemplate = selectedProduct
+    ? hasTemplateInCode(selectedProduct.slug, selectedProduct.id)
+    : false;
+
+  const handlePackageChange = (nextPkgId: string) => {
+    setSelectedPackageId(nextPkgId);
+    const nextPkg =
+      PACKAGE_OPTIONS.find((p) => p.id === nextPkgId) ?? PACKAGE_OPTIONS[0];
+    const hasMatchInTier = products.some(
+      (p) => getPackageTierLabel(p.gaya) === nextPkg.tier
+    );
+    if (!hasMatchInTier) {
+      // Automatically expose all templates so admin is never stuck with an empty picker
+      setShowAllTiers(true);
+      const firstReady =
+        products.find((p) => hasTemplateInCode(p.slug, p.id)) ?? products[0];
+      setSelectedProductId(firstReady?.id ?? "");
+      return;
+    }
+
+    setShowAllTiers(false);
+    const firstMatch =
+      products.find(
+        (p) =>
+          getPackageTierLabel(p.gaya) === nextPkg.tier &&
+          hasTemplateInCode(p.slug, p.id)
+      ) ?? products.find((p) => getPackageTierLabel(p.gaya) === nextPkg.tier);
+    setSelectedProductId(firstMatch?.id ?? "");
+  };
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    const product = products.find((p) => p.id === selectedProductId);
-    if (!product) return;
+    if (!selectedProduct) {
+      onNotify({
+        ok: false,
+        message: "Pilih template yang tersedia terlebih dahulu.",
+      });
+      return;
+    }
 
     startTransition(async () => {
-      const pkg = PACKAGE_OPTIONS.find((p) => p.id === selectedPackageId);
       const res = await createClientLinkAction({
         client_label: clientLabel,
-        product_id: product.id,
-        product_name: product.nama,
+        product_id: selectedProduct.id,
+        product_name: selectedProduct.nama,
         package_id: selectedPackageId,
-        package_name: pkg?.name.split(" (")[0] ?? "Paket Standar",
+        package_name: selectedPkg.shortLabel,
       });
       onNotify(res);
       if (res.ok) {
@@ -121,6 +239,7 @@ export function ClientLinksPanel({
   const handleDelete = (id: string) => {
     startTransition(async () => {
       const res = await deleteClientLinkAction(id);
+      setConfirmDeleteId(null);
       onNotify(res);
     });
   };
@@ -128,7 +247,9 @@ export function ClientLinksPanel({
   const handleSavePublishedUrl = (item: ClientSubmission) => {
     const draftSlug =
       slugDrafts[item.id] ??
-      (item.published_url || item.client_slug || slugifyDesignName(item.client_label));
+      (item.published_url ||
+        item.client_slug ||
+        slugifyDesignName(item.client_label));
     startTransition(async () => {
       const res = await saveClientPublishedUrlAction({
         id: item.id,
@@ -152,22 +273,27 @@ export function ClientLinksPanel({
       {/* Create Client Link Card */}
       <form
         onSubmit={handleCreate}
-        className="rounded-2xl border border-hairline bg-white p-6 shadow-xs"
+        className="space-y-5 rounded-2xl border border-hairline bg-white p-5 shadow-xs sm:p-6"
       >
-        <div className="flex items-center gap-2">
-          <Link2 className="h-4 w-4 text-accent" />
-          <h2 className="font-serif text-xl font-semibold text-midnight">
-            Buat Link Pengisian Data &amp; Foto Klien
-          </h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-accent" />
+              <h2 className="font-serif text-xl font-semibold text-midnight">
+                Buat Link Pengisian Data &amp; Foto Klien
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-ink-muted">
+              Pilih paket, lalu klik tema undangan yang dipesan klien. Link unik akan langsung siap dibagikan.
+            </p>
+          </div>
         </div>
-        <p className="mt-1 text-xs text-ink-muted">
-          Pilih template yang dipesan klien, lalu bagikan URL unik agar klien bisa langsung upload foto dan mengisi kata-kata undangan.
-        </p>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-3">
+        {/* Step 1: Client Name & Package */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              Nama Pasangan / Klien
+              1. Nama Pasangan / Klien
             </label>
             <input
               type="text"
@@ -179,94 +305,219 @@ export function ClientLinksPanel({
             />
           </div>
 
-          <div className="md:col-span-3">
+          <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              1. Paket Undangan
+              2. Paket Undangan
             </label>
             <select
               value={selectedPackageId}
-              onChange={(e) => {
-                const nextPkgId = e.target.value;
-                setSelectedPackageId(nextPkgId);
-                const nextTier =
-                  PACKAGE_OPTIONS.find((p) => p.id === nextPkgId)?.tier ??
-                  "Amerta Classic";
-                const firstMatch = products.find(
-                  (p) => getPackageTierLabel(p.gaya) === nextTier
-                );
-                if (firstMatch) setSelectedProductId(firstMatch.id);
-              }}
+              onChange={(e) => handlePackageChange(e.target.value)}
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
             >
-              {PACKAGE_OPTIONS.map((pkg) => (
-                <option key={pkg.id} value={pkg.id}>
-                  {pkg.name}
-                </option>
-              ))}
+              {PACKAGE_OPTIONS.map((pkg) => {
+                const cnt = tierCountMap[pkg.tier] ?? 0;
+                return (
+                  <option key={pkg.id} value={pkg.id}>
+                    {pkg.shortLabel} ({pkg.meta})
+                    {cnt > 0 ? ` — ${cnt} tema` : " — pakai tema bebas"}
+                  </option>
+                );
+              })}
             </select>
           </div>
+        </div>
 
-          <div className="md:col-span-3">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-deep">
-              2. Cari &amp; Pilih Template ({filteredTemplates.length})
-            </label>
-            <div className="mt-1.5 space-y-1.5">
+        {/* Step 2: Visual Theme Picker */}
+        <div className="space-y-3 rounded-2xl border border-hairline bg-paper/60 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-deep">
+                3. Pilih Tema Undangan ({filteredTemplates.length})
+              </p>
+              {selectedTierCount === 0 ? (
+                <p className="mt-0.5 text-[11px] text-amber-800">
+                  Belum ada katalog khusus bertier {selectedPkg.tier}. Menampilkan semua tema yang tersedia agar tetap bisa dipilih.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedTierCount > 0 ? (
+                <div className="inline-flex rounded-full border border-hairline bg-white p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTiers(false)}
+                    className={`rounded-full px-3 py-1 transition-colors ${
+                      !showAllTiers
+                        ? "bg-deep text-white"
+                        : "text-ink-muted hover:text-midnight"
+                    }`}
+                  >
+                    {selectedPkg.tier}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTiers(true)}
+                    className={`rounded-full px-3 py-1 transition-colors ${
+                      showAllTiers
+                        ? "bg-deep text-white"
+                        : "text-ink-muted hover:text-midnight"
+                    }`}
+                  >
+                    Semua ({products.length})
+                  </button>
+                </div>
+              ) : null}
+
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sage" />
                 <input
                   type="text"
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
-                  placeholder={`Cari template ${selectedPkgTier}...`}
-                  className="min-h-[38px] w-full rounded-xl border border-hairline bg-paper-alt/70 pl-8 pr-3 text-xs focus:border-accent focus:bg-white focus:outline-none"
+                  placeholder="Cari nama / gaya..."
+                  className="min-h-[36px] w-full rounded-full border border-hairline bg-white pl-8 pr-3 text-xs focus:border-accent focus:outline-none sm:w-48"
                 />
               </div>
-              <select
-                value={selectedProductId}
-                onChange={(e) => setSelectedProductId(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-hairline bg-paper-alt/70 px-3.5 text-sm focus:border-accent focus:bg-white focus:outline-none"
-              >
-                {filteredTemplates.length === 0 ? (
-                  <option value="">Tidak ada template cocok</option>
-                ) : (
-                  filteredTemplates.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nama}
-                      {!hasTemplateInCode(p.slug, p.id)
-                        ? " (Template belum ada di kode)"
-                        : ""}
-                    </option>
-                  ))
-                )}
-              </select>
             </div>
           </div>
 
-          <div className="md:col-span-3">
-            <button
-              type="submit"
-              disabled={pending || !selectedProductId || !clientLabel.trim()}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-deep px-5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-midnight disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{pending ? "Membuat..." : "Buat Link"}</span>
-            </button>
-          </div>
+          {filteredTemplates.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-sage/45 bg-white p-6 text-center text-xs text-ink-muted">
+              Tidak ada tema yang cocok dengan pencarian &ldquo;{templateSearch}&rdquo;.
+              <button
+                type="button"
+                onClick={() => {
+                  setTemplateSearch("");
+                  setShowAllTiers(true);
+                }}
+                className="ml-2 font-semibold text-accent underline"
+              >
+                Reset filter
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredTemplates.map((p) => {
+                const isSelected = selectedProduct?.id === p.id;
+                const hasTemplate = hasTemplateInCode(p.slug, p.id);
+                const thumb =
+                  p.media.find((m) => m.type === "image")?.url ??
+                  "/images/catalog-ivory-clean.jpg";
+                const tier = getPackageTierLabel(p.gaya);
+
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedProductId(p.id)}
+                    aria-pressed={isSelected}
+                    className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition-all ${
+                      isSelected
+                        ? "border-deep bg-white ring-2 ring-deep/20 shadow-xs"
+                        : !hasTemplate
+                          ? "border-amber-300 bg-amber-50/50 hover:border-amber-400"
+                          : "border-hairline bg-white hover:border-accent/60"
+                    }`}
+                  >
+                    <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-hairline bg-paper-alt">
+                      <Image
+                        src={thumb}
+                        alt={p.nama}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="truncate font-serif text-base font-semibold text-midnight">
+                          {p.nama}
+                        </p>
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                            isSelected
+                              ? "border-deep bg-deep text-white"
+                              : "border-hairline bg-paper"
+                          }`}
+                        >
+                          {isSelected ? <Check className="h-3 w-3" /> : null}
+                        </span>
+                      </div>
+
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-ink-muted">
+                        {p.slug}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-paper-alt px-2 py-0.5 text-[10px] font-semibold text-deep">
+                          {tier.replace("Amerta ", "")}
+                        </span>
+                        {p.status !== "published" ? (
+                          <span className="rounded-full bg-ice px-2 py-0.5 text-[10px] font-semibold text-midnight">
+                            Draft
+                          </span>
+                        ) : null}
+                        {hasTemplate ? (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            Siap
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            Hilang
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {selectedProduct && !selectedHasTemplate ? (
+            <p className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                aria-hidden="true"
+              />
+              <span>
+                Template <strong>{selectedProduct.nama}</strong> ({selectedProduct.slug})
+                belum tersedia di kode. Saat dibuka, halaman akan menampilkan
+                pesan &ldquo;Template Tidak Tersedia&rdquo; dengan tombol ke
+                katalog.
+              </span>
+            </p>
+          ) : null}
         </div>
-        {!selectedHasTemplate && selectedProduct ? (
-          <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
-              aria-hidden="true"
-            />
-            <span>
-              Template <strong>{selectedProduct.nama}</strong> ({selectedProduct.slug})
-              belum tersedia di kode. Saat dibuka, halaman akan menampilkan
-              pesan &ldquo;Template Tidak Tersedia&rdquo; dengan tombol ke
-              katalog.
-            </span>
+
+        {/* Summary & Submit */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-ink-muted">
+            {selectedProduct ? (
+              <>
+                Dipilih:{" "}
+                <strong className="text-midnight">{selectedProduct.nama}</strong>{" "}
+                · Paket{" "}
+                <strong className="text-deep">{selectedPkg.shortLabel}</strong>{" "}
+                ({selectedPkg.meta})
+              </>
+            ) : (
+              "Pilih tema undangan di atas untuk membuat link."
+            )}
           </p>
-        ) : null}
+
+          <button
+            type="submit"
+            disabled={pending || !selectedProduct || !clientLabel.trim()}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-deep px-6 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-midnight disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{pending ? "Membuat..." : "Buat Link Klien"}</span>
+          </button>
+        </div>
       </form>
 
       {/* Existing Client Links List */}
@@ -279,14 +530,31 @@ export function ClientLinksPanel({
           submissions.map((item) => {
             const expanded = expandedId === item.id;
             const isSubmitted = item.status === "submitted";
+            const matchedProduct = products.find((p) => p.id === item.product_id);
+            const itemHasTemplate = hasTemplateInCode(
+              matchedProduct?.slug,
+              item.product_id
+            );
+            const computedDefaultSlug =
+              item.published_url ||
+              item.client_slug ||
+              slugifyDesignName(item.client_label);
+            const currentSlugDraft = slugDrafts[item.id] ?? computedDefaultSlug;
+            const savedComparable = item.published_url || item.client_slug || "";
+            const canSavePublishedUrl =
+              currentSlugDraft.trim().length > 0 &&
+              currentSlugDraft.trim() !== savedComparable;
+            const countdown = formatCountdown(item.expires_at, referenceTime);
 
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border border-hairline bg-white p-5 shadow-xs"
+                className={`rounded-2xl border bg-white p-5 shadow-xs ${
+                  itemHasTemplate ? "border-hairline" : "border-amber-300 bg-amber-50/20"
+                }`}
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-serif text-lg font-semibold text-midnight">
                         {item.client_label}
@@ -303,19 +571,23 @@ export function ClientLinksPanel({
                       <span className="rounded-full bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
                         Template: {item.product_name}
                       </span>
+                      {!itemHasTemplate ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                          <AlertTriangle className="h-3 w-3" />
+                          Template Hilang
+                        </span>
+                      ) : null}
                     </div>
-                    <p className="mt-1 font-mono text-xs text-ink-muted">
+                    <p className="mt-1 break-words font-mono text-xs text-ink-muted">
                       /client/{item.token}
-                      {item.package_name ? ` · ${item.package_name}` : ""} · {item.photos.length}/
-                      {item.max_photos ?? 20} foto · Revisi{" "}
+                      {item.package_name ? ` · ${item.package_name}` : ""} ·{" "}
+                      {item.photos.length}/{item.max_photos ?? 20} foto · Revisi{" "}
                       {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}x · Aktif{" "}
                       {item.active_months ?? 4} bln
                       {item.published_url ? (
                         <span className="ml-2 font-semibold text-emerald-700">
                           · Jadi: {item.published_url}
-                          {item.expires_at
-                            ? ` (${formatCountdown(item.expires_at) ?? new Date(item.expires_at).toLocaleDateString("id-ID")})`
-                            : ""}
+                          {countdown ? ` (${countdown})` : ""}
                         </span>
                       ) : null}
                     </p>
@@ -387,9 +659,7 @@ export function ClientLinksPanel({
 
                     <button
                       type="button"
-                      onClick={() =>
-                        setExpandedId(expanded ? null : item.id)
-                      }
+                      onClick={() => setExpandedId(expanded ? null : item.id)}
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-paper-alt px-3.5 text-xs font-semibold text-midnight hover:bg-ice/60"
                     >
                       <span>Detail</span>
@@ -400,15 +670,35 @@ export function ClientLinksPanel({
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => handleDelete(item.id)}
-                      aria-label={`Hapus ${item.client_label}`}
-                      className="inline-flex min-h-[38px] items-center rounded-full border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {confirmDeleteId === item.id ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => handleDelete(item.id)}
+                          className="inline-flex min-h-[38px] items-center rounded-full bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          Ya, Hapus
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="inline-flex min-h-[38px] items-center rounded-full border border-hairline bg-white px-3 text-xs font-semibold text-midnight"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => setConfirmDeleteId(item.id)}
+                        aria-label={`Hapus ${item.client_label}`}
+                        className="inline-flex min-h-[38px] items-center rounded-full border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -450,7 +740,7 @@ export function ClientLinksPanel({
                             </div>
                           </div>
 
-                          <div className="rounded-xl bg-paper p-3 space-y-2 text-xs">
+                          <div className="space-y-2 rounded-xl bg-paper p-3 text-xs">
                             <p>
                               <strong>Akad:</strong> {item.akad_info || "-"}
                             </p>
@@ -464,7 +754,7 @@ export function ClientLinksPanel({
                                   href={item.maps_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-accent underline"
+                                  className="break-all text-accent underline"
                                 >
                                   {item.maps_url}
                                 </a>
@@ -481,7 +771,7 @@ export function ClientLinksPanel({
                             </p>
                           </div>
 
-                          <div className="rounded-xl bg-paper p-3 space-y-2 text-xs">
+                          <div className="space-y-2 rounded-xl bg-paper p-3 text-xs">
                             <p>
                               <strong>Kata Pembuka / Quote:</strong>{" "}
                               {item.opening_quote || "-"}
@@ -545,12 +835,7 @@ export function ClientLinksPanel({
                       <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
                         <input
                           type="text"
-                          value={
-                            slugDrafts[item.id] ??
-                            (item.published_url ||
-                              item.client_slug ||
-                              slugifyDesignName(item.client_label))
-                          }
+                          value={currentSlugDraft}
                           onChange={(e) =>
                             setSlugDrafts((prev) => ({
                               ...prev,
@@ -562,18 +847,9 @@ export function ClientLinksPanel({
                         />
                         <button
                           type="button"
-                          disabled={
-                            pending ||
-                            (slugDrafts[item.id] ??
-                              (item.published_url ||
-                                item.client_slug ||
-                                slugifyDesignName(item.client_label))) ===
-                              (item.published_url ||
-                                item.client_slug ||
-                                slugifyDesignName(item.client_label))
-                          }
+                          disabled={pending || !canSavePublishedUrl}
                           onClick={() => handleSavePublishedUrl(item)}
-                          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-deep px-4 text-xs font-semibold text-white hover:bg-midnight disabled:opacity-50"
+                          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-deep px-4 text-xs font-semibold text-white hover:bg-midnight disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Send className="h-3.5 w-3.5" />
                           <span>Simpan URL Jadi</span>
