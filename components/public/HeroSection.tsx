@@ -163,18 +163,19 @@ export function HeroSection({ settings }: HeroSectionProps) {
       {/* Centered Editorial Wedding Typography & Dual Pill CTAs */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center sm:px-8">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 sm:gap-6">
-          {/* Giant Calligraphy Brand Wordmark with Handwriting Reveal */}
+          {/* Giant Italic Calligraphy Brand Wordmark with Handwriting Reveal */}
           <h1
-            className="hero-entrance relative inline-block font-calligraphy font-normal text-white drop-shadow-[0_4px_28px_rgba(0,0,0,0.28)]"
+            className="hero-entrance relative inline-block font-script font-normal text-white drop-shadow-[0_4px_28px_rgba(0,0,0,0.28)]"
             style={{
-              fontSize: "clamp(4.2rem, 15vw, 11.5rem)",
-              lineHeight: 1.05,
-              paddingInline: "0.25em",
+              fontSize: "clamp(4.4rem, 15.5vw, 12rem)",
+              lineHeight: 1.08,
+              paddingInline: "0.3em",
+              transform: "skewX(-7deg)",
             }}
           >
             <motion.span
               className="inline-block"
-              initial={{ clipPath: "inset(0 100% 0 0)", opacity: 0.4 }}
+              initial={{ clipPath: "inset(0 100% 0 0)", opacity: 0.35 }}
               animate={{ clipPath: "inset(0 0% 0 0)", opacity: 1 }}
               transition={{
                 clipPath: { duration: 2.3, ease: [0.42, 0, 0.25, 1], delay: 0.15 },
