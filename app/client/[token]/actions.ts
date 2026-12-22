@@ -2,9 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  getClientSubmissionByToken,
   saveClientGuestsByToken,
   submitClientDataByToken,
 } from "@/lib/db/repository";
+import {
+  collectCloudinaryUrls,
+  deleteRemovedCloudinaryUrls,
+} from "@/lib/storage/cloudinary";
 import type { ClientGuestItem, ClientPhotoItem } from "@/lib/types";
 
 export async function submitClientPortalAction(
@@ -32,6 +37,11 @@ export async function submitClientPortalAction(
       message: "Nama mempelai pria dan wanita wajib diisi.",
     };
   }
+
+  const previous = await getClientSubmissionByToken(token);
+  const previousUrls = previous
+    ? collectCloudinaryUrls([previous.photos, previous.invitation_data])
+    : [];
 
   const { submission, limitReached } = await submitClientDataByToken(token, {
     groom_name: input.groom_name.trim(),
@@ -61,6 +71,12 @@ export async function submitClientPortalAction(
         "Kesempatan perbaikan data untuk paket ini sudah habis. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.",
     };
   }
+
+  const nextUrls = collectCloudinaryUrls([
+    submission.photos,
+    submission.invitation_data,
+  ]);
+  void deleteRemovedCloudinaryUrls(previousUrls, nextUrls);
 
   revalidatePath(`/client/${token}`);
   if (submission.client_slug) {

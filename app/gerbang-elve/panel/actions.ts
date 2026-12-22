@@ -34,6 +34,11 @@ import {
   toggleClientUrlPausedRecord,
   updateSiteSettings,
 } from "@/lib/db/repository";
+import {
+  collectCloudinaryUrls,
+  deleteCloudinaryUrls,
+  deleteRemovedCloudinaryUrls,
+} from "@/lib/storage/cloudinary";
 import type { ClientSubmission } from "@/lib/types";
 import {
   brandSettingsSchema,
@@ -167,6 +172,18 @@ export async function updateBrandSettingsAction(
     };
   }
 
+  const previousBundle = await getRawDataBundle();
+  const previousBrandUrls = collectCloudinaryUrls([
+    previousBundle.settings.logo_url,
+    previousBundle.settings.footer_logo_url,
+    previousBundle.settings.favicon_url,
+  ]);
+  const nextBrandUrls = collectCloudinaryUrls([
+    parsed.data.logo_url,
+    parsed.data.footer_logo_url,
+    parsed.data.favicon_url,
+  ]);
+
   await updateSiteSettings(
     {
       brand_name: parsed.data.brand_name,
@@ -177,6 +194,7 @@ export async function updateBrandSettingsAction(
     },
     session.email
   );
+  void deleteRemovedCloudinaryUrls(previousBrandUrls, nextBrandUrls);
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
 
@@ -195,7 +213,18 @@ export async function updateHeroSettingsAction(
     };
   }
 
+  const previousBundle = await getRawDataBundle();
+  const previousHeroUrls = collectCloudinaryUrls([
+    previousBundle.settings.hero_media_url,
+    previousBundle.settings.hero_poster_url,
+  ]);
+  const nextHeroUrls = collectCloudinaryUrls([
+    parsed.data.hero_media_url,
+    parsed.data.hero_poster_url,
+  ]);
+
   await updateSiteSettings(parsed.data, session.email);
+  void deleteRemovedCloudinaryUrls(previousHeroUrls, nextHeroUrls);
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
 
@@ -356,6 +385,13 @@ export async function saveProductAction(input: unknown): Promise<ActionResult> {
     };
   }
 
+  const previousProduct = data.id
+    ? (await getRawDataBundle()).products.find((p) => p.id === data.id)
+    : undefined;
+  const previousProductUrls = previousProduct
+    ? collectCloudinaryUrls(previousProduct.media)
+    : [];
+
   await saveProductRecord(
     {
       id: data.id,
@@ -382,6 +418,12 @@ export async function saveProductAction(input: unknown): Promise<ActionResult> {
     },
     session.email
   );
+  if (previousProduct) {
+    void deleteRemovedCloudinaryUrls(
+      previousProductUrls,
+      collectCloudinaryUrls(data.media)
+    );
+  }
 
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
@@ -440,7 +482,12 @@ export async function duplicateProductAction(
 
 export async function deleteProductAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
+  const { products } = await getRawDataBundle();
+  const target = products.find((p) => p.id === id);
   await deleteProductRecord(id, session.email);
+  if (target) {
+    void deleteCloudinaryUrls(collectCloudinaryUrls(target.media));
+  }
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Desain katalog telah dihapus." };
@@ -480,6 +527,10 @@ export async function saveReviewAction(input: unknown): Promise<ActionResult> {
     };
   }
 
+  const previousReview = parsed.data.id
+    ? (await getRawDataBundle()).reviews.find((r) => r.id === parsed.data.id)
+    : undefined;
+
   await saveReviewRecord(
     {
       ...parsed.data,
@@ -487,6 +538,12 @@ export async function saveReviewAction(input: unknown): Promise<ActionResult> {
     },
     session.email
   );
+  if (previousReview?.foto_url) {
+    void deleteRemovedCloudinaryUrls(
+      [previousReview.foto_url],
+      parsed.data.foto_url ? [parsed.data.foto_url] : []
+    );
+  }
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Review klien berhasil disimpan." };
@@ -494,7 +551,12 @@ export async function saveReviewAction(input: unknown): Promise<ActionResult> {
 
 export async function deleteReviewAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
+  const { reviews } = await getRawDataBundle();
+  const target = reviews.find((r) => r.id === id);
   await deleteReviewRecord(id, session.email);
+  if (target?.foto_url) {
+    void deleteCloudinaryUrls([target.foto_url]);
+  }
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Review berhasil dihapus." };
@@ -741,9 +803,12 @@ export async function savePortfolioAction(input: {
       message: "Cover portofolio harus berupa path / atau URL https://.",
     };
   }
+  const existingList = await getPortfolioItems();
+  const previousPorto = input.id
+    ? existingList.find((p) => p.id === input.id)
+    : undefined;
   if (!input.id) {
-    const existing = await getPortfolioItems();
-    const count = existing.filter((p) => p.category === input.category).length;
+    const count = existingList.filter((p) => p.category === input.category).length;
     if (count >= 6) {
       return {
         ok: false,
@@ -755,6 +820,12 @@ export async function savePortfolioAction(input: {
     { ...input, link_url: trimmedLink, cover_url: trimmedCover },
     session.email
   );
+  if (previousPorto?.cover_url) {
+    void deleteRemovedCloudinaryUrls(
+      [previousPorto.cover_url],
+      trimmedCover ? [trimmedCover] : []
+    );
+  }
   revalidatePath("/product");
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Portofolio berhasil disimpan." };
@@ -762,7 +833,12 @@ export async function savePortfolioAction(input: {
 
 export async function deletePortfolioAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
+  const existing = await getPortfolioItems();
+  const target = existing.find((p) => p.id === id);
   await deletePortfolioItemRecord(id, session.email);
+  if (target?.cover_url) {
+    void deleteCloudinaryUrls([target.cover_url]);
+  }
   revalidatePath("/product");
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Portofolio berhasil dihapus." };
@@ -770,7 +846,14 @@ export async function deletePortfolioAction(id: string): Promise<ActionResult> {
 
 export async function deleteClientLinkAction(id: string): Promise<ActionResult> {
   const session = await requireAdminSession();
+  const all = await getClientSubmissions();
+  const target = all.find((c) => c.id === id);
   await deleteClientSubmissionRecord(id, session.email);
+  if (target) {
+    void deleteCloudinaryUrls(
+      collectCloudinaryUrls([target.photos, target.invitation_data])
+    );
+  }
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Link klien berhasil dihapus." };
 }
