@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Search } from "lucide-react";
+import { Check, ExternalLink, Search } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -665,28 +665,40 @@ export function ClientLinksPanel({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setSelectedProductId(p.id)}
-                      className={`flex items-start gap-3 rounded-[8px] border p-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)] ${
+                      className={`group flex items-start gap-3.5 rounded-[12px] border p-3 text-left shadow-[var(--adm-shadow-sm)] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--adm-primary)] ${
                         isSelected
-                          ? "border-[var(--adm-primary)] bg-[var(--adm-surface)] ring-1 ring-[var(--adm-primary)]"
+                          ? "border-[var(--adm-primary)] bg-[#f4f8f6] ring-1 ring-[var(--adm-primary)]/40"
                           : "border-[var(--adm-border)] bg-[var(--adm-surface)] hover:border-[var(--adm-border-strong)]"
                       }`}
                     >
-                      <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-[4px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
+                      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
                         <Image
                           src={thumb}
                           alt={p.nama}
                           fill
                           unoptimized
-                          sizes="56px"
-                          className="object-cover"
+                          sizes="64px"
+                          className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                         />
                       </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <p className="truncate text-[14px] font-semibold text-[var(--adm-text)]">
-                          {p.nama}
-                        </p>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
+                            {p.nama}
+                          </p>
+                          <span
+                            aria-hidden="true"
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                              isSelected
+                                ? "border-[var(--adm-primary)] bg-[var(--adm-primary)] text-white"
+                                : "border-[var(--adm-border-strong)] bg-[var(--adm-surface)]"
+                            }`}
+                          >
+                            {isSelected ? <Check className="h-3 w-3" /> : null}
+                          </span>
+                        </div>
                         <p className="truncate text-[12px] text-[var(--adm-text-muted)]">
-                          {getPackageTierLabel(p.gaya).replace("Amerta ", "")}
+                          Paket {getPackageTierLabel(p.gaya).replace("Amerta ", "")}
                         </p>
                         <Badge tone={hasTemplate ? "success" : "warning"}>
                           {hasTemplate ? "Siap" : "Template hilang"}

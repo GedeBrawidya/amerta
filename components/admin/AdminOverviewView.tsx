@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo } from "react";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
 import { getEffectivePrice } from "@/lib/catalog-logic";
@@ -317,17 +318,17 @@ export function AdminOverviewView({
               return (
                 <div
                   key={`empty-slot-${idx}`}
-                  className="flex flex-col justify-between rounded-[8px] border border-dashed border-[var(--adm-border-strong)] bg-[var(--adm-surface-subtle)] p-4"
+                  className="flex min-h-[210px] flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--adm-border-strong)] bg-[var(--adm-surface-subtle)]/70 p-5 text-center"
                 >
                   <div>
-                    <p className="text-[12px] font-medium text-[var(--adm-text-muted)]">
+                    <p className="text-[13px] font-semibold text-[var(--adm-text)]">
                       Slot {idx + 1} kosong
                     </p>
-                    <p className="mt-1 text-[13px] text-[var(--adm-text-muted)]">
+                    <p className="mt-1 text-[12px] leading-relaxed text-[var(--adm-text-muted)]">
                       Tambahkan desain published atau aktifkan promo untuk mengisi slot ini.
                     </p>
                   </div>
-                  <div className="mt-3">
+                  <div className="mt-3.5">
                     <Button variant="secondary" size="sm" onClick={onGoCatalog}>
                       Atur katalog
                     </Button>
@@ -340,13 +341,24 @@ export function AdminOverviewView({
               entry.product.slug,
               entry.product.id
             );
+            const thumb =
+              entry.product.media.find((m) => m.type === "image")?.url ??
+              "/images/catalog-ivory-clean.jpg";
             return (
               <div
                 key={entry.product.id}
-                className="flex flex-col justify-between rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-4"
+                className="overflow-hidden rounded-[12px] border border-[var(--adm-border)] bg-[var(--adm-surface)] shadow-[var(--adm-shadow-sm)] transition-all duration-150 hover:border-[var(--adm-border-strong)]"
               >
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="relative aspect-[16/10] w-full bg-[var(--adm-surface-subtle)]">
+                  <Image
+                    src={thumb}
+                    alt={entry.product.nama}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, 25vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
                     <Badge tone={entry.badgeType === "promo" ? "gold" : "neutral"}>
                       {entry.badgeType === "promo" ? "Promo" : "Best Seller"}
                     </Badge>
@@ -354,13 +366,15 @@ export function AdminOverviewView({
                       <Badge tone="warning">Template hilang</Badge>
                     ) : null}
                   </div>
-                  <p className="truncate text-[14px] font-semibold text-[var(--adm-text)]">
+                </div>
+                <div className="space-y-1 p-3.5">
+                  <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
                     {entry.product.nama}
                   </p>
+                  <p className="text-[13px] font-medium text-[var(--adm-primary)] tabular-nums">
+                    {formatRupiah(getEffectivePrice(entry.product, referenceTime))}
+                  </p>
                 </div>
-                <p className="mt-2 text-[13px] font-medium text-[var(--adm-text-muted)] tabular-nums">
-                  {formatRupiah(getEffectivePrice(entry.product, referenceTime))}
-                </p>
               </div>
             );
           })}

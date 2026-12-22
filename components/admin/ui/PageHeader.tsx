@@ -14,7 +14,7 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-3 border-b border-[var(--adm-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-serif text-[24px] font-semibold leading-tight tracking-tight text-[var(--adm-text)]">
+        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[var(--adm-text)]">
           {title}
         </h1>
         {description ? (

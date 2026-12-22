@@ -11,7 +11,7 @@ export function TableWrapper({
 }) {
   return (
     <div
-      className={`w-full overflow-x-auto rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] ${className}`}
+      className={`w-full overflow-x-auto rounded-[12px] border border-[var(--adm-border)] bg-[var(--adm-surface)] shadow-[var(--adm-shadow-sm)] ${className}`}
     >
       <table className="w-full border-collapse text-left text-[14px]">
         {children}
