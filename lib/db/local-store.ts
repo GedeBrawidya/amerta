@@ -65,19 +65,29 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
   };
 }
 
-let kvEnsured = false;
+declare global {
+  var __amertaKvEnsurePromise: Promise<void> | undefined;
+}
 
 async function ensureKvTable() {
   const pg = getPgClient();
-  if (!pg || kvEnsured) return;
-  await pg.unsafe(
-    `CREATE TABLE IF NOT EXISTS amerta_kv (
-      key TEXT PRIMARY KEY,
-      value JSONB NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )`
-  );
-  kvEnsured = true;
+  if (!pg) return;
+  if (!globalThis.__amertaKvEnsurePromise) {
+    globalThis.__amertaKvEnsurePromise = pg
+      .unsafe(
+        `CREATE TABLE IF NOT EXISTS amerta_kv (
+          key TEXT PRIMARY KEY,
+          value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`
+      )
+      .then(() => undefined)
+      .catch((err) => {
+        globalThis.__amertaKvEnsurePromise = undefined;
+        throw err;
+      });
+  }
+  return globalThis.__amertaKvEnsurePromise;
 }
 
 let writeLock: Promise<void> = Promise.resolve();

@@ -131,6 +131,23 @@ function mapDbLog(row: typeof adminLogs.$inferSelect): AdminLogItem {
   };
 }
 
+const PUBLIC_READ_TIMEOUT_MS = 3000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise.finally(() => {
+      if (timer) clearTimeout(timer);
+    }),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`${label} timed out after ${ms}ms`)),
+        ms
+      );
+    }),
+  ]);
+}
+
 function buildSeedDataBundle() {
   return {
     settings: structuredClone(DEFAULT_SITE_SETTINGS),
@@ -197,7 +214,11 @@ export async function getPublicSiteBundle(): Promise<PublicSiteBundle> {
     raw = buildSeedDataBundle();
   } else {
     try {
-      raw = await getRawDataBundle();
+      raw = await withTimeout(
+        getRawDataBundle(),
+        PUBLIC_READ_TIMEOUT_MS,
+        "getPublicSiteBundle"
+      );
     } catch (err) {
       console.warn(
         "[amerta/db] getPublicSiteBundle falling back to seed data:",
@@ -230,7 +251,11 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   }
 
   try {
-    const raw = await getRawDataBundle();
+    const raw = await withTimeout(
+      getRawDataBundle(),
+      PUBLIC_READ_TIMEOUT_MS,
+      "getProductBySlug"
+    );
     return raw.products.find((p) => p.slug === slug) ?? null;
   } catch (err) {
     console.warn(
