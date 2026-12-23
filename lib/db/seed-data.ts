@@ -8,10 +8,10 @@ import type {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: "default",
-  brand_name: "",
-  logo_url: "/images/amerta-dark.webp",
-  footer_logo_url: "/images/amerta-white.png",
-  favicon_url: "/images/amerta-dark.webp",
+  brand_name: "Elve",
+  logo_url: null,
+  footer_logo_url: null,
+  favicon_url: null,
   accent_color: "#A27A41",
   tagline:
     "Undangan pernikahan digital yang tenang, berkelas, dan sepenuhnya milik Anda.",
