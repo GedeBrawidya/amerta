@@ -630,26 +630,28 @@ export function CsTemplate({ data }: { data: InvitationData }) {
       </motion.div>
 
       {/* Layer 2: Auspicious Clouds with silky CSS drift */}
-      <motion.div
-        initial={prefersReduced ? undefined : { opacity: 0, x: -20 }}
-        animate={exiting ? { opacity: 0, x: 70 } : { opacity: 0.45, x: 0 }}
-        transition={{
-          duration: exiting ? 0.8 : 0.95,
-          delay: exiting ? 0 : 0.15,
-          ease: EASE_INK,
-        }}
-        className="pointer-events-none absolute top-[14%] left-1/2 w-[112%] max-w-[520px]"
-        style={{ transform: "translateX(-50%)" }}
+      <div
+        className="pointer-events-none absolute top-[14%] left-1/2 w-[112%] max-w-[520px] -translate-x-1/2"
         aria-hidden="true"
       >
-        <img
-          src={CHINESE_SKETCH_ASSETS.clouds}
-          alt=""
-          className={`w-full object-contain ${
-            prefersReduced || exiting ? "" : "cs-cloud-drift"
-          }`}
-        />
-      </motion.div>
+        <motion.div
+          initial={prefersReduced ? undefined : { opacity: 0, x: -20 }}
+          animate={exiting ? { opacity: 0, x: 70 } : { opacity: 0.45, x: 0 }}
+          transition={{
+            duration: exiting ? 0.8 : 0.95,
+            delay: exiting ? 0 : 0.15,
+            ease: EASE_INK,
+          }}
+        >
+          <img
+            src={CHINESE_SKETCH_ASSETS.clouds}
+            alt=""
+            className={`w-full object-contain ${
+              prefersReduced || exiting ? "" : "cs-cloud-drift"
+            }`}
+          />
+        </motion.div>
+      </div>
 
       {/* Layer 3: Pavilion House grounded flush at bottom */}
       <motion.img
