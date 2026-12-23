@@ -120,8 +120,7 @@ export function CatalogArcShowcase({
     dragStartYRef.current = e.clientY;
     dragLockedAxisRef.current = null;
     didDragRef.current = false;
-    setIsDragging(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDragging(false);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -134,7 +133,17 @@ export function CatalogArcShowcase({
     }
 
     if (dragLockedAxisRef.current === "x") {
-      if (Math.abs(dx) > 10) didDragRef.current = true;
+      if (Math.abs(dx) > 10) {
+        didDragRef.current = true;
+        setIsDragging(true);
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore capture errors on synthetic clicks
+          }
+        }
+      }
       const clamped = Math.max(-200, Math.min(200, dx * 0.72));
       setDragOffsetX(clamped);
     }

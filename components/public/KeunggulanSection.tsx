@@ -6,13 +6,14 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
-import type { SiteSettings } from "@/lib/types";
+import type { Product, SiteSettings } from "@/lib/types";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface KeunggulanSectionProps {
   settings: SiteSettings;
+  products?: Product[];
 }
 
 const ARCH_THEMES = [
@@ -22,14 +23,64 @@ const ARCH_THEMES = [
   "bg-[linear-gradient(180deg,#A27A41_0%,#7F5D2E_100%)]",
 ];
 
-const NESTED_PREVIEWS = [
+const FALLBACK_PREVIEWS = [
   "/images/catalog-ivory-clean.jpg",
   "/images/catalog-amerta-signature.jpg",
   "/images/catalog-royal-midnight.svg",
   "/images/catalog-bespoke-custom.svg",
 ];
 
-export function KeunggulanSection({ settings }: KeunggulanSectionProps) {
+function getFirstImage(product?: Product): string | null {
+  return product?.media.find((m) => m.type === "image")?.url?.trim() || null;
+}
+
+function resolveKeunggulanPreviews(products: Product[]): string[] {
+  const published = products.filter(
+    (p) => p.status === "published" && Boolean(getFirstImage(p))
+  );
+  if (published.length === 0) return FALLBACK_PREVIEWS;
+
+  const byNewest = [...published].sort(
+    (a, b) =>
+      new Date(b.updated_at || b.created_at).getTime() -
+      new Date(a.updated_at || a.created_at).getTime()
+  );
+
+  // Card 1 ("Mulai Rp69rb"): latest no-photo / classic-text catalog item (fallback lowest price)
+  const noPhotoCandidate =
+    byNewest.find(
+      (p) =>
+        p.slug === "cs" ||
+        (p.slug.includes("chinese-classic") && !p.slug.includes("photo")) ||
+        p.fitur.join(" ").toLowerCase().includes("teks saja") ||
+        p.fitur.join(" ").toLowerCase().includes("tanpa foto")
+    ) ?? [...byNewest].sort((a, b) => a.harga - b.harga)[0];
+
+  // Card 2 ("Jadi 10 Menit"): most sold catalog item (excluding Card 1 if possible)
+  const bestSellerCandidate =
+    [...published]
+      .sort((a, b) => b.jumlah_terjual - a.jumlah_terjual)
+      .find((p) => p.id !== noPhotoCandidate?.id) ?? byNewest[0];
+
+  const usedIds = new Set(
+    [noPhotoCandidate?.id, bestSellerCandidate?.id].filter(Boolean)
+  );
+  const rest = byNewest.filter((p) => !usedIds.has(p.id));
+  const picked: (Product | undefined)[] = [
+    noPhotoCandidate,
+    bestSellerCandidate,
+    rest[0] ?? byNewest[0],
+    rest[1] ?? byNewest[1] ?? byNewest[0],
+  ];
+
+  return picked.map((p, idx) => getFirstImage(p) ?? FALLBACK_PREVIEWS[idx]);
+}
+
+export function KeunggulanSection({
+  settings,
+  products = [],
+}: KeunggulanSectionProps) {
+  const previewImages = resolveKeunggulanPreviews(products);
   const sectionRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const { scrollToId } = useSmoothScroll();
@@ -202,7 +253,7 @@ export function KeunggulanSection({ settings }: KeunggulanSectionProps) {
         >
           {settings.keunggulan_items.map((item, index) => {
             const bgClass = ARCH_THEMES[index % ARCH_THEMES.length];
-            const previewSrc = NESTED_PREVIEWS[index % NESTED_PREVIEWS.length];
+            const previewSrc = previewImages[index % previewImages.length];
 
             return (
               <article
@@ -224,6 +275,7 @@ export function KeunggulanSection({ settings }: KeunggulanSectionProps) {
                     src={previewSrc}
                     alt={item.value}
                     fill
+                    unoptimized
                     sizes="(max-width: 767px) 100vw, 25vw"
                     className="object-cover transition-transform duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:scale-105"
                   />

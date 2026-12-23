@@ -73,7 +73,7 @@ export default async function HomePage() {
       >
         <LiveStatsStrip templateCount={templateCount} />
       </Suspense>
-      <KeunggulanSection settings={settings} />
+      <KeunggulanSection settings={settings} products={products} />
       <CatalogShowcaseSection
         items={featured.items}
         hasActivePromo={featured.hasActivePromo}
