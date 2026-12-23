@@ -249,28 +249,24 @@ function FlyingCranesFlock({
   reduced: boolean;
   subtle?: boolean;
 }) {
-  const baseOpacity = subtle ? 0.35 : 0.72;
+  const baseOpacity = subtle ? 0.38 : 0.78;
   return (
     <div
       className="pointer-events-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
     >
-      <motion.img
-        src={CHINESE_SKETCH_ASSETS.flyingCranes}
-        alt=""
+      <motion.div
         initial={reduced ? undefined : { opacity: 0, x: -24, y: 12 }}
-        animate={
-          reduced
-            ? { opacity: baseOpacity, x: 0, y: 0 }
-            : { opacity: baseOpacity, x: [0, 14, 0], y: [-4, 4, -4] }
-        }
-        transition={{
-          opacity: { duration: 1.0, delay: 0.25, ease: EASE_INK },
-          x: { duration: 11, repeat: Infinity, ease: "easeInOut" },
-          y: { duration: 7, repeat: Infinity, ease: "easeInOut" },
-        }}
-        className="absolute top-[18%] right-5 w-24 object-contain sm:w-28"
-      />
+        animate={{ opacity: baseOpacity, x: 0, y: 0 }}
+        transition={{ duration: 1.0, delay: 0.25, ease: EASE_INK }}
+        className="absolute top-[18%] right-5"
+      >
+        <img
+          src={CHINESE_SKETCH_ASSETS.flyingCranes}
+          alt=""
+          className={`w-24 object-contain sm:w-28 ${reduced ? "" : "cs-crane-glide"}`}
+        />
+      </motion.div>
     </div>
   );
 }
@@ -606,62 +602,48 @@ export function CsTemplate({ data }: { data: InvitationData }) {
         aria-hidden="true"
       />
 
-      {/* Layer 1: Shanshui Mountains with gentle breathing motion */}
-      <motion.img
-        src={CHINESE_SKETCH_ASSETS.mountains}
-        alt=""
+      {/* Layer 1: Shanshui Mountains with silky CSS breathing motion */}
+      <motion.div
         initial={prefersReduced ? undefined : { opacity: 0, y: 26 }}
-        animate={
-          exiting
-            ? { opacity: 0, y: 26 }
-            : prefersReduced
-              ? { opacity: 0.42, y: 0 }
-              : { opacity: 0.42, y: [0, -10, 0] }
-        }
-        transition={
-          exiting
-            ? { duration: 0.85, delay: 0.12, ease: EASE_INK }
-            : {
-                opacity: { duration: 1.15, ease: EASE_INK },
-                y: {
-                  duration: 14,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                },
-              }
-        }
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] w-full object-cover object-bottom"
+        animate={exiting ? { opacity: 0, y: 26 } : { opacity: 0.42, y: 0 }}
+        transition={{
+          duration: exiting ? 0.85 : 1.15,
+          delay: exiting ? 0.12 : 0,
+          ease: EASE_INK,
+        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] w-full"
         aria-hidden="true"
-      />
+      >
+        <img
+          src={CHINESE_SKETCH_ASSETS.mountains}
+          alt=""
+          className={`h-full w-full object-cover object-bottom ${
+            prefersReduced || exiting ? "" : "cs-mountain-breathe"
+          }`}
+        />
+      </motion.div>
 
-      {/* Layer 2: Auspicious Clouds */}
-      <motion.img
-        src={CHINESE_SKETCH_ASSETS.clouds}
-        alt=""
+      {/* Layer 2: Auspicious Clouds with silky CSS drift */}
+      <motion.div
         initial={prefersReduced ? undefined : { opacity: 0, x: -20 }}
-        animate={
-          exiting
-            ? { opacity: 0, x: 70 }
-            : prefersReduced
-              ? { opacity: 0.45, x: 0 }
-              : { opacity: 0.45, x: [-10, 10, -10] }
-        }
-        transition={
-          exiting
-            ? { duration: 0.8, ease: EASE_INK }
-            : {
-                opacity: { duration: 0.9, delay: 0.15, ease: EASE_INK },
-                x: {
-                  duration: 16,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 0.15,
-                },
-              }
-        }
-        className="pointer-events-none absolute top-[14%] left-1/2 w-[112%] max-w-[520px] -translate-x-1/2 object-contain"
+        animate={exiting ? { opacity: 0, x: 70 } : { opacity: 0.45, x: 0 }}
+        transition={{
+          duration: exiting ? 0.8 : 0.95,
+          delay: exiting ? 0 : 0.15,
+          ease: EASE_INK,
+        }}
+        className="pointer-events-none absolute top-[14%] left-1/2 w-[112%] max-w-[520px]"
+        style={{ transform: "translateX(-50%)" }}
         aria-hidden="true"
-      />
+      >
+        <img
+          src={CHINESE_SKETCH_ASSETS.clouds}
+          alt=""
+          className={`w-full object-contain ${
+            prefersReduced || exiting ? "" : "cs-cloud-drift"
+          }`}
+        />
+      </motion.div>
 
       {/* Layer 3: Pavilion House grounded flush at bottom */}
       <motion.img
@@ -682,35 +664,30 @@ export function CsTemplate({ data }: { data: InvitationData }) {
         aria-hidden="true"
       />
 
-      {/* Layer 4: Flying Cranes (minimal & calm) */}
-      <motion.img
-        src={CHINESE_SKETCH_ASSETS.flyingCranes}
-        alt=""
-        initial={prefersReduced ? undefined : { opacity: 0, x: -32, y: 18 }}
+      {/* Layer 4: Flying Crane (silky CSS glide decoupled from entrance/exit) */}
+      <motion.div
+        initial={prefersReduced ? undefined : { opacity: 0, x: -30, y: 16 }}
         animate={
           exiting
             ? { opacity: 0, x: 90, y: -45 }
-            : prefersReduced
-              ? { opacity: 0.82, x: 0, y: 0 }
-              : { opacity: 0.82, x: [0, 14, 0], y: [-4, 4, -4] }
+            : { opacity: 0.82, x: 0, y: 0 }
         }
-        transition={
-          exiting
-            ? { duration: 0.85, ease: EASE_INK }
-            : {
-                opacity: { duration: 1.0, delay: 0.35, ease: EASE_INK },
-                x: { duration: 10, repeat: Infinity, ease: "easeInOut", delay: 0.35 },
-                y: {
-                  duration: 6.5,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 0.35,
-                },
-              }
-        }
-        className="pointer-events-none absolute top-[16%] right-5 w-28 object-contain sm:w-32"
+        transition={{
+          duration: exiting ? 0.85 : 1.1,
+          delay: exiting ? 0 : 0.35,
+          ease: EASE_INK,
+        }}
+        className="pointer-events-none absolute top-[16%] right-5"
         aria-hidden="true"
-      />
+      >
+        <img
+          src={CHINESE_SKETCH_ASSETS.flyingCranes}
+          alt=""
+          className={`w-28 object-contain sm:w-32 ${
+            prefersReduced || exiting ? "" : "cs-crane-glide"
+          }`}
+        />
+      </motion.div>
 
       {/* Cover Typography */}
       <motion.div
@@ -1019,52 +996,28 @@ export function CsTemplate({ data }: { data: InvitationData }) {
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_28%,rgba(122,27,30,0.22),transparent_55%),radial-gradient(circle_at_82%_72%,rgba(212,175,55,0.12),transparent_55%)]"
               aria-hidden="true"
             />
-            <motion.img
+            <img
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
-              animate={
-                prefersReduced
-                  ? undefined
-                  : { x: [-16, 16, -16] }
-              }
-              transition={{
-                duration: 18,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="pointer-events-none absolute top-14 -right-12 w-72 object-contain opacity-28"
+              className={`pointer-events-none absolute top-14 -right-12 w-72 object-contain opacity-28 ${
+                prefersReduced ? "" : "cs-cloud-drift"
+              }`}
               aria-hidden="true"
             />
-            <motion.img
+            <img
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
-              animate={
-                prefersReduced
-                  ? undefined
-                  : { x: [14, -14, 14] }
-              }
-              transition={{
-                duration: 21,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="pointer-events-none absolute bottom-24 -left-14 w-72 -scale-x-100 object-contain opacity-25"
+              className={`pointer-events-none absolute bottom-24 -left-14 w-72 object-contain opacity-25 ${
+                prefersReduced ? "-scale-x-100" : "cs-cloud-drift-rev"
+              }`}
               aria-hidden="true"
             />
-            <motion.img
+            <img
               src={CHINESE_SKETCH_ASSETS.mountains}
               alt=""
-              animate={
-                prefersReduced
-                  ? undefined
-                  : { y: [0, -8, 0] }
-              }
-              transition={{
-                duration: 15,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-22"
+              className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-22 ${
+                prefersReduced ? "" : "cs-mountain-breathe"
+              }`}
               aria-hidden="true"
             />
             <FlyingCranesFlock reduced={prefersReduced} subtle />
@@ -1534,12 +1487,12 @@ export function CsTemplate({ data }: { data: InvitationData }) {
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(122,27,30,0.28),transparent_55%),radial-gradient(circle_at_50%_80%,rgba(212,175,55,0.12),transparent_60%)]"
               aria-hidden="true"
             />
-            <motion.img
+            <img
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
-              animate={prefersReduced ? undefined : { x: [-18, 18, -18] }}
-              transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute top-10 left-1/2 w-[112%] -translate-x-1/2 object-contain opacity-25"
+              className={`pointer-events-none absolute top-10 left-1/2 w-[112%] object-contain opacity-25 ${
+                prefersReduced ? "-translate-x-1/2" : "cs-cloud-drift-centered"
+              }`}
               aria-hidden="true"
             />
             <CornerFrames subtle />
@@ -1846,20 +1799,20 @@ export function CsTemplate({ data }: { data: InvitationData }) {
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(122,27,30,0.26),transparent_62%)]"
               aria-hidden="true"
             />
-            <motion.img
+            <img
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
-              animate={prefersReduced ? undefined : { x: [-16, 16, -16] }}
-              transition={{ duration: 19, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute top-24 left-1/2 w-[112%] -translate-x-1/2 object-contain opacity-25"
+              className={`pointer-events-none absolute top-24 left-1/2 w-[112%] object-contain opacity-25 ${
+                prefersReduced ? "-translate-x-1/2" : "cs-cloud-drift-centered"
+              }`}
               aria-hidden="true"
             />
-            <motion.img
+            <img
               src={CHINESE_SKETCH_ASSETS.mountains}
               alt=""
-              animate={prefersReduced ? undefined : { y: [0, -8, 0] }}
-              transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-26"
+              className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-26 ${
+                prefersReduced ? "" : "cs-mountain-breathe"
+              }`}
               aria-hidden="true"
             />
             <HangingLanterns reduced={prefersReduced} />
