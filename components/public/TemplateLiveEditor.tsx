@@ -289,9 +289,7 @@ export function TemplateLiveEditor({
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("mempelai");
-  const [onboardingStep, setOnboardingStep] = useState<number | null>(() =>
-    mode === "demo" ? 0 : null
-  );
+  const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const formScrollRef = useRef<HTMLDivElement | null>(null);
