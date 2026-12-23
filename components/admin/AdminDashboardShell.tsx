@@ -19,6 +19,7 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  QrCode,
   Search,
   Sparkles,
   Users,
@@ -58,6 +59,7 @@ import { Button, ConfirmDialog, Drawer, PageHeader, Toast } from "./ui";
 export type AdminTab =
   | "overview"
   | "clients"
+  | "clients-dashboard"
   | "client-tracking"
   | "catalog"
   | "portfolios"
@@ -111,6 +113,11 @@ const NAV_GROUPS: NavGroup[] = [
         id: "clients",
         label: "Buat Link Klien",
         description: "Siapkan link pengisian data dan foto untuk pasangan baru.",
+      },
+      {
+        id: "clients-dashboard",
+        label: "Buat Link Dashboard",
+        description: "Buat link khusus QR Check-In atau Dashboard Tamu Pro tanpa undangan digital.",
       },
       {
         id: "client-tracking",
@@ -187,6 +194,7 @@ const NAV_GROUPS: NavGroup[] = [
 const TAB_ICONS: Record<AdminTab, LucideIcon> = {
   overview: LayoutDashboard,
   clients: Link2,
+  "clients-dashboard": QrCode,
   "client-tracking": Users,
   catalog: LayoutGrid,
   portfolios: MonitorSmartphone,
@@ -653,6 +661,24 @@ export function AdminDashboardShell({
             ) : activeTab === "clients" ? (
               <ClientLinksPanel
                 view="create"
+                submissions={mergedClientSubmissions}
+                loadError={clientSubmissionsError}
+                products={products}
+                referenceTime={referenceTime}
+                onNotify={handleNotify}
+                onNavigateTracking={(created) => {
+                  if (created) {
+                    setRecentCreatedClients((prev) => [
+                      created,
+                      ...prev.filter((c) => c.id !== created.id),
+                    ]);
+                  }
+                  requestTabChange("client-tracking");
+                }}
+              />
+            ) : activeTab === "clients-dashboard" ? (
+              <ClientLinksPanel
+                view="create-dashboard"
                 submissions={mergedClientSubmissions}
                 loadError={clientSubmissionsError}
                 products={products}

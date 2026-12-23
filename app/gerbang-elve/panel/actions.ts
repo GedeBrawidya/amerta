@@ -674,6 +674,60 @@ export async function createClientLinkAction(input: {
   };
 }
 
+export async function createGuestDashboardClientAction(input: {
+  client_label: string;
+  guest_system_tier: "qr-checkin" | "dashboard-pro";
+  active_months?: number;
+  whatsapp_number?: string;
+}): Promise<ActionResult & { token?: string; submission?: ClientSubmission }> {
+  const session = await requireAdminSession();
+  const label = input.client_label.trim();
+  if (label.length < 2) {
+    return {
+      ok: false,
+      message: "Nama acara / klien minimal 2 karakter.",
+    };
+  }
+
+  const tier =
+    input.guest_system_tier === "dashboard-pro"
+      ? "dashboard-pro"
+      : "qr-checkin";
+  const activeMonths =
+    input.active_months && [3, 6, 12].includes(input.active_months)
+      ? input.active_months
+      : 6;
+  const packageName =
+    tier === "dashboard-pro"
+      ? "Khusus Dashboard Tamu Pro"
+      : "Khusus QR Check-In";
+
+  const created = await createClientSubmissionLink(
+    {
+      client_label: label,
+      product_id: "standalone-guest-system",
+      product_name:
+        tier === "dashboard-pro" ? "Dashboard Tamu Pro" : "QR Check-In",
+      package_id: "guest-system-only",
+      package_name: packageName,
+      guest_system_tier: tier,
+      max_photos: 0,
+      revisions_allowed: 0,
+      active_months: activeMonths,
+      whatsapp_number: input.whatsapp_number?.trim() || "",
+    },
+    session.email
+  );
+  invalidatePublicSite();
+  revalidatePath("/gerbang-elve/panel");
+  return {
+    ok: true,
+    token: created.token,
+    submission: created,
+    message: `Link dashboard khusus untuk ${created.client_label} (${packageName}) berhasil dibuat (aktif ${activeMonths} bulan).`,
+  };
+}
+
 export async function updateClientGuestSystemAction(
   id: string,
   tier: GuestSystemTier

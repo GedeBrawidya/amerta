@@ -181,6 +181,7 @@ export function GuestSystemWorkspace({
   whatsappOrderUrl,
 }: GuestSystemWorkspaceProps) {
   const isPro = tier === "dashboard-pro";
+  const isStandaloneDashboard = submission.package_id === "guest-system-only";
   const maxQuota = getGuestTierMaxQuota(tier);
 
   const [guests, setGuests] = useState<ClientGuestItem[]>(() =>
@@ -915,20 +916,33 @@ export function GuestSystemWorkspace({
     const ticketUrl = getTicketUrl(item);
     const seatNote =
       isPro && item.tableNumber ? `\nNomor Meja: *${item.tableNumber}*` : "";
-    const messageText = [
-      `Kepada Yth. *${item.name}*,`,
-      ``,
-      `Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan *${submission.client_label}*.`,
-      ``,
-      `*Buka Undangan Digital:*`,
-      invUrl,
-      ``,
-      `*E-Ticket QR Check-In (${item.qrCode}):*`,
-      `${ticketUrl}${seatNote}`,
-      `_(Mohon tunjukkan QR Code ini di meja penerima tamu)_`,
-      ``,
-      `Terima kasih atas kehadiran dan doa restunya.`,
-    ].join("\n");
+    const messageLines = isStandaloneDashboard
+      ? [
+          `Kepada Yth. *${item.name}*,`,
+          ``,
+          `Dengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara *${submission.client_label}*.`,
+          ``,
+          `*E-Ticket QR Check-In (${item.qrCode}):*`,
+          `${ticketUrl}${seatNote}`,
+          `_(Mohon tunjukkan QR Code ini di meja penerima tamu)_`,
+          ``,
+          `Terima kasih atas kehadirannya.`,
+        ]
+      : [
+          `Kepada Yth. *${item.name}*,`,
+          ``,
+          `Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan *${submission.client_label}*.`,
+          ``,
+          `*Buka Undangan Digital:*`,
+          invUrl,
+          ``,
+          `*E-Ticket QR Check-In (${item.qrCode}):*`,
+          `${ticketUrl}${seatNote}`,
+          `_(Mohon tunjukkan QR Code ini di meja penerima tamu)_`,
+          ``,
+          `Terima kasih atas kehadiran dan doa restunya.`,
+        ];
+    const messageText = messageLines.join("\n");
 
     const msg = encodeURIComponent(messageText);
     const digits = item.phone.replace(/\D/g, "");
@@ -1082,13 +1096,19 @@ export function GuestSystemWorkspace({
         <header className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div className="space-y-1.5">
             {mode === "client" ? (
-              <Link
-                href={`/client/${submission.token}`}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6B58] transition hover:text-[#092119]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Kembali ke Editor Undangan
-              </Link>
+              isStandaloneDashboard ? (
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8E6932]">
+                  Dashboard Tamu Khusus · {isPro ? "Pro" : "QR Check-In"}
+                </p>
+              ) : (
+                <Link
+                  href={`/client/${submission.token}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6B58] transition hover:text-[#092119]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Kembali ke Editor Undangan
+                </Link>
+              )
             ) : (
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8E6932]">
                 Simulasi Interaktif · {isPro ? "Rp550rb / Acara" : "Rp250rb / Acara"}

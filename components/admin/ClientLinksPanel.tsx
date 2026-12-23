@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   createClientLinkAction,
+  createGuestDashboardClientAction,
   deleteClientLinkAction,
   saveClientPublishedUrlAction,
   toggleClientUnlockAction,
@@ -47,7 +48,7 @@ import {
 } from "./ui";
 
 interface ClientLinksPanelProps {
-  view?: "create" | "tracking";
+  view?: "create" | "create-dashboard" | "tracking";
   submissions: ClientSubmission[];
   loadError?: string | null;
   products: Product[];
@@ -194,6 +195,10 @@ export function ClientLinksPanel({
   // --- Create Form State ---
   const [clientLabel, setClientLabel] = useState("");
   const [clientWhatsapp, setClientWhatsapp] = useState("");
+  const [dashboardTier, setDashboardTier] = useState<
+    "qr-checkin" | "dashboard-pro"
+  >("dashboard-pro");
+  const [dashboardActiveMonths, setDashboardActiveMonths] = useState<number>(6);
   const defaultPackage =
     PACKAGE_OPTIONS.find((pkg) =>
       products.some(
@@ -321,6 +326,30 @@ export function ClientLinksPanel({
         package_id: selectedPackageId,
         package_name: selectedPkg.shortLabel,
         guest_system_tier: selectedGuestTier,
+        whatsapp_number: clientWhatsapp,
+      });
+      onNotify(res);
+      if (res.ok) {
+        if (res.submission) {
+          upsertLocalSubmission(res.submission);
+          setCreatedResult(res.submission);
+        }
+        setClientLabel("");
+        setClientWhatsapp("");
+        onNavigateTracking?.(res.submission);
+      }
+    });
+  };
+
+  const handleCreateDashboardOnly = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (clientLabel.trim().length < 2) return;
+
+    startTransition(async () => {
+      const res = await createGuestDashboardClientAction({
+        client_label: clientLabel,
+        guest_system_tier: dashboardTier,
+        active_months: dashboardActiveMonths,
         whatsapp_number: clientWhatsapp,
       });
       onNotify(res);
@@ -513,6 +542,175 @@ export function ClientLinksPanel({
         : null,
     [detailClientId, displayedSubmissions]
   );
+
+  // ==================== VIEW: CREATE DASHBOARD ONLY ====================
+  if (view === "create-dashboard") {
+    return (
+      <div className="space-y-6">
+        {createdResult ? (
+          <div
+            role="status"
+            className="space-y-3 rounded-[8px] border border-[var(--adm-success-border)] bg-[var(--adm-success-bg)] p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[var(--adm-success)]">
+                Link dashboard khusus untuk {createdResult.client_label} berhasil dibuat.
+              </p>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setCreatedResult(null)}
+              >
+                Tutup
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 py-1.5 text-xs text-[var(--adm-ink)]">
+                {getFullClientGuestUrl(createdResult.token)}
+              </code>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() =>
+                  void copyText(
+                    `dash-${createdResult.id}`,
+                    getFullClientGuestUrl(createdResult.token),
+                    "Link Dashboard Tamu disalin."
+                  )
+                }
+              >
+                {copiedKey === `dash-${createdResult.id}`
+                  ? "Tersalin"
+                  : "Salin Link Dashboard"}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <form
+          onSubmit={handleCreateDashboardOnly}
+          className="max-w-3xl space-y-6 rounded-[10px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6"
+        >
+          <div className="space-y-1 border-b border-[var(--adm-border)] pb-4">
+            <h2 className="text-base font-semibold text-[var(--adm-ink)]">
+              Buat Link Klien Khusus Dashboard Tamu
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--adm-ink-muted)]">
+              Untuk klien atau Wedding Organizer yang hanya memesan sistem QR
+              Check-In / Dashboard Tamu Pro tanpa undangan digital. Langsung
+              mendapat link Dashboard Tamu, Scanner Operator WO, dan Layar
+              Sapaan TV.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Nama Acara / Pasangan / Klien WO" required>
+              <Input
+                required
+                value={clientLabel}
+                onChange={(e) => setClientLabel(e.target.value)}
+                placeholder="Contoh: Adrian & Clarissa / Gathering PT Artha"
+              />
+            </Field>
+            <Field label="Nomor WhatsApp Klien (Opsional)">
+              <Input
+                value={clientWhatsapp}
+                onChange={(e) => setClientWhatsapp(e.target.value)}
+                placeholder="0812xxxxxxxx"
+              />
+            </Field>
+          </div>
+
+          <div className="space-y-2.5">
+            <p className="text-xs font-semibold text-[var(--adm-ink)]">
+              Pilih Paket Sistem Tamu
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    id: "qr-checkin" as const,
+                    title: "QR Check-In",
+                    price: "Rp250rb · Maks. 300 Tamu",
+                    desc: "E-Ticket QR unik, scanner kamera HP, buku tamu hadir, & export Excel (.CSV).",
+                  },
+                  {
+                    id: "dashboard-pro" as const,
+                    title: "Dashboard Tamu Pro",
+                    price: "Rp550rb · Maks. 1.000 Tamu",
+                    desc: "Semua fitur QR + VIP & nomor meja, suvenir, Import CSV, Multi-Operator WO, & Layar Sapaan TV.",
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = dashboardTier === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDashboardTier(opt.id)}
+                    className={`rounded-[8px] border p-4 text-left transition ${
+                      active
+                        ? "border-[var(--adm-accent)] bg-[var(--adm-accent-soft)]"
+                        : "border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] hover:border-[var(--adm-ink-muted)]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-[var(--adm-ink)]">
+                        {opt.title}
+                      </p>
+                      <span
+                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                          active
+                            ? "border-[var(--adm-accent)] bg-[var(--adm-accent)] text-white"
+                            : "border-[var(--adm-border)] bg-white"
+                        }`}
+                      >
+                        {active ? <Check className="h-2.5 w-2.5" /> : null}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium text-[var(--adm-accent)]">
+                      {opt.price}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--adm-ink-muted)]">
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="max-w-xs">
+            <Field label="Masa Aktif Link">
+              <Select
+                value={String(dashboardActiveMonths)}
+                onChange={(e) =>
+                  setDashboardActiveMonths(Number(e.target.value))
+                }
+              >
+                <option value="3">3 Bulan</option>
+                <option value="6">6 Bulan (Rekomendasi)</option>
+                <option value="12">12 Bulan</option>
+              </Select>
+            </Field>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--adm-border)] pt-4">
+            <p className="text-xs text-[var(--adm-ink-muted)]">
+              Setelah dibuat, link otomatis siap disalin di menu Tracking Klien.
+            </p>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={pending || clientLabel.trim().length < 2}
+            >
+              {pending ? "Membuat..." : "Buat Link Dashboard"}
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   // ==================== VIEW: CREATE LINK ====================
   if (view === "create") {
