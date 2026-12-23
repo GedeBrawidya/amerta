@@ -334,6 +334,51 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "urutan": 6,
     "created_at": "2026-12-24T00:00:00.000Z",
     "updated_at": "2026-12-24T00:00:00.000Z"
+  },
+  {
+    "id": "prod-nila-pendopo",
+    "nama": "Nila Pendopo",
+    "slug": "nila-pendopo",
+    "gaya": [
+      "jawa",
+      "luxury"
+    ],
+    "harga": 229000,
+    "harga_promo": 199000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Keraton Kekinian",
+    "featured_promo": true,
+    "jumlah_terjual": 0,
+    "override_best_seller": false,
+    "media": [
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798048875/04-kn-joglo-pendopo-sketch.webp",
+        "alt": "Sketsa Joglo Pendopo undangan Nila Pendopo"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798048832/03-kn-gebyok-arch-frame.webp",
+        "alt": "Bingkai Gebyok undangan Nila Pendopo"
+      }
+    ],
+    "deskripsi": "Undangan pernikahan digital Javanese Heritage Editorial dengan sentuhan kekinian. Pembuka tirai teatrikal tersibak kiri-kanan, panggung hero 4 lapis (pegunungan berkabut, joglo pendopo, payung susun, bingkai gebyok), palet nila indigo & emas prada, serta alur editorial yang tenang.",
+    "fitur": [
+      "Pembuka Tirai Teatrikal Tersibak Kiri-Kanan",
+      "Hero 4 Lapis: Pegunungan, Joglo Pendopo, Payung Susun & Gebyok",
+      "Split-Screen Editorial Desktop & Mobile Viewport",
+      "Esai Kisah Cinta 4 Bab & Countdown Sinematik",
+      "Dress Code Palet Warna Interaktif (Nila, Prada, Sogan)",
+      "RSVP Underline-Only, Galeri Lightbox & Amplop Digital",
+      "Audio Latar Gamelan Slendro (Fallback Otomatis)"
+    ],
+    "link_demo": "/demo/nila-pendopo",
+    "status": "published",
+    "urutan": 7,
+    "created_at": "2026-12-24T00:00:00.000Z",
+    "updated_at": "2026-12-24T00:00:00.000Z"
   }
 ];
 

@@ -5,6 +5,7 @@ export type TemplateKey =
   | "sekar-kedaton"
   | "puri-udayana"
   | "villa-oliva"
+  | "nila-pendopo"
   | "yunshan-noir"
   | "yunshan-pavilion"
   | "casa-bellini"
@@ -71,6 +72,17 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["villa-oliva", "maison-verre"],
     productIds: ["prod-villa-oliva"],
+    defaultMaxPhotos: 20,
+    supportsCoverVideo: false,
+    supportsDressCode: true,
+    supportsStoryPhotos: false,
+  },
+  {
+    key: "nila-pendopo",
+    label: "Nila Pendopo",
+    packageTier: "premium",
+    slugs: ["nila-pendopo", "kraton-nila"],
+    productIds: ["prod-nila-pendopo"],
     defaultMaxPhotos: 20,
     supportsCoverVideo: false,
     supportsDressCode: true,

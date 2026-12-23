@@ -59,6 +59,7 @@ async function ClientPortalContent({
   const isVillaOliva = resolvedKey === "villa-oliva";
   const isCasaBellini = resolvedKey === "casa-bellini";
   const isChateauSolis = resolvedKey === "chateau-solis";
+  const isNilaPendopo = resolvedKey === "nila-pendopo";
   const isChinese =
     resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
   const akadParts = (submission.akad_info || "").split("·").map((s) => s.trim());
@@ -97,6 +98,8 @@ async function ClientPortalContent({
       ? "Upacara Pawiwahan"
       : isChinese
       ? "Upacara Tea Pai & Pemberkatan"
+      : isNilaPendopo
+      ? "Upacara Panggih & Ijab / Pemberkatan"
       : isChateauSolis
       ? "Ceremony & Vows"
       : isVillaOliva
@@ -112,6 +115,8 @@ async function ClientPortalContent({
     event1Address: akadParts[3] || "",
     resepsiTitle: isBalinese
       ? "Resepsi"
+      : isNilaPendopo
+      ? "Walimatul Ursy / Ngunduh Mantu & Resepsi"
       : isChateauSolis
       ? "Sunset Reception"
       : isVillaOliva || isCasaBellini
@@ -150,6 +155,14 @@ async function ClientPortalContent({
           { hex: "#D9C9B6", name: "Warm Sand" },
           { hex: "#EFE7DC", name: "Porcelain Cream" },
           { hex: "#6B6251", name: "Olive Umber" },
+        ]
+      : isNilaPendopo
+      ? [
+          { hex: "#141D2B", name: "Nila Keraton" },
+          { hex: "#C5A059", name: "Prada Gold" },
+          { hex: "#E7DEC8", name: "Gading Halus" },
+          { hex: "#7A563C", name: "Sogan Teduh" },
+          { hex: "#6D7682", name: "Abu Merapi" },
         ]
       : isChateauSolis
       ? [

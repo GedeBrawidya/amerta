@@ -56,6 +56,7 @@ async function DemoContent({
   const isVillaOliva = resolvedKey === "villa-oliva";
   const isCasaBellini = resolvedKey === "casa-bellini";
   const isChateauSolis = resolvedKey === "chateau-solis";
+  const isNilaPendopo = resolvedKey === "nila-pendopo";
   const isChinese =
     resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
   const isEditorialTrio = isVillaOliva || isCasaBellini || isChateauSolis;
@@ -347,13 +348,73 @@ async function DemoContent({
     backLabel: "Kembali ke Katalog",
   };
 
+  const nilaOverrides: Partial<InvitationData> = isNilaPendopo
+    ? {
+        coupleTitle: "Raka & Sekar",
+        monogram: "R & S",
+        eventDateLabel: sixMonthsAhead.toLocaleDateString("id-ID", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+        eventLocationLabel: "Pendopo Ageng, Yogyakarta",
+        quote3Lines:
+          "Sebagaimana dua sisi yang saling melengkapi dalam satu harmoni, semoga langkah kami senantiasa rukun, teduh, dan berumur panjang dalam kasih yang tak lekang oleh waktu.",
+        quoteSource: "Serat Tresna · Yogyakarta",
+        groomName: "Raka Mahendra, S.T.",
+        groomParents: "Putra pertama Bapak Suryo Mahendra & Ibu Endang Pratiwi",
+        brideName: "Sekar Kinanti, S.Ars.",
+        brideParents: "Putri kedua Bapak Bambang Kusumo & Ibu Retno Wulandari",
+        loveStories: [
+          {
+            year: "2021",
+            title: "Pertemuan di Sudut Kota",
+            body: "Sore itu hujan turun pelan di sebuah kedai kopi kecil dekat alun-alun. Dua orang asing berbagi satu payung dan satu obrolan ringan yang terasa seperti sudah saling mengenal sejak lama.",
+          },
+          {
+            year: "2022",
+            title: "Tumbuh dalam Teduh",
+            body: "Hari-hari berikutnya diisi percakapan panjang dan jalan kaki sore. Tanpa tergesa, kami belajar bahwa rasa nyaman adalah bentuk cinta yang paling jujur.",
+          },
+          {
+            year: "2025",
+            title: "Restu Dua Keluarga",
+            body: "Dengan hati yang mantap, kami memperkenalkan satu sama lain pada keluarga masing-masing. Restu itu hadir dengan sangat sederhana dan menenangkan.",
+          },
+          {
+            year: "2026",
+            title: "Melangkah Menuju Pendopo",
+            body: "Kini kami bersiap melangkah bersama di Pendopo Ageng, Yogyakarta. Kehadiran dan doa Anda adalah hadiah paling indah bagi kami.",
+          },
+        ],
+        akadTitle: "Upacara Panggih & Ijab / Pemberkatan",
+        akadInfo: `${sixMonthsAhead.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · 08.30 – 10.30 WIB · Pendopo Ageng, Jl. Rotowijayan No. 12, Kraton, Yogyakarta`,
+        resepsiTitle: "Walimatul Ursy / Ngunduh Mantu & Resepsi",
+        resepsiInfo: `${sixMonthsAhead.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · 18.30 – 21.00 WIB · Bangsal Kencana, Jl. Rotowijayan No. 12, Kraton, Yogyakarta`,
+        dressCodeColors: [
+          { hex: "#141D2B", name: "Nila Keraton" },
+          { hex: "#C5A059", name: "Prada Gold" },
+          { hex: "#E7DEC8", name: "Gading Halus" },
+          { hex: "#7A563C", name: "Sogan Teduh" },
+          { hex: "#6D7682", name: "Abu Merapi" },
+        ],
+        closingQuote:
+          "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu bagi langkah baru kami.",
+        closingQuoteSource: "Matur Nuwun · Dengan Hormat",
+        closingHashtag: "KratonNilaRakaSekar",
+        bankAccountText:
+          "BCA · 8210493756 · a.n. Raka Mahendra\nBRI · 023101004582539 · a.n. Sekar Kinanti",
+      }
+    : {};
+
   return (
     <TemplateLiveEditor
       mode="demo"
       templateSlug={product.slug}
       productId={product.id}
       productName={product.nama}
-      initialData={demoData}
+      initialData={{ ...demoData, ...nilaOverrides }}
       product={product}
     />
   );
