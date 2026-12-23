@@ -1,5 +1,26 @@
 import type { GiftAccount } from "@/components/templates/core/invitation-types";
 
+/**
+ * Curated copperplate etchings & cotton paper textures (zero couple photos —
+ * strictly letterpress stationery engravings shared across editorial suites).
+ */
+export const CASA_BELLINI_ASSETS = {
+  swansEtching:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046525/01-mv-swans-etching.webp",
+  oliveCrest:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046525/02-mv-olive-crest.webp",
+  conservatoryArch:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046525/03-mv-conservatory-arch.webp",
+  pocketWatch:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046526/05-mv-pocket-watch.webp",
+  waxEnvelope:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046526/07-mv-wax-envelope.webp",
+  oliveDivider:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046526/08-mv-olive-divider.webp",
+  bgLimestonePaper:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046532/10-mv-bg-limestone-paper.webp",
+} as const;
+
 export interface CasaBelliniGuestbookEntry {
   id: string;
   name: string;

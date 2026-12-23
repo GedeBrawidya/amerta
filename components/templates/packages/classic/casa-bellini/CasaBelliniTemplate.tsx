@@ -36,6 +36,7 @@ import {
 } from "@/components/templates/core/gift-utils";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import {
+  CASA_BELLINI_ASSETS,
   CASA_BELLINI_DEFAULT_GIFT_ACCOUNTS,
   CASA_BELLINI_DEFAULT_STORIES,
   CASA_BELLINI_DEMO_DEFAULTS,
@@ -200,11 +201,25 @@ function getInitials(name: string): string {
    Inline SVG engravings & paper helpers (zero image assets)
    ============================================================ */
 
-function PaperGrainOverlay({ glow = false }: { glow?: boolean }) {
+function PaperGrainOverlay({
+  glow = false,
+  paper = false,
+}: {
+  glow?: boolean;
+  paper?: boolean;
+}) {
   const uid = useId().replace(/:/g, "");
   const filterId = `cb-grain-${uid}`;
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {paper && (
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-50 mix-blend-multiply"
+          style={{
+            backgroundImage: `url(${CASA_BELLINI_ASSETS.bgLimestonePaper})`,
+          }}
+        />
+      )}
       {glow && (
         <div
           className="absolute inset-0"
@@ -337,17 +352,17 @@ function SprigDivider({ dark = false }: { dark?: boolean }) {
       whileInView={{ opacity: 1, scaleX: 1 }}
       viewport={REVEAL_VIEWPORT}
       transition={{ duration: 0.9, ease: EASE_PRESS }}
-      className="mx-auto flex origin-center items-center justify-center gap-3"
-      style={{ color: dark ? BRONZE : BRONZE_DEEP }}
+      className="mx-auto flex origin-center items-center justify-center"
     >
-      <span className="h-px w-14 bg-current opacity-45" />
-      <svg viewBox="0 0 36 16" fill="none" aria-hidden="true" className="h-4 w-9 opacity-85">
-        <path d="M2 8H34" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.7" />
-        <path d="M18 8C16 4 13 3 11 4C12.5 6.5 15 8 18 8Z" fill="currentColor" fillOpacity="0.7" />
-        <path d="M18 8C20 4 23 3 25 4C23.5 6.5 21 8 18 8Z" fill="currentColor" fillOpacity="0.7" />
-        <circle cx="18" cy="8" r="1.6" fill="currentColor" />
-      </svg>
-      <span className="h-px w-14 bg-current opacity-45" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={CASA_BELLINI_ASSETS.oliveDivider}
+        alt=""
+        aria-hidden="true"
+        className={`pointer-events-none h-6 w-auto max-w-[180px] select-none object-contain ${
+          dark ? "invert opacity-45" : "opacity-75 mix-blend-multiply"
+        }`}
+      />
     </motion.div>
   );
 }
@@ -912,7 +927,7 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
       return;
     }
     setPhase("opening");
-    window.setTimeout(() => setPhase("opened"), 1000);
+    window.setTimeout(() => setPhase("opened"), 1420);
   };
 
   const handleCopy = async (text: string, key: string, label: string) => {
@@ -1060,9 +1075,31 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
           <span>{toRoman(eventYearNum)}</span>
         </div>
 
+        {/* Subtle architectural engraving grounded at bottom of plinth */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={CASA_BELLINI_ASSETS.conservatoryArch}
+            alt=""
+            aria-hidden="true"
+            className="h-[46vh] w-auto select-none object-contain object-bottom opacity-[0.14] brightness-125"
+          />
+        </div>
+
         {/* Sculptural lockup */}
         <div className="relative z-10 flex max-w-2xl flex-col items-center px-14 text-center">
-          <PrinterMark className="h-16 w-auto" />
+          <div className="relative flex h-24 w-24 items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={CASA_BELLINI_ASSETS.oliveCrest}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none h-full w-full select-none object-contain opacity-80 brightness-125"
+            />
+            <span className="absolute inset-0 flex items-center justify-center font-cinzel text-sm uppercase tracking-[0.16em] text-[#E5C790]">
+              {monogram}
+            </span>
+          </div>
           <h2
             className="mt-8 font-serif leading-[0.98] tracking-[-0.02em]"
             style={{ fontSize: "clamp(3rem, 4.5vw, 4.8rem)" }}
@@ -1129,112 +1166,199 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
           />
         )}
 
-        {/* ---------- Scene 0 — Wax-sealed Envelope Cover ---------- */}
+        {/* ---------- Scene 0 — Realistic 3D Wax-Sealed Envelope ---------- */}
         {phase !== "opened" && (
           <div
             className={`fixed inset-0 z-50 overflow-hidden lg:absolute ${
               phase === "opening" ? "pointer-events-none" : ""
             }`}
+            style={{ perspective: "1200px" }}
           >
-            {/* Top flap panel (V fold) */}
+            {/* Inner Ivory Stationery Card rising out of the pocket as flap opens */}
             <motion.div
-              className="absolute inset-x-0 top-0 z-10 h-[46%]"
+              aria-hidden="true"
+              className="absolute inset-x-6 bottom-10 top-14 z-[15] flex flex-col items-center justify-center border border-[#1E1815]/15 px-6 text-center shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
+              style={{ backgroundColor: IVORY }}
+              initial={{ y: "28%", opacity: 0 }}
+              animate={
+                phase === "opening"
+                  ? { y: ["-6%", "-18%"], opacity: [1, 0] }
+                  : { y: "28%", opacity: 0 }
+              }
+              transition={{
+                duration: 0.95,
+                delay: 0.42,
+                ease: EASE_PRESS,
+              }}
+            >
+              <PaperGrainOverlay paper />
+              <div className="relative z-10 border border-[#1E1815]/15 px-6 py-8">
+                <p
+                  className="font-mono text-[8.5px] uppercase tracking-[0.28em]"
+                  style={{ color: BRONZE_DEEP }}
+                >
+                  The Wedding Edition
+                </p>
+                <p className="mt-3 font-serif text-3xl italic text-[#1E1815]">
+                  {coupleTitle}
+                </p>
+                <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.22em] text-[#5D524A]">
+                  {eventDateLabel}
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Bottom Espresso Pocket (drops away smoothly after card slides out) */}
+            <motion.div
+              className="absolute inset-0 z-20"
               style={{ backgroundColor: INK }}
-              animate={{ y: phase === "opening" ? "-105%" : 0 }}
-              transition={{ duration: 0.95, ease: EASE_PRESS }}
+              animate={
+                phase === "opening"
+                  ? { y: "105%", opacity: 0.92 }
+                  : { y: 0, opacity: 1 }
+              }
+              transition={{
+                duration: 0.85,
+                delay: 0.52,
+                ease: EASE_PRESS,
+              }}
             >
               <PaperGrainOverlay glow />
-              <div
-                className="absolute inset-0"
-                style={{
-                  clipPath: "polygon(0 0, 100% 0, 50% 100%)",
-                  backgroundColor: "#211A17",
-                }}
-              />
+              {/* Diagonal side & bottom envelope folds */}
               <svg
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full"
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
+              >
+                <polygon
+                  points="0,0 50,47 0,100"
+                  fill="#1C1614"
+                  fillOpacity="0.65"
+                />
+                <polygon
+                  points="100,0 50,47 100,100"
+                  fill="#1C1614"
+                  fillOpacity="0.65"
+                />
+                <polygon
+                  points="0,100 50,47 100,100"
+                  fill="#16110F"
+                  fillOpacity="0.85"
+                />
+                <polyline
+                  points="0,100 50,47 100,100"
+                  fill="none"
+                  stroke={BRONZE}
+                  strokeOpacity="0.32"
+                  strokeWidth="0.35"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </motion.div>
+
+            {/* Top Triangular Flap — hinges upward in true 3D rotateX */}
+            <motion.div
+              className="absolute inset-x-0 top-0 z-30 h-[48%]"
+              style={{
+                transformOrigin: "top center",
+                transformStyle: "preserve-3d",
+              }}
+              animate={
+                phase === "opening"
+                  ? { rotateX: -175, opacity: 0.25 }
+                  : { rotateX: 0, opacity: 1 }
+              }
+              transition={{
+                duration: 0.78,
+                delay: 0.14,
+                ease: EASE_PRESS,
+              }}
+            >
+              {/* Outer flap face */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                  background:
+                    "linear-gradient(180deg, #271F1B 0%, #1D1714 100%)",
+                  backfaceVisibility: "hidden",
+                }}
+              >
+                <PaperGrainOverlay />
+              </div>
+              <svg
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                style={{ backfaceVisibility: "hidden" }}
               >
                 <polyline
                   points="0,0 50,100 100,0"
                   fill="none"
                   stroke={BRONZE}
-                  strokeOpacity="0.5"
-                  strokeWidth="0.35"
+                  strokeOpacity="0.58"
+                  strokeWidth="0.4"
                   vectorEffect="non-scaling-stroke"
                 />
               </svg>
-              {/* Fold shadow beneath the flap */}
+              {/* Inner flap liner (visible as it flips open) */}
               <div
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-8 translate-y-full"
+                className="absolute inset-0"
+                style={{
+                  clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                  backgroundColor: "#2C221D",
+                  transform: "rotateX(180deg)",
+                  backfaceVisibility: "hidden",
+                }}
+              />
+              {/* Soft crease drop shadow below flap */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-10 translate-y-full"
                 style={{
                   clipPath: "polygon(0 0, 100% 0, 50% 100%)",
                   background:
-                    "linear-gradient(to bottom, rgba(0,0,0,0.35), transparent)",
+                    "linear-gradient(to bottom, rgba(0,0,0,0.45), transparent)",
+                  backfaceVisibility: "hidden",
                 }}
               />
             </motion.div>
 
-            {/* Bottom envelope body */}
+            {/* Overlay: Wax Seal (pops & rotates off) + Cover Text */}
             <motion.div
-              className="absolute inset-x-0 bottom-0 h-[54%]"
-              style={{ backgroundColor: INK }}
-              animate={{ y: phase === "opening" ? "105%" : 0 }}
-              transition={{ duration: 0.95, ease: EASE_PRESS }}
-            >
-              <PaperGrainOverlay />
-              <svg
-                aria-hidden="true"
-                className="absolute inset-0 h-full w-full"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-              >
-                <polyline
-                  points="0,100 50,0 100,100"
-                  fill="none"
-                  stroke={BRONZE}
-                  strokeOpacity="0.28"
-                  strokeWidth="0.35"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <polyline
-                  points="0,12 50,0 100,12"
-                  fill="none"
-                  stroke={BRONZE}
-                  strokeOpacity="0.18"
-                  strokeWidth="0.35"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            </motion.div>
-
-            {/* Overlay: seal + text (fades on open) */}
-            <motion.div
-              className="absolute inset-0 z-20 flex flex-col text-center text-[#F6F1E7]"
+              className="absolute inset-0 z-40 flex flex-col text-center text-[#F6F1E7]"
               animate={{
                 opacity: phase === "opening" ? 0 : 1,
-                scale: phase === "opening" ? 0.92 : 1,
+                y: phase === "opening" ? 10 : 0,
               }}
-              transition={{ duration: 0.3, ease: EASE_PRESS }}
+              transition={{ duration: 0.28, ease: EASE_PRESS }}
             >
-              <div className="flex h-[46%] flex-col items-center justify-start pt-10">
+              <div className="flex h-[48%] flex-col items-center justify-start pt-10">
                 <p
                   className="font-mono text-[9px] uppercase tracking-[0.3em]"
                   style={{ color: BRONZE }}
                 >
                   Casa Bellini · An Invitation
                 </p>
-                <PrinterMark className="mt-3 h-10 w-auto opacity-80" />
+                <PrinterMark className="mt-3 h-10 w-auto opacity-85" />
               </div>
 
-              <div className="pointer-events-auto absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2">
+              <motion.div
+                className="pointer-events-auto absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2"
+                animate={
+                  phase === "opening"
+                    ? { scale: 1.15, rotate: -16, opacity: 0 }
+                    : { scale: 1, rotate: 0, opacity: 1 }
+                }
+                transition={{ duration: 0.26, ease: EASE_PRESS }}
+              >
                 <WaxSeal monogram={monogram} interactive onClick={handleOpenInvitation} />
-              </div>
+              </motion.div>
 
-              <div className="flex h-[54%] flex-col items-center justify-end px-8 pb-10 pt-14">
+              <div className="flex h-[52%] flex-col items-center justify-end px-8 pb-10 pt-14">
                 <p
                   className="font-mono text-[9px] uppercase tracking-[0.3em]"
                   style={{ color: BRONZE }}
@@ -1280,7 +1404,17 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
             className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden px-7 py-10 text-center"
             style={{ backgroundColor: IVORY }}
           >
-            <PaperGrainOverlay />
+            <PaperGrainOverlay paper />
+            {/* Subtle grounded architectural arch engraving behind hero */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={CASA_BELLINI_ASSETS.conservatoryArch}
+                alt=""
+                aria-hidden="true"
+                className="h-[44vh] w-auto select-none object-contain object-bottom opacity-[0.12] mix-blend-multiply"
+              />
+            </div>
             <motion.div
               variants={heroVariants}
               initial={prefersReduced ? false : "hide"}
@@ -1364,7 +1498,7 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
               className="relative overflow-hidden px-7 py-20 text-center"
               style={{ backgroundColor: TRAVERTINE }}
             >
-              <PaperGrainOverlay />
+              <PaperGrainOverlay paper />
               <motion.div
                 variants={STAGGER_CONTAINER}
                 initial="hidden"
@@ -1372,19 +1506,19 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
                 viewport={REVEAL_VIEWPORT}
                 className="relative z-10 mx-auto max-w-[330px]"
               >
-                <motion.span
-                  variants={FADE_UP_ITEM}
-                  aria-hidden="true"
-                  className="block font-serif text-[7rem] leading-[0.6]"
-                  style={{ color: `${BRONZE}59` }}
-                >
-                  “
-                </motion.span>
+                <motion.div variants={FADE_UP_ITEM} className="mb-6">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={CASA_BELLINI_ASSETS.swansEtching}
+                    alt="Ukiran sepasang angsa klasik"
+                    className="mx-auto h-24 w-auto select-none object-contain opacity-85 mix-blend-multiply"
+                  />
+                </motion.div>
                 <motion.blockquote
                   variants={FADE_UP_ITEM}
-                  className="mt-4 font-serif text-lg leading-relaxed text-[#5D524A]"
+                  className="font-serif text-lg leading-relaxed text-[#5D524A]"
                 >
-                  {renderQuote()}
+                  “{renderQuote()}”
                 </motion.blockquote>
                 {quoteSource && (
                   <motion.p
@@ -1417,7 +1551,6 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
                   name: groomName,
                   parents: groomParents,
                   ig: data.groomInstagram,
-                  initial: getFirstName(groomName).charAt(0).toUpperCase(),
                 },
                 null,
                 {
@@ -1426,7 +1559,6 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
                   name: brideName,
                   parents: brideParents,
                   ig: data.brideInstagram,
-                  initial: getFirstName(brideName).charAt(0).toUpperCase(),
                 },
               ].map((person, idx) =>
                 person ? (
@@ -1448,14 +1580,6 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
                     }}
                   >
                     <CornerNotches bg={INK} />
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute -top-6 select-none font-serif text-[9.5rem] italic leading-none opacity-[0.06] ${
-                        person.side === "left" ? "left-3" : "right-3"
-                      }`}
-                    >
-                      {person.initial}
-                    </span>
                     <p
                       className="relative font-mono text-[9px] uppercase tracking-[0.28em]"
                       style={{ color: BRONZE }}
@@ -1522,7 +1646,7 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
               className="relative overflow-hidden px-7 py-20"
               style={{ backgroundColor: IVORY }}
             >
-              <PaperGrainOverlay />
+              <PaperGrainOverlay paper />
               <div className="relative z-10 mx-auto max-w-[340px]">
                 <div className="mb-8 text-center">
                   <p
@@ -1741,7 +1865,7 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
             className="relative overflow-hidden px-7 py-20 text-center"
             style={{ backgroundColor: IVORY }}
           >
-            <PaperGrainOverlay />
+            <PaperGrainOverlay paper />
             <div className="relative z-10 mx-auto max-w-[330px]">
               <div
                 className="flex items-center justify-center gap-5"
@@ -1750,7 +1874,12 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
                 <span className="font-serif text-lg tabular-nums">
                   ({yearParts.left})
                 </span>
-                <EngravedStar className="h-14 w-14" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={CASA_BELLINI_ASSETS.pocketWatch}
+                  alt="Sketsa jam saku antik"
+                  className="h-20 w-auto select-none object-contain opacity-85 mix-blend-multiply"
+                />
                 <span className="font-serif text-lg tabular-nums">
                   ({yearParts.right})
                 </span>
@@ -1815,7 +1944,7 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
             className="relative overflow-hidden px-7 py-20 text-center"
             style={{ backgroundColor: TRAVERTINE }}
           >
-            <PaperGrainOverlay />
+            <PaperGrainOverlay paper />
             <div className="relative z-10 mx-auto max-w-[340px]">
               <div
                 className="flex items-center justify-between gap-3 border-y py-3"
@@ -1941,7 +2070,7 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
             className="relative overflow-hidden px-7 py-20"
             style={{ backgroundColor: IVORY }}
           >
-            <PaperGrainOverlay />
+            <PaperGrainOverlay paper />
             <div className="relative z-10 mx-auto max-w-[330px]">
               <div className="text-center">
                 <p
@@ -2138,8 +2267,14 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
             className="relative overflow-hidden px-7 py-20 text-center"
             style={{ backgroundColor: TRAVERTINE }}
           >
-            <PaperGrainOverlay />
+            <PaperGrainOverlay paper />
             <div className="relative z-10 mx-auto max-w-[330px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={CASA_BELLINI_ASSETS.waxEnvelope}
+                alt="Sketsa amplop berpita dan segel lilin"
+                className="mx-auto mb-5 h-20 w-auto select-none object-contain opacity-85 mix-blend-multiply"
+              />
               <p
                 className="font-mono text-[9px] uppercase tracking-[0.28em]"
                 style={{ color: BRONZE_DEEP }}
@@ -2281,12 +2416,16 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
               <CornerNotches bg={INK} />
             </div>
             <div className="relative z-10 mx-auto max-w-[310px]">
-              <div
-                className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border"
-                style={{ borderColor: `${BRONZE}b3` }}
-              >
+              <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={CASA_BELLINI_ASSETS.oliveCrest}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none h-full w-full select-none object-contain opacity-85 brightness-125"
+                />
                 <span
-                  className="font-cinzel text-lg uppercase tracking-[0.14em]"
+                  className="absolute inset-0 flex items-center justify-center font-cinzel text-base uppercase tracking-[0.14em]"
                   style={{ color: "#E5C790" }}
                 >
                   {monogram}

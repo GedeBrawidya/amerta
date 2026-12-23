@@ -1107,39 +1107,49 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
               style={ivoryTexture}
             />
+            {/* Back Layer A — Soft cover photo (behind mountains, joglo, and gate) */}
             {coverPhoto && (
-              <div className="pointer-events-none absolute inset-x-[10%] bottom-0 top-[8%] overflow-hidden rounded-t-full">
+              <div className="pointer-events-none absolute inset-x-[10%] bottom-0 top-[8%] z-0 overflow-hidden rounded-t-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={coverPhoto}
                   alt=""
                   aria-hidden="true"
-                  className="h-full w-full object-cover opacity-40"
+                  className="h-full w-full object-cover opacity-28"
                 />
-                <div className="absolute inset-0 bg-[#F4EFE4]/45" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#F4EFE4]/40 via-[#F4EFE4]/50 to-[#F4EFE4]/90" />
               </div>
             )}
 
-            {/* Layer 1 — Mountains (parallax, grounded at bottom) */}
+            {/* Back Layer B — Gebyok gate behind mountains & joglo with soft opacity */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={NILA_PENDOPO_ASSETS.gebyokFrame}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-[10%] -top-[6%] z-[1] h-[112%] w-[120%] max-w-none select-none object-fill opacity-35 mix-blend-multiply"
+            />
+
+            {/* Mid Layer 1 — Mountains (parallax, grounded at bottom, in front of gate & photo) */}
             <motion.div
               style={{ y: mountainsY }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[58%] items-end"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex h-[58%] items-end"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={NILA_PENDOPO_ASSETS.javaMountains}
                 alt=""
                 aria-hidden="true"
-                className="h-full w-full select-none object-cover object-bottom opacity-[0.38] mix-blend-multiply"
+                className="h-full w-full select-none object-cover object-bottom opacity-65 mix-blend-multiply"
               />
             </motion.div>
 
-            {/* Layer 2 — Joglo Pendopo */}
+            {/* Mid Layer 2 — Joglo Pendopo (crisp foreground centerpiece at bottom) */}
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-              animate={{ opacity: 0.88, y: 0 }}
+              animate={{ opacity: 0.95, y: 0 }}
               transition={{ duration: 1.1, delay: 0.3, ease: EASE_KRATON }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] flex justify-center"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -1150,17 +1160,8 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               />
             </motion.div>
 
-            {/* Layer 3 — Payung Susun pair */}
-            <PayungPair tone="light" inset />
-
-            {/* Layer 4 — Gebyok gate: bleeds flush to viewport edges */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={NILA_PENDOPO_ASSETS.gebyokFrame}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-[10%] -top-[6%] h-[112%] w-[120%] max-w-none select-none object-fill opacity-95 mix-blend-multiply"
-            />
+            {/* Mid Layer 3 — Payung Susun pair */}
+            <PayungPair tone="light" inset className="z-[4]" />
 
             {/* Typography sits inside the gate's arched opening */}
             <div className="relative z-10 flex flex-col items-center px-10 pt-[22dvh]">
