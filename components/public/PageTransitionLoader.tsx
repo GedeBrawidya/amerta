@@ -5,6 +5,11 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+function isCatalogFlowPath(path: string): boolean {
+  const clean = path.split("?")[0]?.split("#")[0] ?? "";
+  return clean === "/catalog" || clean.startsWith("/catalog/") || clean === "/demo" || clean.startsWith("/demo/");
+}
+
 export function PageTransitionLoader({
   logoUrl,
   brandName = "Elve",
@@ -15,7 +20,7 @@ export function PageTransitionLoader({
   const pathname = usePathname();
   const router = useRouter();
   const pathnameRef = useRef(pathname);
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(() => !isCatalogFlowPath(pathname));
 
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<HTMLDivElement | null>(null);
@@ -117,8 +122,12 @@ export function PageTransitionLoader({
     });
   }, []);
 
-  // Run once on initial page load / refresh
+  // Run once on initial page load / refresh (skip on catalog / demo flow)
   useEffect(() => {
+    if (isCatalogFlowPath(pathnameRef.current)) {
+      setVisible(false);
+      return;
+    }
     const id = window.setTimeout(() => {
       playSequence();
     }, 0);
@@ -168,6 +177,14 @@ export function PageTransitionLoader({
       if (resolved.origin !== window.location.origin) return;
       if (resolved.pathname === window.location.pathname) return;
 
+      // Skip green curtain completely for catalog / demo navigation
+      if (
+        isCatalogFlowPath(window.location.pathname) ||
+        isCatalogFlowPath(resolved.pathname)
+      ) {
+        return;
+      }
+
       const prefersReduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
       ).matches;
@@ -196,6 +213,17 @@ export function PageTransitionLoader({
       const customEvent = e as CustomEvent<{ href?: string }>;
       const href = customEvent.detail?.href;
       if (!href) return;
+
+      if (
+        isCatalogFlowPath(pathnameRef.current) ||
+        isCatalogFlowPath(href)
+      ) {
+        router.push(href);
+        if (!href.includes("#")) {
+          window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+        }
+        return;
+      }
 
       playSequence(() => {
         router.push(href);
@@ -233,7 +261,7 @@ export function PageTransitionLoader({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [visible, skipCurtain]);
 
-  if (!visible) {
+  if (!visible || isCatalogFlowPath(pathname)) {
     return null;
   }
 

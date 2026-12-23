@@ -191,40 +191,52 @@ export async function getRawDataBundle() {
     };
   }
 
-  const [store, settingsRows, productRows, reviewRows, faqRows] = await Promise.all([
-    readLocalStore(),
-    pg<SiteSettings[]>`
-      SELECT id, brand_name, logo_url, footer_logo_url, favicon_url, accent_color,
-             tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
-             hero_subheadline, hero_scroll_label, whatsapp_number, cta_navbar_text,
-             cta_footer_text, cta_modal_text, wa_template_general, wa_template_product,
-             keunggulan_items, footer_cta_title, instagram_url, email, service_hours,
-             copyright_text, updated_at, updated_by
-      FROM site_settings
-      WHERE id = 'default'
-      LIMIT 1
-    `,
-    pg<Product[]>`
-      SELECT id, nama, slug, gaya, harga, harga_promo, promo_aktif, promo_mulai,
-             promo_selesai, label_promo, featured_promo, jumlah_terjual,
-             override_best_seller, media, deskripsi, fitur, link_demo, status,
-             urutan, created_at, updated_at
-      FROM products
-      ORDER BY urutan ASC
-    `,
-    pg<ReviewItem[]>`
-      SELECT id, nama_pasangan, kota, tanggal_acara, rating, teks, foto_url,
-             urutan, is_published, created_at
-      FROM reviews
-      ORDER BY urutan ASC
-    `,
-    pg<FaqItem[]>`
-      SELECT id, urutan, pertanyaan, jawaban, is_published, created_at
-      FROM faqs
-      ORDER BY urutan ASC
-    `,
-  ]);
-  const clientCounts = countClientsByProductId(store.client_submissions);
+  const [clientCountRows, settingsRows, productRows, reviewRows, faqRows] =
+    await Promise.all([
+      pg<{ product_id: string; count: number }[]>`
+        SELECT elem->>'product_id' AS product_id, COUNT(*)::int AS count
+        FROM amerta_kv,
+             jsonb_array_elements(COALESCE(value->'client_submissions', '[]'::jsonb)) AS elem
+        WHERE key = 'amerta_store'
+          AND elem->>'product_id' IS NOT NULL
+          AND elem->>'product_id' <> ''
+        GROUP BY elem->>'product_id'
+      `.catch(() => [] as { product_id: string; count: number }[]),
+      pg<SiteSettings[]>`
+        SELECT id, brand_name, logo_url, footer_logo_url, favicon_url, accent_color,
+               tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
+               hero_subheadline, hero_scroll_label, whatsapp_number, cta_navbar_text,
+               cta_footer_text, cta_modal_text, wa_template_general, wa_template_product,
+               keunggulan_items, footer_cta_title, instagram_url, email, service_hours,
+               copyright_text, updated_at, updated_by
+        FROM site_settings
+        WHERE id = 'default'
+        LIMIT 1
+      `,
+      pg<Product[]>`
+        SELECT id, nama, slug, gaya, harga, harga_promo, promo_aktif, promo_mulai,
+               promo_selesai, label_promo, featured_promo, jumlah_terjual,
+               override_best_seller, media, deskripsi, fitur, link_demo, status,
+               urutan, created_at, updated_at
+        FROM products
+        ORDER BY urutan ASC
+      `,
+      pg<ReviewItem[]>`
+        SELECT id, nama_pasangan, kota, tanggal_acara, rating, teks, foto_url,
+               urutan, is_published, created_at
+        FROM reviews
+        ORDER BY urutan ASC
+      `,
+      pg<FaqItem[]>`
+        SELECT id, urutan, pertanyaan, jawaban, is_published, created_at
+        FROM faqs
+        ORDER BY urutan ASC
+      `,
+    ]);
+  const clientCounts = new Map<string, number>();
+  for (const row of clientCountRows) {
+    if (row.product_id) clientCounts.set(row.product_id, row.count);
+  }
 
   const rawSettings = settingsRows[0];
   const settings: SiteSettings = rawSettings

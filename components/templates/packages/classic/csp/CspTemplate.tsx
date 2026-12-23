@@ -1,35 +1,31 @@
 "use client";
-/* eslint @next/next/no-img-element: off -- Cloudinary URLs are configured as direct invitation assets. */
 
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
+  useScroll,
+  useTransform,
 } from "motion/react";
 import {
   ArrowUp,
   CalendarPlus,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
   Gift,
+  Heart,
   MapPin,
   Menu,
+  MessageCircle,
   Pause,
   Play,
   Send,
   X,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type TouchEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
 import {
   buildGiftConfirmWaUrl,
@@ -38,49 +34,59 @@ import {
 } from "@/components/templates/core/gift-utils";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import {
-  CHINESE_CLASSIC_ASSETS,
+  CHINESE_SKETCH_ASSETS,
   INITIAL_CHINESE_GUESTBOOK,
   chineseClassicData,
   type ChineseClassicGuestbookEntry,
 } from "../cs-data";
 
-const EASE_IMPERIAL = [0.22, 1, 0.36, 1] as const;
-const GUESTBOOK_STORAGE_KEY = "elve_chinese_classic_photo_rsvp_v1";
-const MAX_GALLERY_PHOTOS = 6;
+const EASE_INK = [0.22, 1, 0.36, 1] as const;
 
-const VIDEO_EXT_PATTERN = /\.(mp4|webm|mov|m4v|avi|mkv|ogv)(\?.*|#.*)?$/i;
-const VIDEO_HOST_PATTERN =
-  /(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|vm\.tiktok\.com)/i;
+const STAGGER_CONTAINER = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.09,
+    },
+  },
+};
 
-/**
- * Rejects any video URL or video hosting link so the template stays strictly photo-only.
- */
-export function sanitizePhotoUrl(raw?: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (VIDEO_EXT_PATTERN.test(trimmed)) return null;
-  if (VIDEO_HOST_PATTERN.test(trimmed)) return null;
-  if (
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("/")
-  ) {
-    return trimmed;
-  }
+const FADE_UP_ITEM = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.72, ease: EASE_INK },
+  },
+};
+
+const NAV_ITEMS = [
+  { id: "hero", label: "Pembuka" },
+  { id: "couple", label: "Mempelai" },
+  { id: "event", label: "Jadwal" },
+  { id: "story", label: "Kisah" },
+  { id: "gallery", label: "Galeri" },
+  { id: "gift", label: "Angpao" },
+  { id: "rsvp", label: "RSVP" },
+] as const;
+
+const BLOCKED_MEDIA_PATTERN =
+  /(\.(mp4|webm|mov|m4v|avi|mkv|ogv)(\?|#|$))|(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com)/i;
+
+function sanitizePhotoUrl(raw?: string | null): string | null {
+  const url = raw?.trim();
+  if (!url) return null;
+  if (BLOCKED_MEDIA_PATTERN.test(url)) return null;
+  if (url.startsWith("/") || /^https?:\/\//i.test(url)) return url;
   return null;
 }
 
-interface ChineseClassicPhotoTemplateProps {
-  data?: Partial<InvitationData>;
-  guestName?: string;
-}
-
 function useGuzheng(audioUrl?: string) {
+  const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const playingRef = useRef(false);
 
   const stopSynth = useCallback(() => {
     if (timerRef.current !== null) {
@@ -88,206 +94,195 @@ function useGuzheng(audioUrl?: string) {
       timerRef.current = null;
     }
     if (ctxRef.current) {
-      void ctxRef.current.close().catch(() => undefined);
+      void ctxRef.current.close().catch(() => {});
       ctxRef.current = null;
     }
   }, []);
 
   const startSynth = useCallback(() => {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-
     try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
       const ctx = new AudioCtx();
       ctxRef.current = ctx;
-      const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
+
+      const notes = [293.66, 329.63, 392.0, 440.0, 493.88, 587.33, 440.0, 392.0];
       let step = 0;
 
       const pluck = () => {
-        if (!ctxRef.current || ctx.state === "closed") return;
+        if (!playingRef.current || !ctxRef.current) return;
         const now = ctx.currentTime;
-        const freq = notes[step % notes.length];
-        step += 1;
-
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-
+        osc.frequency.setValueAtTime(notes[step % notes.length], now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.045, now + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 2.3);
+        osc.stop(now + 1.7);
+        step += 1;
       };
 
       pluck();
-      timerRef.current = window.setInterval(pluck, 1900);
+      timerRef.current = window.setInterval(pluck, 1350);
     } catch {
-      // Ignore autoplay errors gracefully
+      // Ignore Web Audio blocks silently
     }
   }, []);
 
-  const start = useCallback(() => {
-    if (audioUrl && audioUrl.trim()) {
-      try {
-        if (!audioRef.current) {
-          audioRef.current = new Audio(audioUrl.trim());
-          audioRef.current.loop = true;
-          audioRef.current.volume = 0.45;
-        }
-        void audioRef.current.play().catch(() => startSynth());
-        setPlaying(true);
-        return;
-      } catch {
-        // Fallback to synth
-      }
-    }
-    startSynth();
+  const play = useCallback(() => {
+    if (playingRef.current) return;
+    playingRef.current = true;
     setPlaying(true);
+
+    if (audioUrl?.trim()) {
+      if (!audioRef.current) {
+        const el = new Audio(audioUrl.trim());
+        el.loop = true;
+        el.volume = 0.45;
+        audioRef.current = el;
+      }
+      audioRef.current.play().catch(() => {
+        startSynth();
+      });
+    } else {
+      startSynth();
+    }
   }, [audioUrl, startSynth]);
 
-  const stop = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-    stopSynth();
+  const pause = useCallback(() => {
+    playingRef.current = false;
     setPlaying(false);
+    audioRef.current?.pause();
+    stopSynth();
   }, [stopSynth]);
 
   const toggle = useCallback(() => {
-    if (playing) {
-      stop();
-    } else {
-      start();
-    }
-  }, [playing, start, stop]);
+    if (playingRef.current) pause();
+    else play();
+  }, [play, pause]);
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
+      playingRef.current = false;
+      audioRef.current?.pause();
       stopSynth();
     };
   }, [stopSynth]);
 
-  return { playing, start, stop, toggle };
+  return { playing, play, pause, toggle };
 }
 
 function useCountdown(targetIso: string) {
-  const [left, setLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [remaining, setRemaining] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
 
   useEffect(() => {
     const target = new Date(targetIso).getTime();
-    const update = () => {
-      if (Number.isNaN(target)) return;
+    const tick = () => {
       const diff = Math.max(0, target - Date.now());
-      const days = Math.floor(diff / 86_400_000);
-      const hours = Math.floor((diff / 3_600_000) % 24);
-      const minutes = Math.floor((diff / 60_000) % 60);
-      const seconds = Math.floor((diff / 1000) % 60);
-      setLeft({ days, hours, minutes, seconds });
+      setRemaining({
+        days: Math.floor(diff / 86400000),
+        hours: Math.floor((diff / 3600000) % 24),
+        minutes: Math.floor((diff / 60000) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
     };
-    update();
-    const id = window.setInterval(update, 1000);
+    tick();
+    const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [targetIso]);
 
-  return left;
+  return remaining;
 }
 
-function buildGoogleCalendarUrl(
-  title: string,
-  targetIso: string,
-  details: string,
-  location: string
-): string {
-  const start = new Date(targetIso);
-  if (Number.isNaN(start.getTime())) {
-    return "https://calendar.google.com";
-  }
-  const end = new Date(start.getTime() + 3 * 3_600_000);
+function buildCalendarUrl(title: string, dateIso: string, location: string) {
+  const start = new Date(dateIso);
+  if (Number.isNaN(start.getTime())) return "#";
+  const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
   const fmt = (d: Date) =>
-    d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: title,
     dates: `${fmt(start)}/${fmt(end)}`,
-    details,
     location,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function CornerFrames({ sizeClass = "h-9 w-9" }: { sizeClass?: string }) {
+function CornerFrames({ subtle = false }: { subtle?: boolean }) {
+  const opacity = subtle ? "opacity-35" : "opacity-55";
   return (
-    <>
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
       <img
-        src={CHINESE_CLASSIC_ASSETS.cornerFrame}
+        src={CHINESE_SKETCH_ASSETS.cornerFrame}
         alt=""
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-2 left-2 ${sizeClass} object-contain opacity-75`}
+        className={`absolute top-2.5 left-2.5 h-10 w-10 object-contain sm:h-12 sm:w-12 ${opacity}`}
       />
       <img
-        src={CHINESE_CLASSIC_ASSETS.cornerFrame}
+        src={CHINESE_SKETCH_ASSETS.cornerFrame}
         alt=""
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-2 right-2 ${sizeClass} -scale-x-100 object-contain opacity-75`}
+        className={`absolute top-2.5 right-2.5 h-10 w-10 -scale-x-100 object-contain sm:h-12 sm:w-12 ${opacity}`}
       />
       <img
-        src={CHINESE_CLASSIC_ASSETS.cornerFrame}
+        src={CHINESE_SKETCH_ASSETS.cornerFrame}
         alt=""
-        aria-hidden="true"
-        className={`pointer-events-none absolute bottom-2 left-2 ${sizeClass} -scale-y-100 object-contain opacity-75`}
+        className={`absolute bottom-2.5 left-2.5 h-10 w-10 -scale-y-100 object-contain sm:h-12 sm:w-12 ${opacity}`}
       />
       <img
-        src={CHINESE_CLASSIC_ASSETS.cornerFrame}
+        src={CHINESE_SKETCH_ASSETS.cornerFrame}
         alt=""
-        aria-hidden="true"
-        className={`pointer-events-none absolute right-2 bottom-2 ${sizeClass} -scale-100 object-contain opacity-75`}
+        className={`absolute right-2.5 bottom-2.5 h-10 w-10 -scale-x-100 -scale-y-100 object-contain sm:h-12 sm:w-12 ${opacity}`}
       />
-    </>
+    </div>
   );
 }
 
-function GroundedLanterns({ reducedMotion }: { reducedMotion: boolean | null }) {
+function HangingLanterns({ reduced }: { reduced: boolean }) {
   return (
     <div
+      className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-between border-t border-[#D4AF37]/40 px-4 sm:px-6"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between border-t border-[#D4AF37]/45 px-5 sm:px-7"
     >
       {[0, 1].map((idx) => (
         <motion.div
           key={idx}
           className="flex origin-top flex-col items-center"
           animate={
-            reducedMotion
-              ? undefined
-              : { rotate: idx === 0 ? [-1.2, 1.2, -1.2] : [1.2, -1.2, 1.2] }
-          }
-          transition={
-            reducedMotion
+            reduced
               ? undefined
               : {
-                  duration: 7.5,
-                  ease: "easeInOut",
-                  repeat: Infinity,
+                  rotate: idx === 0 ? [-1.1, 1.1, -1.1] : [1.1, -1.1, 1.1],
                 }
           }
+          transition={{
+            duration: 7.5,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
         >
-          <span className="h-3 w-[1.5px] bg-[#D4AF37]/75" />
+          <span className="h-3 w-[1.5px] bg-[#D4AF37]/65" />
           <img
-            src={CHINESE_CLASSIC_ASSETS.hangingLantern}
+            src={CHINESE_SKETCH_ASSETS.hangingLantern}
             alt=""
-            className="h-14 w-auto object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
+            className="h-16 w-auto object-contain opacity-90 sm:h-20"
           />
         </motion.div>
       ))}
@@ -295,162 +290,193 @@ function GroundedLanterns({ reducedMotion }: { reducedMotion: boolean | null }) 
   );
 }
 
-function KnotDivider({ reducedMotion }: { reducedMotion: boolean | null }) {
+function PlumDivider({
+  reduced,
+  className = "",
+}: {
+  reduced: boolean;
+  className?: string;
+}) {
   return (
     <motion.div
-      initial={reducedMotion ? undefined : { opacity: 0, scaleX: 0 }}
-      whileInView={reducedMotion ? undefined : { opacity: 1, scaleX: 1 }}
+      initial={reduced ? undefined : { opacity: 0, scaleX: 0 }}
+      whileInView={reduced ? undefined : { opacity: 1, scaleX: 1 }}
       viewport={{ once: true, amount: 0.5 }}
-      transition={{ duration: 0.7, ease: EASE_IMPERIAL }}
-      className="mx-auto mt-3 flex justify-center"
+      transition={{ duration: 0.85, ease: EASE_INK }}
+      className={`mx-auto flex w-full max-w-[240px] origin-center items-center justify-center ${className}`}
+      aria-hidden="true"
     >
       <img
-        src={CHINESE_CLASSIC_ASSETS.dividerKnot}
+        src={CHINESE_SKETCH_ASSETS.dividerPlumKnot}
         alt=""
-        aria-hidden="true"
-        className="h-5 w-44 object-contain opacity-90"
+        className="h-7 w-full object-contain opacity-80"
       />
     </motion.div>
   );
 }
 
-function CountdownUnit({
-  value,
-  label,
-  reducedMotion,
-}: {
-  value: number;
-  label: string;
-  reducedMotion: boolean | null;
-}) {
-  const display = String(value).padStart(2, "0");
-  return (
-    <div className="relative flex flex-col items-center rounded-lg border border-[#D4AF37]/35 bg-[#110D0D]/80 px-2 py-3 backdrop-blur-sm">
-      <div className="relative h-8 overflow-hidden">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={display}
-            initial={reducedMotion ? undefined : { y: -8, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reducedMotion ? undefined : { y: 8, opacity: 0 }}
-            transition={{ duration: 0.25, ease: EASE_IMPERIAL }}
-            className="block font-mono text-2xl font-semibold text-[#E7CA7E] tabular-nums"
-          >
-            {display}
-          </motion.span>
-        </AnimatePresence>
-      </div>
-      <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.28em] text-[#CBBFA8]">
-        {label}
-      </span>
-    </div>
-  );
+function getInitial(name: string): string {
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  return first.charAt(0).toUpperCase() || "囍";
 }
 
-const SECTION_NAV = [
-  { id: "ccp-hero", label: "Beranda" },
-  { id: "ccp-couple", label: "Mempelai" },
-  { id: "ccp-event", label: "Acara" },
-  { id: "ccp-story", label: "Kisah" },
-  { id: "ccp-gallery", label: "Galeri" },
-  { id: "ccp-angpao", label: "Angpao" },
-  { id: "ccp-rsvp", label: "RSVP" },
-] as const;
-
-export function CspTemplate({
-  data,
-  guestName: propGuestName,
-}: ChineseClassicPhotoTemplateProps) {
-  const reducedMotion = useReducedMotion();
+export function CspTemplate({ data }: { data: InvitationData }) {
+  const prefersReduced = Boolean(useReducedMotion());
   const base = chineseClassicData.invitation;
 
-  const inv: InvitationData = useMemo(
+  const inv = useMemo(
     () => ({
       ...base,
       ...data,
       loveStories:
-        data?.loveStories && data.loveStories.length > 0
+        data.loveStories && data.loveStories.length > 0
           ? data.loveStories
           : base.loveStories,
+      dressCodeColors:
+        data.dressCodeColors && data.dressCodeColors.length > 0
+          ? data.dressCodeColors
+          : base.dressCodeColors,
     }),
     [base, data]
   );
 
-  // Strict max 9 photo slots: 1 Cover + 1 Groom + 1 Bride + max 6 Gallery
-  const coverPhoto =
-    sanitizePhotoUrl(inv.coverPhoto) ?? CHINESE_CLASSIC_ASSETS.bannerPavilion;
-  const groomPhoto =
-    sanitizePhotoUrl(inv.groomPhoto) ?? CHINESE_CLASSIC_ASSETS.frameCouple;
-  const bridePhoto =
-    sanitizePhotoUrl(inv.bridePhoto) ?? CHINESE_CLASSIC_ASSETS.frameCouple;
-
+  // Strictly enforce Max 9 Photos (1 Cover + 1 Groom + 1 Bride + max 6 Gallery) & ZERO videos
+  const coverPhoto = useMemo(
+    () => sanitizePhotoUrl(inv.coverPhoto),
+    [inv.coverPhoto]
+  );
+  const groomPhoto = useMemo(
+    () => sanitizePhotoUrl(inv.groomPhoto),
+    [inv.groomPhoto]
+  );
+  const bridePhoto = useMemo(
+    () => sanitizePhotoUrl(inv.bridePhoto),
+    [inv.bridePhoto]
+  );
   const galleryPhotos = useMemo(() => {
-    const valid = (inv.galleryPhotos ?? [])
-      .map((url) => sanitizePhotoUrl(url))
-      .filter((u): u is string => Boolean(u));
-    return valid.slice(0, MAX_GALLERY_PHOTOS);
-  }, [inv.galleryPhotos]);
+    const rawList: string[] = [];
+    if (Array.isArray(inv.galleryPhotos)) {
+      for (const item of inv.galleryPhotos) {
+        const clean = sanitizePhotoUrl(item);
+        if (clean) rawList.push(clean);
+      }
+    }
+    if (rawList.length < 6 && Array.isArray(inv.loveStories)) {
+      for (const story of inv.loveStories) {
+        const clean = sanitizePhotoUrl(story.photo);
+        if (clean && !rawList.includes(clean)) rawList.push(clean);
+      }
+    }
+    return rawList.slice(0, 6);
+  }, [inv.galleryPhotos, inv.loveStories]);
 
-  const [urlGuest, setUrlGuest] = useState<string>("");
   const [opened, setOpened] = useState(false);
-  const [openingDoors, setOpeningDoors] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const [activeEventTab, setActiveEventTab] = useState<"event1" | "event2">(
     "event1"
   );
-  const [angpaoOpen, setAngpaoOpen] = useState(false);
+  const [openBankIdx, setOpenBankIdx] = useState<number | null>(0);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [autoScroll, setAutoScroll] = useState(false);
-  const [nearFooter, setNearFooter] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
-  const [guestbook, setGuestbook] = useState<ChineseClassicGuestbookEntry[]>(
+  const storageKey = useMemo(
+    () =>
+      `amerta_csp_guestbook_${(inv.coupleTitle || "kevin-mei")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")}`,
+    [inv.coupleTitle]
+  );
+
+  const [entries, setEntries] = useState<ChineseClassicGuestbookEntry[]>(
     INITIAL_CHINESE_GUESTBOOK
   );
-  const [rsvpName, setRsvpName] = useState("");
-  const [rsvpAttendance, setRsvpAttendance] = useState<
+  const [formName, setFormName] = useState(
+    inv.guestName && inv.guestName !== "Bapak/Ibu/Saudara/i"
+      ? inv.guestName
+      : ""
+  );
+  const [formAttendance, setFormAttendance] = useState<
     "Hadir" | "Masih Ragu" | "Berhalangan"
   >("Hadir");
-  const [rsvpGuests, setRsvpGuests] = useState(1);
-  const [rsvpMessage, setRsvpMessage] = useState("");
+  const [formGuests, setFormGuests] = useState(1);
+  const [formMessage, setFormMessage] = useState("");
 
-  const scrollPanelRef = useRef<HTMLDivElement | null>(null);
-  const footerSentinelRef = useRef<HTMLDivElement | null>(null);
-  const autoScrollRef = useRef<number | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const mountainsY = useTransform(heroProgress, [0, 1], [0, 32]);
+  const cloudsX = useTransform(heroProgress, [0, 1], [-10, 14]);
 
   const guzheng = useGuzheng(inv.audioUrl);
   const countdown = useCountdown(inv.targetDateIso);
-
-  const resolvedGuestName =
-    urlGuest || propGuestName || inv.guestName || "Bapak/Ibu/Saudara/i";
-
   const giftAccounts = useMemo(
     () =>
       resolveGiftAccounts(
         inv,
-        base.giftAccounts ?? [],
-        inv.coupleTitle || "Kevin & Mei"
+        [...base.giftAccounts],
+        inv.coupleTitle || "Mempelai"
       ),
     [base.giftAccounts, inv]
   );
-
   const giftShipping = useMemo(
     () => resolveGiftShipping(inv, base.giftShipping),
     [base.giftShipping, inv]
   );
+  const guestNameDisplay = inv.guestName?.trim() || "Bapak/Ibu/Saudara/i";
 
-  const waConfirmUrl = useMemo(
-    () =>
-      buildGiftConfirmWaUrl(
-        inv.giftConfirmWaNumber,
-        inv.coupleTitle,
-        "Angpao Digital"
-      ),
-    [inv.coupleTitle, inv.giftConfirmWaNumber]
-  );
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as ChineseClassicGuestbookEntry[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setEntries(parsed);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!opened || lightboxIdx !== null) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [opened, lightboxIdx]);
+
+  useEffect(() => {
+    if (!autoScroll || !opened || lightboxIdx !== null) return;
+    let rafId = 0;
+    const step = () => {
+      window.scrollBy({ top: 0.7, behavior: "instant" as ScrollBehavior });
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 2;
+      if (atBottom) {
+        setAutoScroll(false);
+        return;
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [autoScroll, opened, lightboxIdx]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -459,1316 +485,1552 @@ export function CspTemplate({
     }, 2600);
   }, []);
 
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const to = params.get("to")?.trim();
-      if (to) setUrlGuest(to);
-    } catch {
-      // Ignore query parse error
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(GUESTBOOK_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as ChineseClassicGuestbookEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setGuestbook(parsed);
-        }
-      }
-    } catch {
-      // Ignore storage error
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!opened) {
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = "";
-      };
-    }
-    document.body.style.overflow = "";
-  }, [opened]);
-
-  useEffect(() => {
-    if (!opened || !footerSentinelRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setNearFooter(Boolean(entries[0]?.isIntersecting));
-      },
-      { threshold: 0.15 }
-    );
-    observer.observe(footerSentinelRef.current);
-    return () => observer.disconnect();
-  }, [opened]);
-
-  useEffect(() => {
-    if (!autoScroll || !opened) {
-      if (autoScrollRef.current !== null) {
-        window.cancelAnimationFrame(autoScrollRef.current);
-        autoScrollRef.current = null;
-      }
+  const handleOpenInvitation = () => {
+    if (exiting || opened) return;
+    guzheng.play();
+    if (prefersReduced) {
+      setOpened(true);
       return;
     }
-
-    const step = () => {
-      const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
-      if (isDesktop && scrollPanelRef.current) {
-        const el = scrollPanelRef.current;
-        if (el.scrollTop + el.clientHeight < el.scrollHeight - 2) {
-          el.scrollTop += 0.85;
-          autoScrollRef.current = window.requestAnimationFrame(step);
-        } else {
-          setAutoScroll(false);
-        }
-      } else {
-        if (
-          window.scrollY + window.innerHeight <
-          document.documentElement.scrollHeight - 2
-        ) {
-          window.scrollBy({ top: 0.85 });
-          autoScrollRef.current = window.requestAnimationFrame(step);
-        } else {
-          setAutoScroll(false);
-        }
-      }
-    };
-
-    autoScrollRef.current = window.requestAnimationFrame(step);
-    return () => {
-      if (autoScrollRef.current !== null) {
-        window.cancelAnimationFrame(autoScrollRef.current);
-        autoScrollRef.current = null;
-      }
-    };
-  }, [autoScroll, opened]);
-
-  // Keyboard navigation for Lightbox
-  useEffect(() => {
-    if (lightboxIdx === null || galleryPhotos.length === 0) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxIdx(null);
-      if (e.key === "ArrowLeft") {
-        setLightboxIdx((prev) =>
-          prev === null
-            ? null
-            : (prev - 1 + galleryPhotos.length) % galleryPhotos.length
-        );
-      }
-      if (e.key === "ArrowRight") {
-        setLightboxIdx((prev) =>
-          prev === null ? null : (prev + 1) % galleryPhotos.length
-        );
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [lightboxIdx, galleryPhotos.length]);
-
-  const handleOpenInvitation = () => {
-    if (openingDoors || opened) return;
-    setOpeningDoors(true);
-    guzheng.start();
-    const delay = reducedMotion ? 80 : 1050;
+    setExiting(true);
     window.setTimeout(() => {
       setOpened(true);
-    }, delay);
+      setExiting(false);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }, 1050);
   };
 
-  const handleCopy = async (text: string, key: string, label: string) => {
+  const handleCopy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      showToast(`${label} berhasil disalin`);
-      window.setTimeout(() => {
-        setCopiedKey((curr) => (curr === key ? null : curr));
-      }, 2000);
+      showToast(`${label} berhasil disalin.`);
     } catch {
-      showToast(`Gagal menyalin ${label.toLowerCase()}`);
+      showToast("Gagal menyalin teks.");
     }
+  };
+
+  const handleSubmitWish = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = formName.trim();
+    const cleanMessage = formMessage.trim();
+    if (!cleanName || !cleanMessage) {
+      showToast("Mohon lengkapi nama dan ucapan Anda.");
+      return;
+    }
+    const nextEntry: ChineseClassicGuestbookEntry = {
+      id: `wish-${Date.now()}`,
+      name: cleanName,
+      attendance: formAttendance,
+      guests: formAttendance === "Berhalangan" ? 0 : formGuests,
+      message: cleanMessage,
+      createdAt: "Baru saja",
+    };
+    const next = [nextEntry, ...entries];
+    setEntries(next);
+    setFormMessage("");
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Ignore quota errors
+    }
+    showToast("Terima kasih — ucapan Anda telah tersimpan.");
   };
 
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
     setAutoScroll(false);
     const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const scrollToTop = () => {
-    setAutoScroll(false);
-    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
-    if (isDesktop && scrollPanelRef.current) {
-      scrollPanelRef.current.scrollTo({
-        top: 0,
-        behavior: reducedMotion ? "auto" : "smooth",
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
-    }
+  const stepLightbox = (dir: -1 | 1) => {
+    if (galleryPhotos.length === 0 || lightboxIdx === null) return;
+    setLightboxIdx(
+      (lightboxIdx + dir + galleryPhotos.length) % galleryPhotos.length
+    );
   };
 
-  const handleRsvpSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const cleanName = rsvpName.trim();
-    const cleanMsg = rsvpMessage.trim();
-    if (!cleanName || !cleanMsg) {
-      showToast("Mohon lengkapi nama dan ucapan Anda");
-      return;
-    }
-
-    const entry: ChineseClassicGuestbookEntry = {
-      id: `wish-${Date.now()}`,
-      name: cleanName,
-      attendance: rsvpAttendance,
-      guests: rsvpAttendance === "Berhalangan" ? 0 : rsvpGuests,
-      message: cleanMsg,
-      createdAt: "Baru saja",
-    };
-
-    const next = [entry, ...guestbook];
-    setGuestbook(next);
-    try {
-      window.localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage error
-    }
-
-    setRsvpName("");
-    setRsvpMessage("");
-    setRsvpGuests(1);
-    setRsvpAttendance("Hadir");
-    showToast("Terima kasih, doa & RSVP Anda telah tersimpan");
-  };
-
-  const handleTouchStart = (e: TouchEvent) => {
-    touchStartXRef.current = e.touches[0]?.clientX ?? null;
-  };
-
-  const handleTouchEnd = (e: TouchEvent) => {
-    if (touchStartXRef.current === null || lightboxIdx === null) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
-    const delta = endX - touchStartXRef.current;
-    if (Math.abs(delta) > 45 && galleryPhotos.length > 1) {
-      if (delta > 0) {
-        setLightboxIdx(
-          (lightboxIdx - 1 + galleryPhotos.length) % galleryPhotos.length
-        );
-      } else {
-        setLightboxIdx((lightboxIdx + 1) % galleryPhotos.length);
-      }
-    }
-    touchStartXRef.current = null;
-  };
-
-  const currentEvent =
-    activeEventTab === "event1"
-      ? {
-          title: inv.akadTitle,
-          date: inv.event1Date || inv.eventDateLabel,
-          time: inv.event1Time || "09.00 – 11.30 WIB",
-          venue: inv.event1Venue || inv.eventLocationLabel,
-          address:
-            inv.event1Address ||
-            "Jl. Jend. Sudirman Kav. 52–53, SCBD, Jakarta Selatan",
-        }
-      : {
-          title: inv.resepsiTitle,
-          date: inv.event2Date || inv.eventDateLabel,
-          time: inv.event2Time || "18.30 – 21.30 WIB",
-          venue: inv.event2Venue || inv.eventLocationLabel,
-          address:
-            inv.event2Address ||
-            "Jl. Jend. Sudirman Kav. 52–53, SCBD, Jakarta Selatan",
-        };
-
-  const calendarUrl = buildGoogleCalendarUrl(
-    `${inv.coupleTitle} — ${currentEvent.title}`,
+  const event1Calendar = buildCalendarUrl(
+    `${inv.coupleTitle} — ${inv.akadTitle}`,
     inv.targetDateIso,
-    `Undangan Pernikahan ${inv.coupleTitle}`,
-    `${currentEvent.venue}, ${currentEvent.address}`
+    `${inv.event1Venue}, ${inv.event1Address}`
+  );
+  const event2Calendar = buildCalendarUrl(
+    `${inv.coupleTitle} — ${inv.resepsiTitle}`,
+    inv.targetDateIso,
+    `${inv.event2Venue}, ${inv.event2Address}`
+  );
+
+  const giftWaUrl = buildGiftConfirmWaUrl(
+    inv.giftConfirmWaNumber,
+    inv.coupleTitle,
+    guestNameDisplay !== "Bapak/Ibu/Saudara/i" ? guestNameDisplay : undefined
+  );
+
+  const renderCover = (isMobile: boolean) => (
+    <motion.div
+      key={isMobile ? "cover-mobile" : "cover-desktop"}
+      className={`${
+        isMobile
+          ? "fixed inset-0 z-50 flex flex-col items-center justify-center lg:hidden"
+          : "absolute inset-0 z-40 hidden lg:flex lg:flex-col lg:items-center lg:justify-center"
+      } overflow-hidden bg-[#141413] px-6 py-10 text-center`}
+      style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+        style={{
+          backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(122,27,30,0.22),transparent_62%)]"
+        aria-hidden="true"
+      />
+
+      {/* Layer 1: Shanshui Mountains */}
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.mountains}
+        alt=""
+        initial={prefersReduced ? undefined : { opacity: 0, y: 26 }}
+        animate={exiting ? { opacity: 0, y: 26 } : { opacity: 0.42, y: 0 }}
+        transition={{
+          duration: exiting ? 0.85 : 1.15,
+          delay: exiting ? 0.12 : 0,
+          ease: EASE_INK,
+        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] w-full object-cover object-bottom"
+        aria-hidden="true"
+      />
+
+      {/* Layer 2: Auspicious Clouds */}
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.clouds}
+        alt=""
+        initial={prefersReduced ? undefined : { opacity: 0, x: -20 }}
+        animate={
+          exiting
+            ? { opacity: 0, x: 70 }
+            : prefersReduced
+              ? { opacity: 0.45, x: 0 }
+              : { opacity: 0.45, x: [-10, 10, -10] }
+        }
+        transition={
+          exiting
+            ? { duration: 0.8, ease: EASE_INK }
+            : {
+                opacity: { duration: 0.9, delay: 0.15, ease: EASE_INK },
+                x: {
+                  duration: 16,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: 0.15,
+                },
+              }
+        }
+        className="pointer-events-none absolute top-[14%] left-1/2 w-[112%] max-w-[520px] -translate-x-1/2 object-contain"
+        aria-hidden="true"
+      />
+
+      {/* Layer 3: Pavilion House grounded at bottom */}
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.pavilionHouse}
+        alt=""
+        initial={prefersReduced ? undefined : { opacity: 0, y: 28 }}
+        animate={exiting ? { opacity: 0, y: 26 } : { opacity: 0.85, y: 0 }}
+        transition={{
+          duration: exiting ? 0.8 : 1.1,
+          delay: exiting ? 0.08 : 0.25,
+          ease: EASE_INK,
+        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-h-[34%] w-full max-w-[440px] object-contain object-bottom"
+        aria-hidden="true"
+      />
+
+      {/* Layer 4: Flying Cranes */}
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.flyingCranes}
+        alt=""
+        initial={prefersReduced ? undefined : { opacity: 0, x: -36, y: 20 }}
+        animate={
+          exiting
+            ? { opacity: 0, x: 90, y: -45 }
+            : prefersReduced
+              ? { opacity: 0.85, x: 0, y: 0 }
+              : { opacity: 0.85, x: 0, y: [-4, 4, -4] }
+        }
+        transition={
+          exiting
+            ? { duration: 0.85, ease: EASE_INK }
+            : {
+                opacity: { duration: 1.0, delay: 0.35, ease: EASE_INK },
+                x: { duration: 1.25, delay: 0.35, ease: EASE_INK },
+                y: {
+                  duration: 6,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: 0.35,
+                },
+              }
+        }
+        className="pointer-events-none absolute top-[18%] right-5 w-28 object-contain sm:w-32"
+        aria-hidden="true"
+      />
+
+      {/* Cover Typography */}
+      <motion.div
+        animate={exiting ? { opacity: 0, y: -14 } : { opacity: 1, y: 0 }}
+        transition={{ duration: exiting ? 0.45 : 0.6, ease: EASE_INK }}
+        className="relative z-10 flex w-full max-w-[330px] flex-col items-center pb-16"
+      >
+        <motion.img
+          src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+          alt="Shuang Xi"
+          initial={prefersReduced ? undefined : { opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, delay: 0.4, ease: EASE_INK }}
+          className="h-20 w-20 object-contain sm:h-24 sm:w-24"
+        />
+
+        <motion.p
+          initial={prefersReduced ? undefined : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.51, ease: EASE_INK }}
+          className="mt-4 font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]"
+        >
+          The Wedding Of
+        </motion.p>
+
+        <motion.h1
+          initial={prefersReduced ? undefined : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.62, ease: EASE_INK }}
+          className="mt-2 font-cinzel text-3xl font-semibold tracking-[0.06em] text-[#F5ECD7] sm:text-[2.15rem]"
+        >
+          {inv.coupleTitle}
+        </motion.h1>
+
+        <motion.p
+          initial={prefersReduced ? undefined : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.73, ease: EASE_INK }}
+          className="mt-1.5 font-serif text-lg italic text-[#C7B9A3]"
+        >
+          {inv.eventDateLabel}
+        </motion.p>
+
+        <motion.div
+          initial={prefersReduced ? undefined : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.84, ease: EASE_INK }}
+          className="mt-6 w-full rounded-xl border border-[#D4AF37]/30 bg-[#1A1515]/80 px-5 py-3.5 backdrop-blur-[2px]"
+        >
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E6CA82]/80">
+            Kepada Yth.
+          </p>
+          <p className="mt-1 text-sm font-medium text-[#F5ECD7]">
+            {guestNameDisplay}
+          </p>
+        </motion.div>
+
+        <motion.button
+          type="button"
+          onClick={handleOpenInvitation}
+          initial={prefersReduced ? undefined : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.95, ease: EASE_INK }}
+          className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/60 bg-[#7A1B1E] px-7 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-[#F5ECD7] transition-colors hover:bg-[#912226]"
+        >
+          <span>Buka Undangan</span>
+        </motion.button>
+      </motion.div>
+    </motion.div>
   );
 
   return (
     <div
-      className="relative min-h-screen bg-[#110D0D] text-[#F5ECD7]"
+      className="min-h-screen w-full bg-[#100E0E] text-[#F5ECD7] lg:flex"
       style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}
     >
-      {/* Subtle Silk Brocade Texture Overlay */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.06]"
-        style={{
-          backgroundImage: `url(${CHINESE_CLASSIC_ASSETS.bgSilkBrocade})`,
-          backgroundRepeat: "repeat",
-          backgroundSize: "360px 360px",
-        }}
-      />
-
-      {/* SCENE 0 — OPENING COVER WITH SPLIT PALACE DOORS */}
-      <AnimatePresence>
-        {!opened ? (
-          <motion.div
-            key="ccp-cover"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0.1 : 0.6, ease: EASE_IMPERIAL }}
-            className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#110D0D]"
-          >
-            <motion.img
-              src={CHINESE_CLASSIC_ASSETS.coverPalaceDoors}
-              alt=""
-              aria-hidden="true"
-              style={{ clipPath: "inset(0 50% 0 0)" }}
-              animate={openingDoors ? { x: "-26%" } : { x: "0%" }}
-              transition={{ duration: reducedMotion ? 0.1 : 1.15, ease: EASE_IMPERIAL }}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            />
-            <motion.img
-              src={CHINESE_CLASSIC_ASSETS.coverPalaceDoors}
-              alt=""
-              aria-hidden="true"
-              style={{ clipPath: "inset(0 0 0 50%)" }}
-              animate={openingDoors ? { x: "26%" } : { x: "0%" }}
-              transition={{ duration: reducedMotion ? 0.1 : 1.15, ease: EASE_IMPERIAL }}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#110D0D]/80 via-[#110D0D]/55 to-[#110D0D]/90"
-            />
-
-            <motion.div
-              animate={openingDoors ? { opacity: 0, y: -12 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: EASE_IMPERIAL }}
-              className="relative z-10 mx-auto flex w-full max-w-sm flex-col items-center px-6 text-center"
-            >
-              <img
-                src={CHINESE_CLASSIC_ASSETS.shuangxiEmblem}
-                alt="Shuangxi Double Happiness"
-                className="h-16 w-16 object-contain drop-shadow-[0_6px_18px_rgba(212,175,55,0.3)]"
-              />
-              <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-                The Wedding Invitation
-              </p>
-              <h1 className="mt-2 font-cinzel text-3xl font-semibold tracking-[0.06em] text-[#F5ECD7] sm:text-4xl">
-                {inv.coupleTitle}
-              </h1>
-              <p className="mt-2 font-serif text-lg italic text-[#E7CA7E]">
-                {inv.eventDateLabel}
-              </p>
-
-              <div className="relative mt-7 w-full rounded-lg border border-[#D4AF37]/40 bg-[#140F0F]/85 px-6 py-4 backdrop-blur-sm">
-                <CornerFrames sizeClass="h-6 w-6" />
-                <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#CBBFA8]">
-                  Kepada Yth.
-                </p>
-                <p className="mt-1.5 font-serif text-xl italic text-[#F5ECD7]">
-                  {resolvedGuestName}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleOpenInvitation}
-                className="mt-7 inline-flex h-11 items-center justify-center rounded-full border border-[#D4AF37]/60 bg-[#6E1418] px-8 font-mono text-[10px] font-semibold uppercase tracking-[0.28em] text-[#F5ECD7] shadow-[0_8px_24px_rgba(110,20,24,0.45)] transition hover:bg-[#841A1F] active:scale-[0.98]"
-              >
-                Buka Undangan
-              </button>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      {/* MAIN SPLIT-SCREEN SHELL */}
-      <div className="relative z-10 flex min-h-screen w-full">
-        {/* LEFT FIXED DESKTOP PANEL (Cover Photo Slot 1 or Pavilion Fallback) */}
-        <aside className="relative hidden overflow-hidden border-r border-[#D4AF37]/30 bg-[#140F0F] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-1 lg:flex-col lg:items-center lg:justify-between">
+      {/* Desktop Sticky Left Stage */}
+      <aside className="relative hidden overflow-hidden border-r border-[#D4AF37]/20 bg-[#141413] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-1 lg:flex-col lg:items-center lg:justify-center lg:px-12">
+        <div
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+          style={{
+            backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+          }}
+          aria-hidden="true"
+        />
+        {coverPhoto ? (
           <img
             src={coverPhoto}
             alt={inv.coupleTitle}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#110D0D] via-[#110D0D]/45 to-[#110D0D]/80"
+        ) : null}
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(122,27,30,0.22),transparent_65%)]"
+          aria-hidden="true"
+        />
+        <CornerFrames subtle />
+        <img
+          src={CHINESE_SKETCH_ASSETS.mountains}
+          alt=""
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] w-full object-cover object-bottom opacity-35"
+          aria-hidden="true"
+        />
+        <img
+          src={CHINESE_SKETCH_ASSETS.pavilionHouse}
+          alt=""
+          className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-h-[36%] w-full max-w-[620px] object-contain object-bottom opacity-70"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex max-w-lg flex-col items-center pb-24 text-center">
+          <img
+            src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+            alt="Shuang Xi"
+            className="h-24 w-24 object-contain opacity-95"
           />
+          <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.28em] text-[#E6CA82]">
+            {chineseClassicData.chineseBlessing.pinyin}
+          </p>
+          <h2 className="mt-3 font-cinzel text-5xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+            {inv.coupleTitle}
+          </h2>
+          <p className="mt-3 font-serif text-xl italic text-[#C7B9A3]">
+            {inv.eventDateLabel} · {inv.eventLocationLabel}
+          </p>
+        </div>
+      </aside>
 
-          <div className="relative z-10 flex w-full flex-col items-center pt-16 text-center">
-            <img
-              src={CHINESE_CLASSIC_ASSETS.shuangxiEmblem}
-              alt="Shuangxi"
-              className="h-20 w-20 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
-            />
-            <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-              {chineseClassicData.chineseBlessing.hanzi}
-            </p>
-            <h2 className="mt-3 font-cinzel text-5xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
-              {inv.coupleTitle}
-            </h2>
-            <p className="mt-2 font-serif text-xl italic text-[#E7CA7E]">
-              {inv.eventDateLabel}
-            </p>
-          </div>
+      {/* Right Scrollable Panel */}
+      <div className="relative min-h-screen w-full overflow-x-clip bg-[#141413] lg:w-[440px] lg:shrink-0">
+        <AnimatePresence>
+          {!opened ? renderCover(false) : null}
+          {!opened ? renderCover(true) : null}
+        </AnimatePresence>
 
-          <div className="relative z-10 w-full max-w-md px-10 pb-12 text-center">
-            <p className="text-xs leading-6 text-[#CBBFA8]">
-              {chineseClassicData.chineseBlessing.meaning}
-            </p>
-            <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.28em] text-[#D4AF37]/80">
-              {inv.eventLocationLabel}
-            </p>
-          </div>
-        </aside>
-
-        {/* RIGHT SCROLLABLE PANEL */}
-        <main
-          ref={scrollPanelRef}
-          className="relative w-full bg-[#140F0F] lg:h-screen lg:w-[450px] lg:shrink-0 lg:overflow-y-auto xl:w-[460px]"
-        >
-          {/* SCENE 1 — HERO (Slot Foto 1 dalam Bingkai Arch) */}
+        <main className="relative w-full">
+          {/* HERO — Slot 1 Cover Photo */}
           <section
-            id="ccp-hero"
-            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden border-b border-[#D4AF37]/25 bg-[#110D0D] px-6 pt-24 pb-12 text-center"
+            id="hero"
+            ref={heroRef}
+            className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#141413] px-6 pt-28 pb-32 text-center"
           >
-            <GroundedLanterns reducedMotion={reducedMotion} />
-
-            <motion.div
-              initial={reducedMotion ? undefined : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, ease: EASE_IMPERIAL }}
-              className="relative z-10 flex w-full flex-col items-center"
-            >
-              <img
-                src={CHINESE_CLASSIC_ASSETS.shuangxiEmblem}
-                alt="Shuangxi"
-                className="h-14 w-14 object-contain"
-              />
-              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-                Undangan Pernikahan
-              </p>
-
-              {/* Arch Photo Frame (Slot 1 — Cover Photo) */}
-              <div className="relative mt-5 h-72 w-52 overflow-hidden rounded-t-full border border-[#D4AF37]/50 bg-[#181212] p-1.5 shadow-[0_14px_34px_rgba(0,0,0,0.5)]">
-                <img
-                  src={coverPhoto}
-                  alt={inv.coupleTitle}
-                  className="h-full w-full rounded-t-full object-cover"
-                />
-              </div>
-
-              <h1 className="mt-5 font-cinzel text-3xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
-                {inv.coupleTitle}
-              </h1>
-              <KnotDivider reducedMotion={reducedMotion} />
-              <p className="mt-3 font-serif text-xl italic text-[#E7CA7E]">
-                {inv.eventDateLabel}
-              </p>
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.28em] text-[#CBBFA8]">
-                {inv.eventLocationLabel}
-              </p>
-            </motion.div>
-          </section>
-
-          {/* SCENE 2 — KUTIPAN & PROFIL MEMPELAI (Slot Foto 2 & 3) */}
-          <section
-            id="ccp-couple"
-            className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#181212] px-6 py-16 text-center"
-          >
-            <img
-              src={CHINESE_CLASSIC_ASSETS.peonyCluster}
-              alt=""
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 h-28 w-28 object-contain opacity-30"
-            />
-            <img
-              src={CHINESE_CLASSIC_ASSETS.peonyCluster}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute right-0 bottom-0 h-28 w-28 -scale-100 object-contain opacity-30"
-            />
-
-            <motion.div
-              initial={reducedMotion ? undefined : { opacity: 0, y: 16 }}
-              whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.7, ease: EASE_IMPERIAL }}
-              className="relative z-10"
-            >
-              <img
-                src={CHINESE_CLASSIC_ASSETS.goldCloud}
-                alt=""
-                aria-hidden="true"
-                className="mx-auto h-8 w-36 object-contain opacity-90"
-              />
-              <p className="mt-3 font-serif text-lg italic text-[#E7CA7E]">
-                {chineseClassicData.chineseBlessing.pinyin}
-              </p>
-              <p className="mx-auto mt-3 max-w-xs whitespace-pre-line text-xs leading-6 text-[#CBBFA8]">
-                {inv.quote3Lines}
-              </p>
-              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.28em] text-[#D4AF37]">
-                {inv.quoteSource}
-              </p>
-              <KnotDivider reducedMotion={reducedMotion} />
-            </motion.div>
-
-            <div className="relative z-10 mt-10 space-y-6">
-              {/* Groom Card (Slot Foto 2) */}
-              <motion.div
-                initial={reducedMotion ? undefined : { opacity: 0, y: 18 }}
-                whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.7, ease: EASE_IMPERIAL }}
-                className="relative overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-[#140F0F] px-6 py-8"
-              >
-                <CornerFrames sizeClass="h-9 w-9" />
-                <div className="relative mx-auto h-40 w-32 overflow-hidden rounded-t-full border border-[#D4AF37]/50 bg-[#181212] p-1">
-                  <img
-                    src={groomPhoto}
-                    alt={inv.groomName}
-                    className="h-full w-full rounded-t-full object-cover"
-                  />
-                </div>
-                <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.3em] text-[#E7CA7E]">
-                  Mempelai Pria
-                </p>
-                <h3 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-                  {inv.groomName}
-                </h3>
-                <p className="mt-2.5 text-xs leading-5 text-[#CBBFA8]">
-                  {inv.groomParents}
-                </p>
-              </motion.div>
-
-              {/* Folding Fan Divider */}
-              <div className="flex items-center justify-center gap-3 px-4">
-                <span className="h-px flex-1 bg-[#D4AF37]/35" />
-                <img
-                  src={CHINESE_CLASSIC_ASSETS.foldingFan}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-12 w-12 object-contain"
-                />
-                <span className="h-px flex-1 bg-[#D4AF37]/35" />
-              </div>
-
-              {/* Bride Card (Slot Foto 3) */}
-              <motion.div
-                initial={reducedMotion ? undefined : { opacity: 0, y: 18 }}
-                whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.7, ease: EASE_IMPERIAL }}
-                className="relative overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-[#140F0F] px-6 py-8"
-              >
-                <CornerFrames sizeClass="h-9 w-9" />
-                <div className="relative mx-auto h-40 w-32 overflow-hidden rounded-t-full border border-[#D4AF37]/50 bg-[#181212] p-1">
-                  <img
-                    src={bridePhoto}
-                    alt={inv.brideName}
-                    className="h-full w-full rounded-t-full object-cover"
-                  />
-                </div>
-                <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.3em] text-[#E7CA7E]">
-                  Mempelai Wanita
-                </p>
-                <h3 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-                  {inv.brideName}
-                </h3>
-                <p className="mt-2.5 text-xs leading-5 text-[#CBBFA8]">
-                  {inv.brideParents}
-                </p>
-              </motion.div>
-            </div>
-          </section>
-
-          {/* SCENE 3 — COUNTDOWN, JADWAL ACARA & MAPS */}
-          <section
-            id="ccp-event"
-            className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#110D0D] px-6 py-16 text-center"
-          >
-            <img
-              src={CHINESE_CLASSIC_ASSETS.frameEvent}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
             />
             <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,rgba(122,27,30,0.22),transparent_62%)]"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[#110D0D]/75"
             />
 
-            <div className="relative z-10">
-              <p className="font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-                Menuju Hari Bahagia
-              </p>
-              <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-                Rangkaian Acara
-              </h2>
-              <KnotDivider reducedMotion={reducedMotion} />
+            <HangingLanterns reduced={prefersReduced} />
 
-              <div className="mt-7 grid grid-cols-4 gap-2">
-                <CountdownUnit
-                  value={countdown.days}
-                  label="Hari"
-                  reducedMotion={reducedMotion}
+            <motion.img
+              src={CHINESE_SKETCH_ASSETS.clouds}
+              alt=""
+              style={prefersReduced ? undefined : { x: cloudsX }}
+              className="pointer-events-none absolute top-[16%] left-1/2 w-[112%] -translate-x-1/2 object-contain opacity-35"
+              aria-hidden="true"
+            />
+            <motion.img
+              src={CHINESE_SKETCH_ASSETS.mountains}
+              alt=""
+              style={prefersReduced ? undefined : { y: mountainsY }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] w-full object-cover object-bottom opacity-35"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.pavilionHouse}
+              alt=""
+              className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-h-[26%] w-full max-w-[420px] object-contain object-bottom opacity-75"
+              aria-hidden="true"
+            />
+
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              animate={opened ? "visible" : "hidden"}
+              className="relative z-10 flex w-full max-w-[340px] flex-col items-center"
+            >
+              {coverPhoto ? (
+                <motion.div
+                  variants={FADE_UP_ITEM}
+                  className="relative mb-6 aspect-[4/5] w-full max-w-[240px] overflow-hidden rounded-t-full border border-[#D4AF37]/40 bg-[#1A1515] p-1.5"
+                >
+                  <img
+                    src={coverPhoto}
+                    alt={inv.coupleTitle}
+                    className="h-full w-full rounded-t-full object-cover"
+                  />
+                </motion.div>
+              ) : (
+                <motion.img
+                  variants={FADE_UP_ITEM}
+                  src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+                  alt="Shuang Xi"
+                  className="mb-4 h-20 w-20 object-contain"
                 />
-                <CountdownUnit
-                  value={countdown.hours}
-                  label="Jam"
-                  reducedMotion={reducedMotion}
-                />
-                <CountdownUnit
-                  value={countdown.minutes}
-                  label="Menit"
-                  reducedMotion={reducedMotion}
-                />
-                <CountdownUnit
-                  value={countdown.seconds}
-                  label="Detik"
-                  reducedMotion={reducedMotion}
-                />
+              )}
+
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="font-serif text-lg tracking-[0.22em] text-[#E6CA82]"
+              >
+                {chineseClassicData.chineseBlessing.hanzi}
+              </motion.p>
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="mt-2 font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]"
+              >
+                Undangan Pernikahan
+              </motion.p>
+              <motion.h1
+                variants={FADE_UP_ITEM}
+                className="mt-2 font-cinzel text-4xl font-semibold tracking-[0.05em] text-[#F5ECD7]"
+              >
+                {inv.coupleTitle}
+              </motion.h1>
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="mt-2 font-serif text-lg italic text-[#C7B9A3]"
+              >
+                {inv.eventDateLabel}
+              </motion.p>
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="mt-4 whitespace-pre-line text-xs leading-relaxed text-[#C7B9A3]"
+              >
+                {inv.quote3Lines}
+              </motion.p>
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="mt-2 font-serif text-xs italic text-[#E6CA82]/85"
+              >
+                {inv.quoteSource}
+              </motion.p>
+            </motion.div>
+          </section>
+
+          {/* COUPLE SECTION — Asymmetric Editorial, Slots 2 & 3 inside Moongate */}
+          <section
+            id="couple"
+            className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 py-20"
+          >
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
+              aria-hidden="true"
+            />
+            <CornerFrames subtle />
+
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="relative z-10 mx-auto max-w-[380px]"
+            >
+              <motion.div variants={FADE_UP_ITEM} className="text-center">
+                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]">
+                  {chineseClassicData.chineseBlessing.pinyin}
+                </p>
+                <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+                  Kedua Mempelai
+                </h2>
+                <p className="mt-3 text-xs leading-relaxed text-[#C7B9A3]">
+                  {chineseClassicData.sangjitNote}
+                </p>
+              </motion.div>
+
+              {/* Groom — Slot 2 */}
+              <motion.div
+                initial={prefersReduced ? undefined : { opacity: 0, x: -24 }}
+                whileInView={prefersReduced ? undefined : { opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.35 }}
+                transition={{ duration: 0.85, ease: EASE_INK }}
+                className="mt-12 flex flex-col items-start text-left"
+              >
+                <div className="relative flex h-44 w-44 items-center justify-center">
+                  {groomPhoto ? (
+                    <img
+                      src={groomPhoto}
+                      alt={inv.groomName}
+                      className="h-32 w-32 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-cinzel text-5xl font-medium text-[#E6CA82]/85">
+                      {getInitial(inv.groomName)}
+                    </span>
+                  )}
+                  <img
+                    src={CHINESE_SKETCH_ASSETS.moongateFrame}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-90"
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
+                  Mempelai Pria
+                </p>
+                <h3 className="mt-1 font-cinzel text-2xl font-semibold text-[#F5ECD7]">
+                  {inv.groomName}
+                </h3>
+                <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
+                  {inv.groomParents}
+                </p>
+                {inv.groomInstagram ? (
+                  <a
+                    href={`https://instagram.com/${inv.groomInstagram.replace(/^@/, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
+                  >
+                    @{inv.groomInstagram.replace(/^@/, "")}
+                  </a>
+                ) : null}
+              </motion.div>
+
+              {/* Center Folding Fan Divider */}
+              <div className="my-10 flex items-center justify-center gap-4">
+                <span className="h-px flex-1 bg-[#D4AF37]/30" />
+                <div className="flex flex-col items-center gap-1">
+                  <img
+                    src={CHINESE_SKETCH_ASSETS.foldingFan}
+                    alt=""
+                    className="h-11 w-11 object-contain opacity-85"
+                    aria-hidden="true"
+                  />
+                  <span className="font-serif text-xl italic text-[#E6CA82]">
+                    &amp;
+                  </span>
+                </div>
+                <span className="h-px flex-1 bg-[#D4AF37]/30" />
               </div>
 
-              <img
-                src={CHINESE_CLASSIC_ASSETS.teaPaiSet}
-                alt="Prosesi Tea Pai"
-                className="mx-auto mt-8 h-20 w-20 object-contain"
-              />
+              {/* Bride — Slot 3, mirrored moongate */}
+              <motion.div
+                initial={prefersReduced ? undefined : { opacity: 0, x: 24 }}
+                whileInView={prefersReduced ? undefined : { opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.35 }}
+                transition={{ duration: 0.85, ease: EASE_INK }}
+                className="flex flex-col items-end text-right"
+              >
+                <div className="relative flex h-44 w-44 items-center justify-center">
+                  {bridePhoto ? (
+                    <img
+                      src={bridePhoto}
+                      alt={inv.brideName}
+                      className="h-32 w-32 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-cinzel text-5xl font-medium text-[#E6CA82]/85">
+                      {getInitial(inv.brideName)}
+                    </span>
+                  )}
+                  <img
+                    src={CHINESE_SKETCH_ASSETS.moongateFrame}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-contain opacity-90"
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
+                  Mempelai Wanita
+                </p>
+                <h3 className="mt-1 font-cinzel text-2xl font-semibold text-[#F5ECD7]">
+                  {inv.brideName}
+                </h3>
+                <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
+                  {inv.brideParents}
+                </p>
+                {inv.brideInstagram ? (
+                  <a
+                    href={`https://instagram.com/${inv.brideInstagram.replace(/^@/, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
+                  >
+                    @{inv.brideInstagram.replace(/^@/, "")}
+                  </a>
+                ) : null}
+              </motion.div>
+            </motion.div>
+          </section>
 
-              <div className="mx-auto mt-4 inline-flex rounded-full border border-[#D4AF37]/35 bg-[#181212] p-1">
+          {/* COUNTDOWN & EVENT SCHEDULE — Frameless Countdown, No Teapot */}
+          <section
+            id="event"
+            className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#141413] px-6 py-20"
+          >
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
+              aria-hidden="true"
+            />
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="relative z-10 mx-auto max-w-[380px] text-center"
+            >
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]"
+              >
+                Save The Date
+              </motion.p>
+              <motion.h2
+                variants={FADE_UP_ITEM}
+                className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]"
+              >
+                Menuju Hari Bahagia
+              </motion.h2>
+
+              {/* Frameless Countdown */}
+              <motion.div
+                variants={FADE_UP_ITEM}
+                className="mt-8 flex items-center justify-center gap-4 sm:gap-5"
+              >
                 {[
-                  { id: "event1" as const, label: inv.akadTitle },
-                  { id: "event2" as const, label: inv.resepsiTitle },
-                ].map((tab) => {
-                  const active = activeEventTab === tab.id;
+                  { label: "Hari", value: countdown.days },
+                  { label: "Jam", value: countdown.hours },
+                  { label: "Menit", value: countdown.minutes },
+                  { label: "Detik", value: countdown.seconds },
+                ].map((unit, idx) => (
+                  <div
+                    key={unit.label}
+                    className="flex items-center gap-4 sm:gap-5"
+                  >
+                    {idx > 0 ? (
+                      <span
+                        className="h-7 w-px bg-[#D4AF37]/25"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <div className="flex flex-col items-center">
+                      <span className="font-cinzel text-3xl font-medium tabular-nums text-[#F5ECD7] sm:text-4xl">
+                        {String(unit.value).padStart(2, "0")}
+                      </span>
+                      <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.24em] text-[#E6CA82]/80">
+                        {unit.label}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </motion.div>
+
+              <PlumDivider reduced={prefersReduced} className="my-8" />
+
+              <div className="inline-flex rounded-full border border-[#D4AF37]/30 bg-[#1A1515] p-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveEventTab("event1")}
+                  className={`rounded-full px-4 py-2 text-[11px] font-medium transition-colors ${
+                    activeEventTab === "event1"
+                      ? "bg-[#7A1B1E] text-[#F5ECD7]"
+                      : "text-[#C7B9A3] hover:text-[#F5ECD7]"
+                  }`}
+                >
+                  Tea Pai &amp; Pemberkatan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveEventTab("event2")}
+                  className={`rounded-full px-4 py-2 text-[11px] font-medium transition-colors ${
+                    activeEventTab === "event2"
+                      ? "bg-[#7A1B1E] text-[#F5ECD7]"
+                      : "text-[#C7B9A3] hover:text-[#F5ECD7]"
+                  }`}
+                >
+                  Jamuan Resepsi
+                </button>
+              </div>
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeEventTab}
+                  initial={prefersReduced ? undefined : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
+                  transition={{ duration: 0.35, ease: EASE_INK }}
+                  className="mt-6 rounded-2xl border border-[#D4AF37]/30 bg-[#1A1515] px-6 py-7 text-left"
+                >
+                  {activeEventTab === "event1" ? (
+                    <>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
+                        Rangkaian Acara I
+                      </p>
+                      <h3 className="mt-2 font-cinzel text-xl font-semibold text-[#F5ECD7]">
+                        {inv.akadTitle}
+                      </h3>
+                      <p className="mt-3 font-serif text-lg italic text-[#E6CA82]">
+                        {inv.event1Date}
+                      </p>
+                      <p className="mt-1 text-sm text-[#F5ECD7]">
+                        {inv.event1Time}
+                      </p>
+                      <div className="mt-5 flex items-start gap-3 border-t border-[#D4AF37]/20 pt-4">
+                        <img
+                          src={CHINESE_SKETCH_ASSETS.mapsPin}
+                          alt=""
+                          className="mt-0.5 h-9 w-9 shrink-0 object-contain opacity-90"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-sm font-semibold text-[#F5ECD7]">
+                            {inv.event1Venue}
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[#C7B9A3]">
+                            {inv.event1Address}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-6 flex flex-wrap gap-2.5">
+                        <a
+                          href={inv.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#7A1B1E] px-4 py-2.5 text-xs font-medium text-[#F5ECD7] transition-colors hover:bg-[#912226]"
+                        >
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Buka Google Maps</span>
+                        </a>
+                        <a
+                          href={event1Calendar}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-transparent px-4 py-2.5 text-xs font-medium text-[#E6CA82] transition-colors hover:bg-[#291011]"
+                        >
+                          <CalendarPlus
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          <span>Simpan Kalender</span>
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
+                        Rangkaian Acara II
+                      </p>
+                      <h3 className="mt-2 font-cinzel text-xl font-semibold text-[#F5ECD7]">
+                        {inv.resepsiTitle}
+                      </h3>
+                      <p className="mt-3 font-serif text-lg italic text-[#E6CA82]">
+                        {inv.event2Date}
+                      </p>
+                      <p className="mt-1 text-sm text-[#F5ECD7]">
+                        {inv.event2Time}
+                      </p>
+                      <div className="mt-5 flex items-start gap-3 border-t border-[#D4AF37]/20 pt-4">
+                        <img
+                          src={CHINESE_SKETCH_ASSETS.mapsPin}
+                          alt=""
+                          className="mt-0.5 h-9 w-9 shrink-0 object-contain opacity-90"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-sm font-semibold text-[#F5ECD7]">
+                            {inv.event2Venue}
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[#C7B9A3]">
+                            {inv.event2Address}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-6 flex flex-wrap gap-2.5">
+                        <a
+                          href={inv.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#7A1B1E] px-4 py-2.5 text-xs font-medium text-[#F5ECD7] transition-colors hover:bg-[#912226]"
+                        >
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Buka Google Maps</span>
+                        </a>
+                        <a
+                          href={event2Calendar}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-transparent px-4 py-2.5 text-xs font-medium text-[#E6CA82] transition-colors hover:bg-[#291011]"
+                        >
+                          <CalendarPlus
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          <span>Simpan Kalender</span>
+                        </a>
+                      </div>
+                    </>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
+          </section>
+
+          {/* LOVE STORY — Alternating Left-Right Editorial, NO Vertical Line */}
+          <section
+            id="story"
+            className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 py-20"
+          >
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
+              aria-hidden="true"
+            />
+            <div className="relative z-10 mx-auto max-w-[380px]">
+              <motion.div
+                variants={STAGGER_CONTAINER}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.25 }}
+                className="text-center"
+              >
+                <motion.p
+                  variants={FADE_UP_ITEM}
+                  className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]"
+                >
+                  Our Journey
+                </motion.p>
+                <motion.h2
+                  variants={FADE_UP_ITEM}
+                  className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]"
+                >
+                  Kisah Kami
+                </motion.h2>
+                <motion.img
+                  variants={FADE_UP_ITEM}
+                  src={CHINESE_SKETCH_ASSETS.loveStoryBridge}
+                  alt="Ilustrasi jembatan kisah cinta"
+                  className="mx-auto mt-6 w-full max-w-[320px] object-contain opacity-85"
+                />
+              </motion.div>
+
+              <div className="mt-12 space-y-10">
+                {inv.loveStories.slice(0, 4).map((story, idx) => {
+                  const isEven = idx % 2 === 1;
                   return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveEventTab(tab.id)}
-                      className={`relative rounded-full px-4 py-2 font-mono text-[10px] uppercase tracking-[0.16em] transition ${
-                        active ? "text-[#F5ECD7]" : "text-[#CBBFA8]"
-                      }`}
-                    >
-                      {active ? (
-                        <motion.span
-                          layoutId="cc-event-tab-pill-photo"
-                          transition={{
-                            type: "spring",
-                            stiffness: 320,
-                            damping: 30,
-                          }}
-                          className="absolute inset-0 rounded-full bg-[#6E1418]"
+                    <div key={`${story.year}-${idx}`}>
+                      {idx > 0 ? (
+                        <PlumDivider
+                          reduced={prefersReduced}
+                          className="mb-10"
                         />
                       ) : null}
-                      <span className="relative z-10">{tab.label}</span>
-                    </button>
+                      <motion.div
+                        initial={
+                          prefersReduced
+                            ? undefined
+                            : { opacity: 0, x: isEven ? 22 : -22 }
+                        }
+                        whileInView={
+                          prefersReduced ? undefined : { opacity: 1, x: 0 }
+                        }
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ duration: 0.8, ease: EASE_INK }}
+                        className={`relative ${isEven ? "text-right" : "text-left"}`}
+                      >
+                        <p
+                          className={`pointer-events-none select-none font-serif text-6xl italic leading-none text-[#D4AF37]/20 ${
+                            isEven ? "text-right" : "text-left"
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {story.year}
+                        </p>
+                        <h3 className="-mt-3 font-cinzel text-lg font-semibold text-[#F5ECD7]">
+                          {story.title}
+                        </h3>
+                        <p
+                          className={`mt-2 max-w-[310px] text-xs leading-relaxed text-[#C7B9A3] ${
+                            isEven ? "ml-auto" : "mr-auto"
+                          }`}
+                        >
+                          {story.body}
+                        </p>
+                      </motion.div>
+                    </div>
                   );
                 })}
               </div>
-
-              <div className="relative mt-6 overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-[#181212]/90 px-6 py-8">
-                <CornerFrames sizeClass="h-9 w-9" />
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeEventTab}
-                    initial={reducedMotion ? undefined : { opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
-                    transition={{ duration: 0.3, ease: EASE_IMPERIAL }}
-                  >
-                    <h3 className="font-cinzel text-xl font-semibold tracking-[0.04em] text-[#E7CA7E]">
-                      {currentEvent.title}
-                    </h3>
-                    <p className="mt-2 font-serif text-lg italic text-[#F5ECD7]">
-                      {currentEvent.date}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] tracking-[0.2em] text-[#CBBFA8]">
-                      {currentEvent.time}
-                    </p>
-
-                    <div className="mt-5 flex items-start justify-center gap-2 text-center">
-                      <img
-                        src={CHINESE_CLASSIC_ASSETS.iconMapsPin}
-                        alt=""
-                        aria-hidden="true"
-                        className="mt-0.5 h-5 w-5 shrink-0 object-contain"
-                      />
-                      <div className="text-left">
-                        <p className="text-xs font-semibold text-[#F5ECD7]">
-                          {currentEvent.venue}
-                        </p>
-                        <p className="mt-0.5 text-xs leading-5 text-[#CBBFA8]">
-                          {currentEvent.address}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                      <a
-                        href={inv.mapsUrl || "https://maps.google.com"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#6E1418] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F5ECD7] transition hover:bg-[#841A1F]"
-                      >
-                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Buka Maps</span>
-                      </a>
-                      <a
-                        href={calendarUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-transparent px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E7CA7E] transition hover:bg-[#D4AF37]/10"
-                      >
-                        <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Kalender</span>
-                      </a>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
             </div>
           </section>
 
-          {/* SCENE 4 — LOVE STORY (uses chapter photo / gallery fallback / bridge illustration) */}
+          {/* GALLERY — Max 6 Photos (Slots 4–9), No Video */}
           <section
-            id="ccp-story"
-            className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#1B1111] px-6 py-16"
+            id="gallery"
+            className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#141413] px-6 py-20"
           >
-            <div className="text-center">
-              <p className="font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-                Perjalanan Cinta
-              </p>
-              <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-                Kisah Kami
-              </h2>
-              <KnotDivider reducedMotion={reducedMotion} />
-            </div>
-
-            <div className="relative mt-8 space-y-6 border-l border-[#D4AF37]/35 pl-5">
-              {inv.loveStories.slice(0, 4).map((story, idx) => {
-                const storyPhoto =
-                  sanitizePhotoUrl(story.photo) ??
-                  galleryPhotos[idx] ??
-                  CHINESE_CLASSIC_ASSETS.loveStoryBridge;
-
-                return (
-                  <motion.div
-                    key={`${story.year}-${idx}`}
-                    initial={reducedMotion ? undefined : { opacity: 0, y: 14 }}
-                    whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.35 }}
-                    transition={{
-                      duration: 0.65,
-                      delay: idx * 0.05,
-                      ease: EASE_IMPERIAL,
-                    }}
-                    className="relative"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full border border-[#D4AF37] bg-[#6E1418]"
-                    />
-                    <div className="overflow-hidden rounded-xl border border-[#D4AF37]/30 bg-[#140F0F]">
-                      <img
-                        src={storyPhoto}
-                        alt={story.title}
-                        className="h-32 w-full object-cover"
-                      />
-                      <div className="p-4">
-                        <p className="font-mono text-[10px] tracking-[0.26em] text-[#E7CA7E]">
-                          {story.year}
-                        </p>
-                        <h3 className="mt-1 font-cinzel text-base font-semibold text-[#F5ECD7]">
-                          {story.title}
-                        </h3>
-                        <p className="mt-1.5 text-xs leading-5 text-[#CBBFA8]">
-                          {story.body}
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* SCENE 5 — GALERI FOTO (MAX 6 FOTO: SLOT 4–9) */}
-          <section
-            id="ccp-gallery"
-            className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#140F0F] px-6 py-16 text-center"
-          >
-            <p className="font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-              Momen Abadi
-            </p>
-            <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-              Galeri Foto
-            </h2>
-            <KnotDivider reducedMotion={reducedMotion} />
-
-            {galleryPhotos.length > 0 ? (
-              <div className="mt-7 grid grid-cols-2 gap-3">
-                {galleryPhotos.map((photo, idx) => (
-                  <button
-                    key={`${photo}-${idx}`}
-                    type="button"
-                    onClick={() => setLightboxIdx(idx)}
-                    className="group relative aspect-[3/4] overflow-hidden rounded-lg border border-[#D4AF37]/35 bg-[#181212] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
-                  >
-                    <img
-                      src={photo}
-                      alt={`Galeri ${idx + 1}`}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="relative mt-7 overflow-hidden rounded-xl border border-[#D4AF37]/35 bg-[#181212] p-6">
-                <CornerFrames sizeClass="h-8 w-8" />
-                <img
-                  src={CHINESE_CLASSIC_ASSETS.loveStoryBridge}
-                  alt="Ilustrasi Momen Abadi"
-                  className="mx-auto h-36 w-full rounded-lg object-cover opacity-80"
-                />
-                <p className="mt-3 text-xs leading-5 text-[#CBBFA8]">
-                  Slot galeri siap menampung hingga {MAX_GALLERY_PHOTOS} foto
-                  momen spesial mempelai.
-                </p>
-              </div>
-            )}
-          </section>
-
-          {/* SCENE 6 — ANGPAO DIGITAL */}
-          <section
-            id="ccp-angpao"
-            className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#181212] px-6 py-16 text-center"
-          >
-            <img
-              src={CHINESE_CLASSIC_ASSETS.peonyCluster}
-              alt=""
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 h-24 w-24 -scale-x-100 object-contain opacity-25"
             />
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="relative z-10 mx-auto max-w-[380px]"
+            >
+              <motion.div variants={FADE_UP_ITEM} className="text-center">
+                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]">
+                  Captured Moments
+                </p>
+                <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+                  Galeri Foto
+                </h2>
+              </motion.div>
 
-            <p className="font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-              Tanda Kasih
-            </p>
-            <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-              Angpao Digital
-            </h2>
-            <KnotDivider reducedMotion={reducedMotion} />
-            <p className="mx-auto mt-4 max-w-xs text-xs leading-5 text-[#CBBFA8]">
-              Doa restu Anda merupakan karunia terindah bagi kami. Bila berkenan
-              memberikan tanda kasih, dapat disalurkan melalui amplop digital di
-              bawah ini.
-            </p>
-
-            <div className="mt-7 flex flex-col items-center">
-              <button
-                type="button"
-                onClick={() => setAngpaoOpen((prev) => !prev)}
-                className="group flex flex-col items-center gap-3 focus:outline-none"
-              >
-                <img
-                  src={CHINESE_CLASSIC_ASSETS.iconAngpao}
-                  alt="Amplop Angpao"
-                  className="h-20 w-20 object-contain transition duration-300 group-hover:scale-105"
-                />
-                <span className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#6E1418] px-6 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#F5ECD7] transition hover:bg-[#841A1F]">
-                  <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{angpaoOpen ? "Tutup Angpao" : "Buka Angpao"}</span>
-                </span>
-              </button>
-            </div>
-
-            <AnimatePresence initial={false}>
-              {angpaoOpen ? (
+              {galleryPhotos.length > 0 ? (
                 <motion.div
-                  key="angpao-body-photo"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.4, ease: EASE_IMPERIAL }}
-                  className="overflow-hidden"
+                  variants={FADE_UP_ITEM}
+                  className="mt-8 grid grid-cols-2 gap-3"
                 >
-                  <div className="mt-6 space-y-4 text-left">
-                    {giftAccounts.map((acc, idx) => {
-                      const key = `acc-${idx}`;
-                      return (
-                        <div
-                          key={key}
-                          className="relative overflow-hidden rounded-xl border border-[#D4AF37]/45 bg-gradient-to-br from-[#3A0E10] to-[#1D0B0C] p-5"
-                        >
-                          <CornerFrames sizeClass="h-7 w-7" />
-                          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E7CA7E]">
-                            {acc.bankName}
-                          </p>
-                          <p className="mt-1.5 font-mono text-lg font-semibold tracking-wider text-[#F5ECD7] tabular-nums">
-                            {acc.accountNumber}
-                          </p>
-                          <p className="mt-0.5 text-xs text-[#CBBFA8]">
-                            a.n. {acc.accountHolder}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleCopy(
-                                acc.accountNumber,
-                                key,
-                                `Nomor rekening ${acc.bankName}`
-                              )
-                            }
-                            className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-[#110D0D]/60 px-3.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#E7CA7E] transition hover:bg-[#D4AF37]/15"
-                          >
-                            {copiedKey === key ? (
-                              <Check className="h-3 w-3" aria-hidden="true" />
-                            ) : (
-                              <Copy className="h-3 w-3" aria-hidden="true" />
-                            )}
-                            <span>
-                              {copiedKey === key ? "Tersalin" : "Salin Nomor"}
-                            </span>
-                          </button>
-                        </div>
-                      );
-                    })}
-
-                    {giftShipping ? (
-                      <div className="rounded-xl border border-[#D4AF37]/35 bg-[#140F0F] p-5">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E7CA7E]">
-                          Alamat Kirim Kado
-                        </p>
-                        <p className="mt-2 text-xs font-semibold text-[#F5ECD7]">
-                          {giftShipping.recipientName}
-                          {giftShipping.phone ? ` · ${giftShipping.phone}` : ""}
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-[#CBBFA8]">
-                          {giftShipping.address}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleCopy(
-                              `${giftShipping.recipientName} (${giftShipping.phone ?? ""}) - ${giftShipping.address}`,
-                              "shipping",
-                              "Alamat kado"
-                            )
-                          }
-                          className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-transparent px-3.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#E7CA7E] transition hover:bg-[#D4AF37]/15"
-                        >
-                          {copiedKey === "shipping" ? (
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-3 w-3" aria-hidden="true" />
-                          )}
-                          <span>
-                            {copiedKey === "shipping"
-                              ? "Tersalin"
-                              : "Salin Alamat"}
-                          </span>
-                        </button>
-                      </div>
-                    ) : null}
-
-                    {waConfirmUrl ? (
-                      <a
-                        href={waConfirmUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#6E1418] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F5ECD7] transition hover:bg-[#841A1F]"
-                      >
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Konfirmasi via WhatsApp</span>
-                      </a>
-                    ) : null}
-                  </div>
+                  {galleryPhotos.map((src, idx) => (
+                    <button
+                      key={`${src}-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxIdx(idx)}
+                      className="group relative aspect-[4/5] overflow-hidden rounded-xl border border-[#D4AF37]/30 bg-[#1A1515]"
+                    >
+                      <img
+                        src={src}
+                        alt={`Galeri ${inv.coupleTitle} ${idx + 1}`}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </button>
+                  ))}
                 </motion.div>
-              ) : null}
-            </AnimatePresence>
+              ) : (
+                <motion.div
+                  variants={FADE_UP_ITEM}
+                  className="mt-8 rounded-2xl border border-[#D4AF37]/25 bg-[#1A1515]/70 px-6 py-10 text-center"
+                >
+                  <img
+                    src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+                    alt=""
+                    className="mx-auto h-14 w-14 object-contain opacity-65"
+                    aria-hidden="true"
+                  />
+                  <p className="mt-3 text-xs text-[#C7B9A3]">
+                    Momen foto pilihan akan tampil di sini (maks. 6 foto galeri).
+                  </p>
+                </motion.div>
+              )}
+            </motion.div>
           </section>
 
-          {/* SCENE 7 — RSVP & BUKU TAMU */}
+          {/* ANGPAO DIGITAL — Clean, NO Peony / Flower */}
           <section
-            id="ccp-rsvp"
-            className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#140F0F] px-6 py-16"
+            id="gift"
+            className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 py-20"
           >
-            <div className="text-center">
-              <img
-                src={CHINESE_CLASSIC_ASSETS.iconRsvpScroll}
-                alt="RSVP"
-                className="mx-auto h-16 w-16 object-contain"
-              />
-              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.34em] text-[#E7CA7E]">
-                Konfirmasi Kehadiran
-              </p>
-              <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.05em] text-[#F5ECD7]">
-                RSVP & Buku Tamu
-              </h2>
-              <KnotDivider reducedMotion={reducedMotion} />
-            </div>
-
-            <form
-              onSubmit={handleRsvpSubmit}
-              className="mt-7 space-y-4 rounded-xl border border-[#D4AF37]/35 bg-[#181212] p-5"
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
+              aria-hidden="true"
+            />
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="relative z-10 mx-auto max-w-[380px]"
             >
-              <div>
-                <label
-                  htmlFor="cc-photo-name"
-                  className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.24em] text-[#E7CA7E]"
-                >
-                  Nama Lengkap
-                </label>
-                <input
-                  id="cc-photo-name"
-                  type="text"
-                  value={rsvpName}
-                  onChange={(e) => setRsvpName(e.target.value)}
-                  placeholder="Tulis nama Anda"
-                  className="h-10 w-full rounded-lg border border-[#D4AF37]/30 bg-[#140F0F] px-3 text-xs text-[#F5ECD7] placeholder:text-[#9C907F] focus:border-[#D4AF37] focus:outline-none"
+              <motion.div variants={FADE_UP_ITEM} className="text-center">
+                <img
+                  src={CHINESE_SKETCH_ASSETS.angpaoEnvelope}
+                  alt="Angpao digital"
+                  className="mx-auto h-20 w-20 object-contain opacity-95"
                 />
-              </div>
+                <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]">
+                  Tanda Kasih
+                </p>
+                <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+                  Angpao Digital
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-[#C7B9A3]">
+                  Doa restu dan kehadiran Anda merupakan hadiah terindah bagi kami.
+                  Apabila berkenan memberikan tanda kasih, dapat melalui rekening
+                  berikut.
+                </p>
+              </motion.div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="cc-photo-attendance"
-                    className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.24em] text-[#E7CA7E]"
-                  >
-                    Kehadiran
-                  </label>
-                  <select
-                    id="cc-photo-attendance"
-                    value={rsvpAttendance}
-                    onChange={(e) =>
-                      setRsvpAttendance(
-                        e.target.value as
-                          | "Hadir"
-                          | "Masih Ragu"
-                          | "Berhalangan"
+              <motion.div variants={FADE_UP_ITEM} className="mt-8 space-y-3">
+                {giftAccounts.map((acc, idx) => {
+                  const isOpen = openBankIdx === idx;
+                  return (
+                    <div
+                      key={`${acc.bankName}-${acc.accountNumber}`}
+                      className="overflow-hidden rounded-xl border border-[#D4AF37]/30 bg-[#1A1515]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenBankIdx(isOpen ? null : idx)}
+                        className="flex w-full items-center justify-between px-4 py-3.5 text-left"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Gift
+                            className="h-4 w-4 text-[#E6CA82]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-cinzel text-sm font-semibold tracking-wider text-[#F5ECD7]">
+                            {acc.bankName}
+                          </span>
+                        </div>
+                        <ChevronDown
+                          className={`h-4 w-4 text-[#E6CA82] transition-transform ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <AnimatePresence initial={false}>
+                        {isOpen ? (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: EASE_INK }}
+                            className="overflow-hidden"
+                          >
+                            <div className="border-t border-[#D4AF37]/20 px-4 py-4">
+                              <p className="font-mono text-base font-semibold tracking-wider text-[#F5ECD7] tabular-nums">
+                                {acc.accountNumber}
+                              </p>
+                              <p className="mt-1 text-xs text-[#C7B9A3]">
+                                a.n. {acc.accountHolder}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopy(
+                                    acc.accountNumber,
+                                    `Nomor rekening ${acc.bankName}`
+                                  )
+                                }
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#291011] px-3.5 py-1.5 text-[11px] font-medium text-[#E6CA82] transition-colors hover:bg-[#7A1B1E] hover:text-[#F5ECD7]"
+                              >
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                <span>Salin Nomor Rekening</span>
+                              </button>
+                            </div>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </motion.div>
+
+              {giftShipping ? (
+                <motion.div
+                  variants={FADE_UP_ITEM}
+                  className="mt-4 rounded-xl border border-[#D4AF37]/30 bg-[#1A1515] px-4 py-4"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E6CA82]">
+                    Alamat Kirim Kado
+                  </p>
+                  <p className="mt-2 text-xs font-semibold text-[#F5ECD7]">
+                    {giftShipping.recipientName}
+                    {giftShipping.phone ? ` · ${giftShipping.phone}` : ""}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#C7B9A3]">
+                    {giftShipping.address}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopy(
+                        `${giftShipping.recipientName}\n${giftShipping.phone ?? ""}\n${giftShipping.address}`.trim(),
+                        "Alamat kirim kado"
                       )
                     }
-                    className="h-10 w-full rounded-lg border border-[#D4AF37]/30 bg-[#140F0F] px-2.5 text-xs text-[#F5ECD7] focus:border-[#D4AF37] focus:outline-none"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#291011] px-3.5 py-1.5 text-[11px] font-medium text-[#E6CA82] transition-colors hover:bg-[#7A1B1E] hover:text-[#F5ECD7]"
                   >
-                    <option value="Hadir">Hadir</option>
-                    <option value="Masih Ragu">Masih Ragu</option>
-                    <option value="Berhalangan">Berhalangan</option>
-                  </select>
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    <span>Salin Alamat</span>
+                  </button>
+                </motion.div>
+              ) : null}
+
+              {giftWaUrl ? (
+                <motion.div
+                  variants={FADE_UP_ITEM}
+                  className="mt-5 text-center"
+                >
+                  <a
+                    href={giftWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#7A1B1E] px-6 py-2.5 text-xs font-medium text-[#F5ECD7] transition-colors hover:bg-[#912226]"
+                  >
+                    <MessageCircle
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    />
+                    <span>Konfirmasi via WhatsApp</span>
+                  </a>
+                </motion.div>
+              ) : null}
+            </motion.div>
+          </section>
+
+          {/* RSVP & GUESTBOOK */}
+          <section
+            id="rsvp"
+            className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#141413] px-6 py-20"
+          >
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
+              aria-hidden="true"
+            />
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              className="relative z-10 mx-auto max-w-[380px]"
+            >
+              <motion.div variants={FADE_UP_ITEM} className="text-center">
+                <img
+                  src={CHINESE_SKETCH_ASSETS.rsvpScroll}
+                  alt="Gulungan RSVP"
+                  className="mx-auto h-16 w-16 object-contain opacity-90"
+                />
+                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]">
+                  Konfirmasi &amp; Doa
+                </p>
+                <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+                  RSVP &amp; Buku Tamu
+                </h2>
+              </motion.div>
+
+              <motion.form
+                variants={FADE_UP_ITEM}
+                onSubmit={handleSubmitWish}
+                className="mt-8 space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#1A1515] p-5"
+              >
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#E6CA82]">
+                    Nama Tamu
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="Contoh: Keluarga Besar Wijaya"
+                    className="mt-1.5 w-full rounded-lg border border-[#D4AF37]/30 bg-[#141413] px-3.5 py-2.5 text-sm text-[#F5ECD7] placeholder:text-[#C7B9A3]/50 focus:border-[#D4AF37] focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#E6CA82]">
+                      Kehadiran
+                    </label>
+                    <select
+                      value={formAttendance}
+                      onChange={(e) =>
+                        setFormAttendance(
+                          e.target.value as
+                            | "Hadir"
+                            | "Masih Ragu"
+                            | "Berhalangan"
+                        )
+                      }
+                      className="mt-1.5 w-full rounded-lg border border-[#D4AF37]/30 bg-[#141413] px-3 py-2.5 text-sm text-[#F5ECD7] focus:border-[#D4AF37] focus:outline-none"
+                    >
+                      <option value="Hadir">Hadir</option>
+                      <option value="Masih Ragu">Masih Ragu</option>
+                      <option value="Berhalangan">Berhalangan</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#E6CA82]">
+                      Jumlah Tamu
+                    </label>
+                    <select
+                      value={formGuests}
+                      disabled={formAttendance === "Berhalangan"}
+                      onChange={(e) => setFormGuests(Number(e.target.value))}
+                      className="mt-1.5 w-full rounded-lg border border-[#D4AF37]/30 bg-[#141413] px-3 py-2.5 text-sm text-[#F5ECD7] focus:border-[#D4AF37] focus:outline-none disabled:opacity-45"
+                    >
+                      {[1, 2, 3, 4].map((n) => (
+                        <option key={n} value={n}>
+                          {n} Orang
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="cc-photo-guests"
-                    className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.24em] text-[#E7CA7E]"
-                  >
-                    Jumlah Tamu
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#E6CA82]">
+                    Ucapan &amp; Doa Restu
                   </label>
-                  <select
-                    id="cc-photo-guests"
-                    disabled={rsvpAttendance === "Berhalangan"}
-                    value={rsvpGuests}
-                    onChange={(e) => setRsvpGuests(Number(e.target.value))}
-                    className="h-10 w-full rounded-lg border border-[#D4AF37]/30 bg-[#140F0F] px-2.5 text-xs text-[#F5ECD7] focus:border-[#D4AF37] focus:outline-none disabled:opacity-50"
-                  >
-                    {[1, 2, 3, 4].map((num) => (
-                      <option key={num} value={num}>
-                        {num} Orang
-                      </option>
-                    ))}
-                  </select>
+                  <textarea
+                    rows={3}
+                    required
+                    value={formMessage}
+                    onChange={(e) => setFormMessage(e.target.value)}
+                    placeholder="Tuliskan doa dan harapan terbaik Anda untuk kedua mempelai..."
+                    className="mt-1.5 w-full rounded-lg border border-[#D4AF37]/30 bg-[#141413] px-3.5 py-2.5 text-sm text-[#F5ECD7] placeholder:text-[#C7B9A3]/50 focus:border-[#D4AF37] focus:outline-none"
+                  />
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="cc-photo-msg"
-                  className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.24em] text-[#E7CA7E]"
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#7A1B1E] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-[#F5ECD7] transition-colors hover:bg-[#912226]"
                 >
-                  Ucapan & Doa
-                </label>
-                <textarea
-                  id="cc-photo-msg"
-                  rows={3}
-                  value={rsvpMessage}
-                  onChange={(e) => setRsvpMessage(e.target.value)}
-                  placeholder="Tuliskan doa dan ucapan terbaik..."
-                  className="w-full rounded-lg border border-[#D4AF37]/30 bg-[#140F0F] p-3 text-xs leading-5 text-[#F5ECD7] placeholder:text-[#9C907F] focus:border-[#D4AF37] focus:outline-none"
-                />
-              </div>
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Kirim Ucapan</span>
+                </button>
+              </motion.form>
 
-              <button
-                type="submit"
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#6E1418] font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F5ECD7] transition hover:bg-[#841A1F]"
+              <motion.div
+                variants={FADE_UP_ITEM}
+                className="mt-6 max-h-[360px] space-y-3 overflow-y-auto pr-1"
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Kirim Ucapan</span>
-              </button>
-            </form>
-
-            <div className="mt-6 max-h-72 space-y-3 overflow-y-auto pr-1">
-              {guestbook.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-lg border border-[#D4AF37]/25 bg-[#181212] p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#F5ECD7]">
-                      {item.name}
+                {entries.map((entry) => (
+                  <article
+                    key={entry.id}
+                    className="rounded-xl border border-[#D4AF37]/25 bg-[#1A1515]/85 p-4"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-[#F5ECD7]">
+                        {entry.name}
+                      </p>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                          entry.attendance === "Hadir"
+                            ? "border-[#D4AF37]/40 bg-[#291011] text-[#E6CA82]"
+                            : "border-[#C7B9A3]/30 text-[#C7B9A3]"
+                        }`}
+                      >
+                        {entry.attendance}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[#C7B9A3]">
+                      {entry.message}
                     </p>
-                    <span className="rounded-full border border-[#D4AF37]/35 bg-[#6E1418]/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#E7CA7E]">
-                      {item.attendance}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-5 text-[#CBBFA8]">
-                    {item.message}
-                  </p>
-                  <p className="mt-2 font-mono text-[9px] text-[#9C907F]">
-                    {item.createdAt}
-                  </p>
-                </div>
-              ))}
-            </div>
+                    <p className="mt-2 text-[10px] text-[#C7B9A3]/60">
+                      {entry.createdAt}
+                    </p>
+                  </article>
+                ))}
+              </motion.div>
+            </motion.div>
           </section>
 
-          {/* SCENE 8 — PENUTUP & FOOTER */}
-          <section className="relative overflow-hidden bg-[#110D0D] px-6 pt-24 pb-12 text-center">
-            <GroundedLanterns reducedMotion={reducedMotion} />
-            <img
-              src={CHINESE_CLASSIC_ASSETS.peonyCluster}
-              alt=""
+          {/* CLOSING */}
+          <section className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 pt-28 pb-20 text-center">
+            <div
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              style={{
+                backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+              }}
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-28 w-28 -scale-y-100 object-contain opacity-30"
+            />
+            <HangingLanterns reduced={prefersReduced} />
+
+            <img
+              src={CHINESE_SKETCH_ASSETS.peonyCorner}
+              alt=""
+              className="pointer-events-none absolute bottom-0 left-0 w-28 object-contain opacity-65 sm:w-32"
+              aria-hidden="true"
             />
             <img
-              src={CHINESE_CLASSIC_ASSETS.peonyCluster}
+              src={CHINESE_SKETCH_ASSETS.peonyCorner}
               alt=""
+              className="pointer-events-none absolute right-0 bottom-0 w-28 -scale-x-100 object-contain opacity-65 sm:w-32"
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 bottom-0 h-28 w-28 -scale-100 object-contain opacity-30"
             />
 
-            <div className="relative z-10 overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-[#181212]/90 px-6 py-10">
-              <CornerFrames sizeClass="h-9 w-9" />
-              <img
-                src={CHINESE_CLASSIC_ASSETS.shuangxiEmblem}
-                alt="Shuangxi"
-                className="mx-auto h-14 w-14 object-contain"
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.25 }}
+              className="relative z-10 mx-auto max-w-[340px]"
+            >
+              <motion.img
+                variants={FADE_UP_ITEM}
+                src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+                alt="Shuang Xi"
+                className="mx-auto h-20 w-20 object-contain"
               />
-              <p className="mt-4 text-xs leading-6 text-[#CBBFA8]">
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="mt-5 text-xs leading-relaxed text-[#C7B9A3]"
+              >
                 {inv.closingQuote}
-              </p>
-              <p className="mt-4 font-serif text-lg italic text-[#E7CA7E]">
-                {inv.closingGreeting || "Xie Xie — Kami Yang Berbahagia"}
-              </p>
-              <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+              </motion.p>
+              <motion.p
+                variants={FADE_UP_ITEM}
+                className="mt-4 font-serif text-base italic text-[#E6CA82]"
+              >
+                {inv.closingGreeting}
+              </motion.p>
+              <motion.h3
+                variants={FADE_UP_ITEM}
+                className="mt-2 font-cinzel text-3xl font-semibold text-[#F5ECD7]"
+              >
                 {inv.coupleTitle}
-              </h2>
+              </motion.h3>
               {inv.closingHashtag ? (
-                <p className="mt-2 font-mono text-[10px] tracking-[0.22em] text-[#D4AF37]">
+                <motion.p
+                  variants={FADE_UP_ITEM}
+                  className="mt-2 font-mono text-[10px] tracking-[0.22em] text-[#E6CA82]/80"
+                >
                   {inv.closingHashtag}
-                </p>
+                </motion.p>
               ) : null}
 
-              <button
-                type="button"
-                onClick={scrollToTop}
-                className="mt-6 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-transparent px-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#E7CA7E] transition hover:bg-[#D4AF37]/15"
-              >
-                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Kembali ke Atas</span>
-              </button>
-            </div>
+              <motion.div variants={FADE_UP_ITEM} className="mt-8">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("hero")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#1A1515] px-5 py-2 text-[11px] font-medium text-[#E6CA82] transition-colors hover:bg-[#291011]"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Kembali ke Atas</span>
+                </button>
+              </motion.div>
+            </motion.div>
           </section>
 
-          <div ref={footerSentinelRef}>
-            <AmertaWatermarkFooter
-              coupleTitle={inv.coupleTitle}
-              theme={{
-                bg: "#110D0D",
-                text: "#F5ECD7",
-                muted: "#CBBFA8",
-                accent: "#D4AF37",
-                border: "rgba(212, 175, 55, 0.25)",
-                isDark: true,
-              }}
-            />
-          </div>
+          <AmertaWatermarkFooter
+            coupleTitle={inv.coupleTitle}
+            theme={{
+              bg: "#100E0E",
+              text: "#F5ECD7",
+              muted: "#C7B9A3",
+              accent: "#E6CA82",
+              border: "rgba(212, 175, 55, 0.25)",
+              isDark: true,
+            }}
+          />
         </main>
-      </div>
 
-      {/* FULLSCREEN LIGHTBOX */}
-      <AnimatePresence>
-        {lightboxIdx !== null && galleryPhotos[lightboxIdx] ? (
-          <motion.div
-            key="ccp-lightbox"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            className="fixed inset-0 z-[130] flex items-center justify-center bg-[#0A0707]/95 p-4 backdrop-blur-sm"
-          >
+        {/* Floating Controls */}
+        {opened ? (
+          <div className="fixed right-4 bottom-5 z-40 flex items-center gap-2 lg:right-6">
             <button
               type="button"
-              onClick={() => setLightboxIdx(null)}
-              aria-label="Tutup Galeri"
-              className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#140F0F] text-[#E7CA7E] hover:bg-[#6E1418]"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-
-            {galleryPhotos.length > 1 ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setLightboxIdx(
-                    (lightboxIdx - 1 + galleryPhotos.length) %
-                      galleryPhotos.length
-                  )
-                }
-                aria-label="Foto Sebelumnya"
-                className="absolute left-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#140F0F]/80 text-[#E7CA7E] hover:bg-[#6E1418] sm:left-6"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-            ) : null}
-
-            <img
-              src={galleryPhotos[lightboxIdx]}
-              alt={`Galeri ${lightboxIdx + 1}`}
-              className="max-h-[82vh] max-w-full rounded-xl border border-[#D4AF37]/35 object-contain"
-            />
-
-            {galleryPhotos.length > 1 ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setLightboxIdx((lightboxIdx + 1) % galleryPhotos.length)
-                }
-                aria-label="Foto Berikutnya"
-                className="absolute right-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#140F0F]/80 text-[#E7CA7E] hover:bg-[#6E1418] sm:right-6"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            ) : null}
-
-            <p className="absolute bottom-5 left-1/2 -translate-x-1/2 font-mono text-[10px] tracking-[0.24em] text-[#E7CA7E]">
-              {lightboxIdx + 1} / {galleryPhotos.length}
-            </p>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      {/* FLOATING CONTROLS */}
-      <AnimatePresence>
-        {opened && !nearFooter ? (
-          <motion.div
-            key="ccp-float-controls"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.3, ease: EASE_IMPERIAL }}
-            className="fixed right-4 bottom-4 z-40 flex items-center gap-2 lg:right-6 lg:bottom-6"
-          >
-            <div className="relative">
-              <AnimatePresence>
-                {menuOpen ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{ duration: 0.2, ease: EASE_IMPERIAL }}
-                    className="absolute right-0 bottom-12 w-36 overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-[#140F0F]/95 p-1.5 backdrop-blur-md"
-                  >
-                    {SECTION_NAV.map((nav) => (
-                      <button
-                        key={nav.id}
-                        type="button"
-                        onClick={() => scrollToSection(nav.id)}
-                        className="block w-full rounded-lg px-3 py-1.5 text-left font-mono text-[10px] uppercase tracking-[0.16em] text-[#E7CA7E] transition hover:bg-[#6E1418]/60 hover:text-[#F5ECD7]"
-                      >
-                        {nav.label}
-                      </button>
-                    ))}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              <button
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="Menu Navigasi"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/45 bg-[#140F0F]/90 text-[#E7CA7E] shadow-lg backdrop-blur-md transition hover:bg-[#6E1418]"
-              >
-                {menuOpen ? (
-                  <X className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Menu className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setAutoScroll((prev) => !prev)}
-              className={`inline-flex h-10 items-center gap-1 rounded-full border px-3 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] shadow-lg backdrop-blur-md transition ${
+              onClick={() => setAutoScroll((v) => !v)}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 font-mono text-[10px] uppercase tracking-[0.18em] backdrop-blur-md transition-colors ${
                 autoScroll
-                  ? "border-[#D4AF37] bg-[#6E1418] text-[#F5ECD7]"
-                  : "border-[#D4AF37]/45 bg-[#140F0F]/90 text-[#E7CA7E] hover:bg-[#1B1111]"
+                  ? "border-[#D4AF37] bg-[#7A1B1E] text-[#F5ECD7]"
+                  : "border-[#D4AF37]/35 bg-[#1A1515]/85 text-[#E6CA82]"
               }`}
+              aria-label="Toggle auto scroll"
             >
               {autoScroll ? (
-                <Pause className="h-3 w-3" aria-hidden="true" />
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Play className="h-3 w-3" aria-hidden="true" />
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>AUTO</span>
+              <span>Auto</span>
             </button>
 
-            <motion.button
+            <button
               type="button"
               onClick={guzheng.toggle}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/45 bg-[#1A1515]/90 backdrop-blur-md transition-colors hover:bg-[#291011]"
               aria-label={guzheng.playing ? "Matikan musik" : "Putar musik"}
-              animate={
-                guzheng.playing && !reducedMotion ? { rotate: 360 } : { rotate: 0 }
-              }
-              transition={
-                guzheng.playing && !reducedMotion
-                  ? { duration: 18, ease: "linear", repeat: Infinity }
-                  : { duration: 0.3 }
-              }
-              className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-[#D4AF37]/60 bg-[#140F0F]/95 shadow-lg"
             >
               <img
-                src={CHINESE_CLASSIC_ASSETS.iconMusicGuzheng}
-                alt="Kontrol Musik Guzheng"
-                className="h-9 w-9 object-contain"
+                src={CHINESE_SKETCH_ASSETS.musicGuzheng}
+                alt=""
+                className={`h-6 w-6 object-contain ${
+                  guzheng.playing && !prefersReduced
+                    ? "animate-pulse"
+                    : "opacity-60"
+                }`}
+                aria-hidden="true"
               />
-            </motion.button>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            </button>
 
-      {/* TOAST */}
-      <AnimatePresence>
-        {toast ? (
-          <motion.div
-            key="ccp-toast"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            transition={{ duration: 0.25, ease: EASE_IMPERIAL }}
-            className="fixed bottom-20 left-1/2 z-[120] -translate-x-1/2 rounded-full border border-[#D4AF37]/50 bg-[#140F0F]/95 px-5 py-2.5 text-xs font-medium text-[#F5ECD7] shadow-xl backdrop-blur-md"
-          >
-            {toast}
-          </motion.div>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#1A1515]/90 px-3.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E6CA82] backdrop-blur-md"
+              aria-label="Buka menu navigasi"
+            >
+              <Menu className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          </div>
         ) : null}
-      </AnimatePresence>
+
+        {/* Lightbox */}
+        <AnimatePresence>
+          {lightboxIdx !== null && galleryPhotos[lightboxIdx] ? (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0909]/92 px-4 backdrop-blur-sm"
+              onClick={() => setLightboxIdx(null)}
+              onTouchStart={(e) => {
+                touchStartXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const startX = touchStartXRef.current;
+                const endX = e.changedTouches[0]?.clientX ?? null;
+                touchStartXRef.current = null;
+                if (startX === null || endX === null) return;
+                const delta = endX - startX;
+                if (Math.abs(delta) > 45) {
+                  stepLightbox(delta > 0 ? -1 : 1);
+                }
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(null)}
+                aria-label="Tutup lightbox"
+                className="absolute top-5 right-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#1A1515] text-[#E6CA82]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              {galleryPhotos.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      stepLightbox(-1);
+                    }}
+                    aria-label="Foto sebelumnya"
+                    className="absolute left-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#1A1515] text-[#E6CA82]"
+                  >
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      stepLightbox(1);
+                    }}
+                    aria-label="Foto berikutnya"
+                    className="absolute right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#1A1515] text-[#E6CA82]"
+                  >
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </>
+              ) : null}
+
+              <motion.img
+                key={galleryPhotos[lightboxIdx]}
+                src={galleryPhotos[lightboxIdx]}
+                alt={`Foto ${lightboxIdx + 1}`}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.25, ease: EASE_INK }}
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[82vh] max-w-[90vw] rounded-xl border border-[#D4AF37]/30 object-contain"
+              />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
+        {/* Menu Drawer */}
+        <AnimatePresence>
+          {menuOpen ? (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0909]/80 px-6 backdrop-blur-sm"
+              onClick={() => setMenuOpen(false)}
+            >
+              <motion.nav
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.25, ease: EASE_INK }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-[300px] rounded-2xl border border-[#D4AF37]/35 bg-[#1A1515] p-6 text-center"
+              >
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Tutup menu"
+                  className="absolute top-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D4AF37]/30 text-[#E6CA82]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <Heart
+                  className="mx-auto h-4 w-4 text-[#E6CA82]"
+                  aria-hidden="true"
+                />
+                <p className="mt-2 font-cinzel text-sm font-semibold tracking-wider text-[#F5ECD7]">
+                  {inv.coupleTitle}
+                </p>
+                <div className="mt-5 flex flex-col gap-2">
+                  {NAV_ITEMS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => scrollToSection(item.id)}
+                      className="rounded-lg border border-transparent py-2 text-xs font-medium uppercase tracking-[0.2em] text-[#C7B9A3] transition-colors hover:border-[#D4AF37]/30 hover:bg-[#291011] hover:text-[#F5ECD7]"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </motion.nav>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
+        {/* Toast */}
+        <AnimatePresence>
+          {toast ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#1A1515] px-4 py-2 text-xs text-[#F5ECD7] shadow-lg"
+            >
+              <Check
+                className="h-3.5 w-3.5 text-[#E6CA82]"
+                aria-hidden="true"
+              />
+              <span>{toast}</span>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -1,43 +1,48 @@
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 
-export const CHINESE_CLASSIC_ASSETS = {
-  coverPalaceDoors:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025843/01-cover-palace-doors.webp",
-  bannerPavilion:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025843/02-banner-pavilion-architecture.webp",
-  frameCouple:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025843/03-frame-couple-dragon-phoenix.webp",
-  shuangxiEmblem:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025843/04-ornament-shuangxi-emblem.webp",
-  frameEvent:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025844/05-frame-event-lanterns.webp",
-  loveStoryBridge:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025844/06-illustration-love-story-bridge.webp",
-  iconAngpao:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025844/07-icon-angpao-envelope.webp",
-  iconMusicGuzheng:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/08-icon-music-guzheng.webp",
-  bgSilkBrocade:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025844/09-bg-pattern-silk-brocade.webp",
+export const CHINESE_SKETCH_ASSETS = {
+  // Lanskap & Cover / Hero Layering
+  mountains:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036500/01-sketch-mountains-shanshui.webp",
+  pavilionHouse:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036500/02-sketch-pavilion-house.webp",
+  flyingCranes:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036501/03-sketch-flying-cranes.webp",
+  clouds:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036503/04-sketch-auspicious-clouds.webp",
+  bgObsidianTexture:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036525/18-sketch-bg-obsidian-texture.webp",
+
+  // Emblem, Ornamen & Pembatas
+  shuangxiWreath:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036505/05-sketch-shuangxi-wreath.webp",
   hangingLantern:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025843/10-ornament-hanging-lantern.webp",
-  goldCloud:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025844/11-ornament-gold-cloud.webp",
-  peonyCluster:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025844/12-ornament-peony-cluster.webp",
-  foldingFan:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/13-ornament-folding-fan.webp",
-  dividerKnot:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/14-divider-chinese-knot.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036506/06-sketch-hanging-lantern.webp",
+  moongateFrame:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036509/07-sketch-moongate-frame.webp",
+  dividerPlumKnot:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036510/08-sketch-divider-plum-knot.webp",
   cornerFrame:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/15-ornament-corner-frame.webp",
-  teaPaiSet:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/16-illustration-tea-pai-set.webp",
-  iconMapsPin:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/17-icon-maps-pavilion-pin.webp",
-  iconRsvpScroll:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798025845/18-icon-rsvp-red-scroll.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036514/11-sketch-corner-frame.webp",
+  peonyCorner:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036515/12-sketch-peony-corner.webp",
+  foldingFan:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036518/13-sketch-folding-fan.webp",
+
+  // Ilustrasi & Ikon Section (TANPA TEKO)
+  angpaoEnvelope:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036512/10-sketch-angpao-envelope.webp",
+  musicGuzheng:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036519/14-sketch-music-guzheng.webp",
+  mapsPin:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036521/15-sketch-maps-pin.webp",
+  rsvpScroll:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036522/16-sketch-rsvp-scroll.webp",
+  loveStoryBridge:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798036524/17-sketch-love-story-bridge.webp",
 } as const;
+
+export const CHINESE_CLASSIC_ASSETS = CHINESE_SKETCH_ASSETS;
 
 export interface ChineseClassicGuestbookEntry {
   id: string;
@@ -79,7 +84,7 @@ export const INITIAL_CHINESE_GUESTBOOK: ChineseClassicGuestbookEntry[] = [
 ];
 
 export const chineseClassicData = {
-  assets: CHINESE_CLASSIC_ASSETS,
+  assets: CHINESE_SKETCH_ASSETS,
   chineseBlessing: {
     hanzi: "百年好合 · 永結同心",
     pinyin: "Bǎi Nián Hǎo Hé · Yǒng Jié Tóng Xīn",
@@ -125,17 +130,17 @@ export const chineseClassicData = {
       {
         year: "2025",
         title: "Prosesi Sangjit",
-        body: "Dalam balutan tradisi merah dan emas, kedua keluarga besar bertemu dan saling merestui ikatan suci kami dengan penuh kehangatan.",
+        body: "Dalam balutan tradisi merah dan emas, kedua keluarga besar bertemu dan saling merestui ikatan mulia kami dengan penuh kehangatan.",
         photo: "",
       },
       {
         year: "2026",
         title: "Menuju Ikatan Abadi",
-        body: "Kini kami siap melangkah ke babak baru melalui prosesi Tea Pai, pemberkatan, dan jamuan makan malam bersama seluruh keluarga terkasih.",
+        body: "Kini kami siap melangkah ke babak baru melalui upacara Tea Pai, pemberkatan, dan jamuan resepsi bersama seluruh keluarga terkasih.",
         photo: "",
       },
     ],
-    akadTitle: "Tea Pai & Pemberkatan",
+    akadTitle: "Upacara Tea Pai & Pemberkatan",
     akadInfo: "Sabtu, 21 November 2026 · 09.00 – 11.30 WIB",
     event1Enabled: true,
     event1Date: "Sabtu, 21 November 2026",
@@ -143,7 +148,7 @@ export const chineseClassicData = {
     event1Venue: "Jade Heritage Hall",
     event1Address:
       "Jl. Jend. Sudirman Kav. 52–53, SCBD, Jakarta Selatan 12190",
-    resepsiTitle: "Resepsi & Dinner",
+    resepsiTitle: "Jamuan Resepsi",
     resepsiInfo: "Sabtu, 21 November 2026 · 18.30 – 21.30 WIB",
     event2Enabled: true,
     event2Date: "Sabtu, 21 November 2026",
@@ -156,10 +161,10 @@ export const chineseClassicData = {
     dressCodeDescription:
       "Nuansa formal bernuansa Obsidian Black, Imperial Crimson, Champagne Gold, atau Warm Ivory.",
     dressCodeColors: [
-      { hex: "#140F0F", name: "Obsidian" },
-      { hex: "#6E1418", name: "Crimson" },
+      { hex: "#141413", name: "Obsidian" },
+      { hex: "#7A1B1E", name: "Imperial Crimson" },
       { hex: "#D4AF37", name: "Antique Gold" },
-      { hex: "#F5ECD7", name: "Ivory" },
+      { hex: "#F5ECD7", name: "Warm Ivory" },
     ],
     dressCodePhoto: "",
     liveStreamSchedule: "",

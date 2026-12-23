@@ -297,12 +297,12 @@ export function CatalogArcShowcase({
                   onSelectProduct(product, layoutId, e.currentTarget);
                 }
               }}
-              className={`absolute top-4 flex w-[275px] flex-col overflow-hidden rounded-[24px] border bg-white p-3 transition-shadow duration-300 sm:w-[330px] sm:p-3.5 lg:w-[355px] ${
+              className={`absolute top-4 flex w-[275px] flex-col overflow-hidden rounded-[24px] bg-white p-3 transition-shadow duration-300 sm:w-[330px] sm:p-3.5 lg:w-[355px] ${
                 isVisible ? "cursor-pointer" : "pointer-events-none"
               } ${
                 isCenter
-                  ? "border-accent/55 shadow-[0_30px_65px_-20px_rgba(28,77,60,0.3)]"
-                  : "border-hairline shadow-[0_18px_42px_-22px_rgba(9,33,25,0.22)]"
+                  ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_0_#e6ddd0,0_5px_0_#d8ccb9,0_20px_38px_-10px_rgba(9,33,25,0.22),0_38px_70px_-22px_rgba(28,77,60,0.26)]"
+                  : "shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_3px_0_#ebe3d6,0_4px_0_#dfd4c3,0_14px_28px_-10px_rgba(9,33,25,0.16),0_24px_48px_-20px_rgba(9,33,25,0.18)]"
               }`}
             >
               {/* Photo Frame 4:5 */}
