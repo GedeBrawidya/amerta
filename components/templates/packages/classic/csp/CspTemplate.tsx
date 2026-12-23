@@ -179,7 +179,30 @@ function useGuzheng(audioUrl?: string) {
   return { playing, play, pause, toggle };
 }
 
+function formatInstagramLink(raw?: string): { href: string; label: string } | null {
+  const val = raw?.trim();
+  if (!val) return null;
+  if (/^https?:\/\//i.test(val)) {
+    try {
+      const parsed = new URL(val);
+      const handle = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
+      return {
+        href: val,
+        label: handle ? `@${handle}` : "Instagram",
+      };
+    } catch {
+      return { href: val, label: "Instagram" };
+    }
+  }
+  const clean = val.replace(/^@/, "");
+  return {
+    href: `https://instagram.com/${clean}`,
+    label: `@${clean}`,
+  };
+}
+
 function useCountdown(targetIso: string) {
+  const fallbackTargetRef = useRef<number | null>(null);
   const [remaining, setRemaining] = useState({
     days: 0,
     hours: 0,
@@ -188,7 +211,16 @@ function useCountdown(targetIso: string) {
   });
 
   useEffect(() => {
-    const target = new Date(targetIso).getTime();
+    const parsed = new Date(targetIso).getTime();
+    if (!Number.isNaN(parsed) && parsed > Date.now()) {
+      fallbackTargetRef.current = parsed;
+    } else if (fallbackTargetRef.current === null) {
+      const d = new Date();
+      d.setMonth(d.getMonth() + 6);
+      fallbackTargetRef.current = d.getTime();
+    }
+    const target = fallbackTargetRef.current;
+
     const tick = () => {
       const diff = Math.max(0, target - Date.now());
       setRemaining({
@@ -222,6 +254,71 @@ function buildCalendarUrl(title: string, dateIso: string, location: string) {
     location,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function FlyingCranesFlock({
+  reduced,
+  subtle = false,
+}: {
+  reduced: boolean;
+  subtle?: boolean;
+}) {
+  const baseOpacity = subtle ? 0.35 : 0.72;
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.flyingCranes}
+        alt=""
+        initial={reduced ? undefined : { opacity: 0, x: -30, y: 16 }}
+        animate={
+          reduced
+            ? { opacity: baseOpacity, x: 0, y: 0 }
+            : { opacity: baseOpacity, x: [0, 12, 0], y: [-4, 5, -4] }
+        }
+        transition={{
+          opacity: { duration: 1.0, delay: 0.25, ease: EASE_INK },
+          x: { duration: 9, repeat: Infinity, ease: "easeInOut" },
+          y: { duration: 6.5, repeat: Infinity, ease: "easeInOut" },
+        }}
+        className="absolute top-[16%] right-5 w-24 object-contain sm:w-28"
+      />
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.flyingCranes}
+        alt=""
+        initial={reduced ? undefined : { opacity: 0, x: 24, y: 12 }}
+        animate={
+          reduced
+            ? { opacity: baseOpacity * 0.7, x: 0, y: 0 }
+            : { opacity: baseOpacity * 0.7, x: [0, -10, 0], y: [4, -4, 4] }
+        }
+        transition={{
+          opacity: { duration: 1.1, delay: 0.45, ease: EASE_INK },
+          x: { duration: 11, repeat: Infinity, ease: "easeInOut" },
+          y: { duration: 7.2, repeat: Infinity, ease: "easeInOut" },
+        }}
+        className="absolute top-[29%] left-3 w-16 -scale-x-100 object-contain sm:w-20"
+      />
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.flyingCranes}
+        alt=""
+        initial={reduced ? undefined : { opacity: 0, x: -22, y: 14 }}
+        animate={
+          reduced
+            ? { opacity: baseOpacity * 0.55, x: 0, y: 0 }
+            : { opacity: baseOpacity * 0.55, x: [0, 14, 0], y: [-3, 3, -3] }
+        }
+        transition={{
+          opacity: { duration: 1.2, delay: 0.65, ease: EASE_INK },
+          x: { duration: 13, repeat: Infinity, ease: "easeInOut" },
+          y: { duration: 8, repeat: Infinity, ease: "easeInOut" },
+        }}
+        className="absolute top-[42%] right-8 w-14 object-contain"
+      />
+    </div>
+  );
 }
 
 function CornerFrames({ subtle = false }: { subtle?: boolean }) {
@@ -354,21 +451,25 @@ export function CspTemplate({ data }: { data: InvitationData }) {
     [inv.bridePhoto]
   );
   const galleryPhotos = useMemo(() => {
-    const rawList: string[] = [];
+    const uniquePool: string[] = [];
+    const pushUnique = (raw?: string | null) => {
+      const clean = sanitizePhotoUrl(raw);
+      if (clean && !uniquePool.includes(clean)) uniquePool.push(clean);
+    };
     if (Array.isArray(inv.galleryPhotos)) {
-      for (const item of inv.galleryPhotos) {
-        const clean = sanitizePhotoUrl(item);
-        if (clean) rawList.push(clean);
-      }
+      for (const item of inv.galleryPhotos) pushUnique(item);
     }
-    if (rawList.length < 6 && Array.isArray(inv.loveStories)) {
-      for (const story of inv.loveStories) {
-        const clean = sanitizePhotoUrl(story.photo);
-        if (clean && !rawList.includes(clean)) rawList.push(clean);
-      }
+    if (Array.isArray(inv.loveStories)) {
+      for (const story of inv.loveStories) pushUnique(story.photo);
     }
-    return rawList.slice(0, 6);
-  }, [inv.galleryPhotos, inv.loveStories]);
+    if (uniquePool.length < 6) {
+      pushUnique(coverPhoto);
+      pushUnique(groomPhoto);
+      pushUnique(bridePhoto);
+    }
+    if (uniquePool.length === 0) return [];
+    return Array.from({ length: 6 }, (_, i) => uniquePool[i % uniquePool.length]);
+  }, [inv.galleryPhotos, inv.loveStories, coverPhoto, groomPhoto, bridePhoto]);
 
   const [opened, setOpened] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -657,7 +758,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
         aria-hidden="true"
       />
 
-      {/* Layer 4: Flying Cranes */}
+      {/* Layer 4: Multi-plane Flying Cranes */}
       <motion.img
         src={CHINESE_SKETCH_ASSETS.flyingCranes}
         alt=""
@@ -667,14 +768,14 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             ? { opacity: 0, x: 90, y: -45 }
             : prefersReduced
               ? { opacity: 0.85, x: 0, y: 0 }
-              : { opacity: 0.85, x: 0, y: [-4, 4, -4] }
+              : { opacity: 0.85, x: [0, 10, 0], y: [-4, 4, -4] }
         }
         transition={
           exiting
             ? { duration: 0.85, ease: EASE_INK }
             : {
                 opacity: { duration: 1.0, delay: 0.35, ease: EASE_INK },
-                x: { duration: 1.25, delay: 0.35, ease: EASE_INK },
+                x: { duration: 8.5, repeat: Infinity, ease: "easeInOut", delay: 0.35 },
                 y: {
                   duration: 6,
                   repeat: Infinity,
@@ -683,7 +784,53 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 },
               }
         }
-        className="pointer-events-none absolute top-[18%] right-5 w-28 object-contain sm:w-32"
+        className="pointer-events-none absolute top-[15%] right-4 w-28 object-contain sm:w-32"
+        aria-hidden="true"
+      />
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.flyingCranes}
+        alt=""
+        initial={prefersReduced ? undefined : { opacity: 0, x: 26, y: 14 }}
+        animate={
+          exiting
+            ? { opacity: 0, x: -75, y: -40 }
+            : prefersReduced
+              ? { opacity: 0.55, x: 0, y: 0 }
+              : { opacity: 0.55, x: [0, -10, 0], y: [3, -4, 3] }
+        }
+        transition={
+          exiting
+            ? { duration: 0.8, ease: EASE_INK }
+            : {
+                opacity: { duration: 1.1, delay: 0.55, ease: EASE_INK },
+                x: { duration: 10.5, repeat: Infinity, ease: "easeInOut", delay: 0.55 },
+                y: { duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.55 },
+              }
+        }
+        className="pointer-events-none absolute top-[24%] left-4 w-16 -scale-x-100 object-contain sm:w-20"
+        aria-hidden="true"
+      />
+      <motion.img
+        src={CHINESE_SKETCH_ASSETS.flyingCranes}
+        alt=""
+        initial={prefersReduced ? undefined : { opacity: 0, x: -20, y: 16 }}
+        animate={
+          exiting
+            ? { opacity: 0, x: 65, y: -32 }
+            : prefersReduced
+              ? { opacity: 0.45, x: 0, y: 0 }
+              : { opacity: 0.45, x: [0, 8, 0], y: [-3, 3, -3] }
+        }
+        transition={
+          exiting
+            ? { duration: 0.78, ease: EASE_INK }
+            : {
+                opacity: { duration: 1.2, delay: 0.7, ease: EASE_INK },
+                x: { duration: 12, repeat: Infinity, ease: "easeInOut", delay: 0.7 },
+                y: { duration: 8, repeat: Infinity, ease: "easeInOut", delay: 0.7 },
+              }
+        }
+        className="pointer-events-none absolute top-[35%] right-8 w-14 object-contain"
         aria-hidden="true"
       />
 
@@ -895,6 +1042,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             />
 
             <HangingLanterns reduced={prefersReduced} />
+            <FlyingCranesFlock reduced={prefersReduced} />
 
             <motion.img
               src={CHINESE_SKETCH_ASSETS.clouds}
@@ -988,12 +1136,35 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 py-20"
           >
             <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25"
               style={{
                 backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
               }}
               aria-hidden="true"
             />
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_28%,rgba(122,27,30,0.22),transparent_55%),radial-gradient(circle_at_82%_72%,rgba(212,175,55,0.12),transparent_55%)]"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.clouds}
+              alt=""
+              className="pointer-events-none absolute top-14 -right-12 w-72 object-contain opacity-25"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.clouds}
+              alt=""
+              className="pointer-events-none absolute bottom-24 -left-14 w-72 -scale-x-100 object-contain opacity-22"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.mountains}
+              alt=""
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-20"
+              aria-hidden="true"
+            />
+            <FlyingCranesFlock reduced={prefersReduced} subtle />
             <CornerFrames subtle />
 
             <motion.div
@@ -1051,16 +1222,20 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
                   {inv.groomParents}
                 </p>
-                {inv.groomInstagram ? (
-                  <a
-                    href={`https://instagram.com/${inv.groomInstagram.replace(/^@/, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
-                  >
-                    @{inv.groomInstagram.replace(/^@/, "")}
-                  </a>
-                ) : null}
+                {(() => {
+                  const ig = formatInstagramLink(inv.groomInstagram);
+                  if (!ig) return null;
+                  return (
+                    <a
+                      href={ig.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
+                    >
+                      {ig.label}
+                    </a>
+                  );
+                })()}
               </motion.div>
 
               {/* Center Folding Fan Divider */}
@@ -1116,16 +1291,20 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
                   {inv.brideParents}
                 </p>
-                {inv.brideInstagram ? (
-                  <a
-                    href={`https://instagram.com/${inv.brideInstagram.replace(/^@/, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
-                  >
-                    @{inv.brideInstagram.replace(/^@/, "")}
-                  </a>
-                ) : null}
+                {(() => {
+                  const ig = formatInstagramLink(inv.brideInstagram);
+                  if (!ig) return null;
+                  return (
+                    <a
+                      href={ig.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
+                    >
+                      {ig.label}
+                    </a>
+                  );
+                })()}
               </motion.div>
             </motion.div>
           </section>
@@ -1468,20 +1647,29 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                   variants={FADE_UP_ITEM}
                   className="mt-8 grid grid-cols-2 gap-3"
                 >
-                  {galleryPhotos.map((src, idx) => (
-                    <button
-                      key={`${src}-${idx}`}
-                      type="button"
-                      onClick={() => setLightboxIdx(idx)}
-                      className="group relative aspect-[4/5] overflow-hidden rounded-xl border border-[#D4AF37]/30 bg-[#1A1515]"
-                    >
-                      <img
-                        src={src}
-                        alt={`Galeri ${inv.coupleTitle} ${idx + 1}`}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </button>
-                  ))}
+                  {galleryPhotos.map((src, idx) => {
+                    const isFeatured = idx === 0 || idx === 3;
+                    const aspectClass = isFeatured
+                      ? "col-span-2 aspect-[16/10]"
+                      : idx === 1 || idx === 2
+                      ? "col-span-1 aspect-[3/4]"
+                      : "col-span-1 aspect-[4/5]";
+                    return (
+                      <button
+                        key={`gallery-slot-${idx}`}
+                        type="button"
+                        onClick={() => setLightboxIdx(idx)}
+                        className={`group relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#1A1515] ${aspectClass}`}
+                      >
+                        <img
+                          src={src}
+                          alt={`Galeri ${inv.coupleTitle} ${idx + 1}`}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#100E0E]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                      </button>
+                    );
+                  })}
                 </motion.div>
               ) : (
                 <motion.div
@@ -1508,12 +1696,23 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 py-20"
           >
             <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25"
               style={{
                 backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
               }}
               aria-hidden="true"
             />
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(122,27,30,0.28),transparent_55%),radial-gradient(circle_at_50%_80%,rgba(212,175,55,0.12),transparent_60%)]"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.clouds}
+              alt=""
+              className="pointer-events-none absolute top-10 left-1/2 w-[110%] -translate-x-1/2 object-contain opacity-22"
+              aria-hidden="true"
+            />
+            <CornerFrames subtle />
             <motion.div
               variants={STAGGER_CONTAINER}
               initial="hidden"
@@ -1812,26 +2011,43 @@ export function CspTemplate({ data }: { data: InvitationData }) {
           </section>
 
           {/* CLOSING */}
-          <section className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 pt-28 pb-20 text-center">
+          <section className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 pt-28 pb-24 text-center">
             <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25"
               style={{
                 backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
               }}
               aria-hidden="true"
             />
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(122,27,30,0.26),transparent_62%)]"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.clouds}
+              alt=""
+              className="pointer-events-none absolute top-24 left-1/2 w-[110%] -translate-x-1/2 object-contain opacity-22"
+              aria-hidden="true"
+            />
+            <img
+              src={CHINESE_SKETCH_ASSETS.mountains}
+              alt=""
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-24"
+              aria-hidden="true"
+            />
             <HangingLanterns reduced={prefersReduced} />
 
+            {/* Grounded corner peonies flush to outer corners */}
             <img
               src={CHINESE_SKETCH_ASSETS.peonyCorner}
               alt=""
-              className="pointer-events-none absolute bottom-0 left-0 w-28 object-contain opacity-65 sm:w-32"
+              className="pointer-events-none absolute -bottom-4 -left-4 w-36 object-contain opacity-75 sm:w-40"
               aria-hidden="true"
             />
             <img
               src={CHINESE_SKETCH_ASSETS.peonyCorner}
               alt=""
-              className="pointer-events-none absolute right-0 bottom-0 w-28 -scale-x-100 object-contain opacity-65 sm:w-32"
+              className="pointer-events-none absolute -right-4 -bottom-4 w-36 -scale-x-100 object-contain opacity-75 sm:w-40"
               aria-hidden="true"
             />
 

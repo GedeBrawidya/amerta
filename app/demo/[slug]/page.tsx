@@ -56,6 +56,16 @@ async function DemoContent({
     product.slug === "cs" ||
     product.slug === "csp";
 
+  const sixMonthsAhead = new Date();
+  sixMonthsAhead.setMonth(sixMonthsAhead.getMonth() + 6);
+  const demoDateLabel = sixMonthsAhead.toLocaleDateString("id-ID", {
+    weekday: isChinese ? "long" : undefined,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const demoTargetIso = sixMonthsAhead.toISOString();
+
   const demoData: InvitationData = {
     coupleTitle: isBali
       ? "Arya & Candra"
@@ -66,7 +76,7 @@ async function DemoContent({
       : "Nadia & Raka",
     monogram: isBali ? "A & C" : isJawa ? "B & S" : isChinese ? "囍" : "N & R",
     guestName,
-    eventDateLabel: isChinese ? "Sabtu, 21 November 2026" : "20 Desember 2026",
+    eventDateLabel: demoDateLabel,
     eventLocationLabel: isBali
       ? "Gianyar, Bali"
       : isJawa
@@ -74,9 +84,7 @@ async function DemoContent({
       : isChinese
       ? "The Imperial Pavilion · Jakarta"
       : "Jakarta Selatan",
-    targetDateIso: isChinese
-      ? "2026-11-21T09:00:00+07:00"
-      : "2026-12-20T09:00:00+07:00",
+    targetDateIso: demoTargetIso,
     coverPhoto,
     quote3Lines: isBali
       ? "Wahai pasangan suami istri, tetaplah bersatu dan jangan pernah terpisahkan; capailah kebahagiaan hidup bersama."
