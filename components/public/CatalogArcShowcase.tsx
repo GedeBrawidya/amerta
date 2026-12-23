@@ -85,7 +85,7 @@ export function CatalogArcShowcase({
   }, []);
 
   const xStep =
-    viewportMode === "mobile" ? 200 : viewportMode === "tablet" ? 230 : 285;
+    viewportMode === "mobile" ? 235 : viewportMode === "tablet" ? 295 : 365;
 
   const goPrev = useCallback(() => {
     if (total <= 1) return;
@@ -228,7 +228,7 @@ export function CatalogArcShowcase({
           maskImage:
             "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
         }}
-        className={`relative left-1/2 mt-7 flex h-[505px] w-screen -translate-x-1/2 touch-pan-y select-none items-start justify-center overflow-x-clip pt-2 sm:mt-10 sm:h-[575px] lg:h-[600px] ${
+        className={`relative left-1/2 mt-7 flex h-[545px] w-screen -translate-x-1/2 touch-pan-y select-none items-start justify-center overflow-x-clip pt-2 pb-12 sm:mt-10 sm:h-[615px] lg:h-[650px] ${
           total > 1 ? "cursor-grab active:cursor-grabbing" : ""
         }`}
       >
@@ -388,7 +388,7 @@ export function CatalogArcShowcase({
       </div>
 
       {/* Bottom Controls */}
-      <div className="relative z-30 mt-3 flex items-center justify-center gap-4 sm:mt-2.5">
+      <div className="relative z-30 -mt-3 flex items-center justify-center gap-4 sm:-mt-4">
         <button
           type="button"
           onClick={goPrev}
