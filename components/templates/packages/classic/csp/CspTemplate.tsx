@@ -2035,17 +2035,17 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             />
             <HangingLanterns reduced={prefersReduced} />
 
-            {/* Grounded corner peonies flush to outer corners */}
+            {/* Grounded corner peonies flush to bottom-left & bottom-right corners */}
             <img
               src={CHINESE_SKETCH_ASSETS.peonyCorner}
               alt=""
-              className="pointer-events-none absolute -bottom-4 -left-4 w-36 object-contain opacity-75 sm:w-40"
+              className="pointer-events-none absolute -bottom-2 -left-2 w-36 -scale-y-100 object-contain opacity-80 sm:w-40"
               aria-hidden="true"
             />
             <img
               src={CHINESE_SKETCH_ASSETS.peonyCorner}
               alt=""
-              className="pointer-events-none absolute -right-4 -bottom-4 w-36 -scale-x-100 object-contain opacity-75 sm:w-40"
+              className="pointer-events-none absolute -right-2 -bottom-2 w-36 -scale-x-100 -scale-y-100 object-contain opacity-80 sm:w-40"
               aria-hidden="true"
             />
 
