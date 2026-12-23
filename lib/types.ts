@@ -113,6 +113,8 @@ export interface AnalyticsCounts {
   demo_clicks: number;
   filter_uses: number;
   top_products: { product_id: string; product_name: string; count: number }[];
+  daily_visits?: { date: string; label: string; count: number }[];
+  monthly_top_products?: { product_id: string; product_name: string; count: number }[];
 }
 
 export interface FeaturedProductEntry {

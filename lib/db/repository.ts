@@ -816,25 +816,83 @@ export async function recordAnalyticsEvent(input: {
   });
 }
 
+const JAKARTA_TZ = "Asia/Jakarta";
+
+function formatDateKeyJakarta(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: JAKARTA_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function formatDayLabelJakarta(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return dateKey;
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  }).format(dt);
+}
+
+function buildLast7DaysKeys(): string[] {
+  const todayKey = formatDateKeyJakarta(new Date());
+  const [y, m, d] = todayKey.split("-").map(Number);
+  const base = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const keys: string[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(base.getTime() - i * 86_400_000);
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getUTCDate()).padStart(2, "0");
+    keys.push(`${yy}-${mm}-${dd}`);
+  }
+  return keys;
+}
+
 export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
   const pg = getPgClient();
+  const last7Keys = buildLast7DaysKeys();
+  const currentMonthPrefix = last7Keys[last7Keys.length - 1].slice(0, 7);
 
   if (pg) {
-    const eventCounts = await pg<{ event_name: string; count: number }[]>`
-      SELECT event_name, COUNT(*)::int AS count
-      FROM analytics_events
-      GROUP BY event_name
-    `;
-    const topRows = await pg<
-      { product_id: string | null; product_name: string | null; count: number }[]
-    >`
-      SELECT product_id, product_name, COUNT(*)::int AS count
-      FROM analytics_events
-      WHERE product_id IS NOT NULL AND product_name IS NOT NULL
-      GROUP BY product_id, product_name
-      ORDER BY COUNT(*) DESC
-      LIMIT 5
-    `;
+    const [eventCounts, topRows, dailyRows, monthlyTopRows] = await Promise.all([
+      pg<{ event_name: string; count: number }[]>`
+        SELECT event_name, COUNT(*)::int AS count
+        FROM analytics_events
+        GROUP BY event_name
+      `,
+      pg<{ product_id: string | null; product_name: string | null; count: number }[]>`
+        SELECT product_id, product_name, COUNT(*)::int AS count
+        FROM analytics_events
+        WHERE product_id IS NOT NULL AND product_name IS NOT NULL
+        GROUP BY product_id, product_name
+        ORDER BY COUNT(*) DESC
+        LIMIT 5
+      `,
+      pg<{ day: string; count: number }[]>`
+        SELECT to_char((created_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS day,
+               COUNT(*)::int AS count
+        FROM analytics_events
+        WHERE event_name = 'page_view'
+          AND (created_at AT TIME ZONE 'Asia/Jakarta')::date >= ((NOW() AT TIME ZONE 'Asia/Jakarta')::date - INTERVAL '6 days')
+        GROUP BY day
+        ORDER BY day ASC
+      `,
+      pg<{ product_id: string | null; product_name: string | null; count: number }[]>`
+        SELECT product_id, product_name, COUNT(*)::int AS count
+        FROM analytics_events
+        WHERE product_id IS NOT NULL
+          AND product_name IS NOT NULL
+          AND date_trunc('month', created_at AT TIME ZONE 'Asia/Jakarta') = date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')
+        GROUP BY product_id, product_name
+        ORDER BY COUNT(*) DESC
+        LIMIT 5
+      `,
+    ]);
 
     let website_visits = 0;
     let wa_clicks = 0;
@@ -860,7 +918,36 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
         count: r.count,
       }));
 
-    return { website_visits, wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+    const dailyMap = new Map<string, number>();
+    for (const row of dailyRows) {
+      dailyMap.set(row.day, row.count);
+    }
+    const daily_visits = last7Keys.map((date) => ({
+      date,
+      label: formatDayLabelJakarta(date),
+      count: dailyMap.get(date) ?? 0,
+    }));
+
+    const monthly_top_products = monthlyTopRows
+      .filter((r): r is { product_id: string; product_name: string; count: number } =>
+        Boolean(r.product_id && r.product_name)
+      )
+      .map((r) => ({
+        product_id: r.product_id,
+        product_name: r.product_name,
+        count: r.count,
+      }));
+
+    return {
+      website_visits,
+      wa_clicks,
+      detail_clicks,
+      demo_clicks,
+      filter_uses,
+      top_products,
+      daily_visits,
+      monthly_top_products,
+    };
   }
 
   const store = await readLocalStore();
@@ -872,9 +959,22 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
   let demo_clicks = 0;
   let filter_uses = 0;
   const productMap = new Map<string, { product_id: string; product_name: string; count: number }>();
+  const monthlyProductMap = new Map<string, { product_id: string; product_name: string; count: number }>();
+  const dailyMap = new Map<string, number>();
 
   for (const row of rows) {
-    if (row.event_name === "page_view") website_visits++;
+    const rowDate = row.created_at ? new Date(row.created_at) : null;
+    const rowDayKey =
+      rowDate && !Number.isNaN(rowDate.getTime())
+        ? formatDateKeyJakarta(rowDate)
+        : null;
+
+    if (row.event_name === "page_view") {
+      website_visits++;
+      if (rowDayKey && last7Keys.includes(rowDayKey)) {
+        dailyMap.set(rowDayKey, (dailyMap.get(rowDayKey) ?? 0) + 1);
+      }
+    }
     if (row.event_name === "cta_whatsapp") wa_clicks++;
     if (row.event_name === "see_detail") detail_clicks++;
     if (row.event_name === "view_demo") demo_clicks++;
@@ -891,6 +991,19 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
           count: 1,
         });
       }
+
+      if (rowDayKey && rowDayKey.startsWith(currentMonthPrefix)) {
+        const existingMonth = monthlyProductMap.get(row.product_id);
+        if (existingMonth) {
+          existingMonth.count += 1;
+        } else {
+          monthlyProductMap.set(row.product_id, {
+            product_id: row.product_id,
+            product_name: row.product_name,
+            count: 1,
+          });
+        }
+      }
     }
   }
 
@@ -898,7 +1011,26 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
-  return { website_visits, wa_clicks, detail_clicks, demo_clicks, filter_uses, top_products };
+  const monthly_top_products = [...monthlyProductMap.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  const daily_visits = last7Keys.map((date) => ({
+    date,
+    label: formatDayLabelJakarta(date),
+    count: dailyMap.get(date) ?? 0,
+  }));
+
+  return {
+    website_visits,
+    wa_clicks,
+    detail_clicks,
+    demo_clicks,
+    filter_uses,
+    top_products,
+    daily_visits,
+    monthly_top_products,
+  };
 }
 
 export async function getPortfolioItems(): Promise<PortfolioItem[]> {
