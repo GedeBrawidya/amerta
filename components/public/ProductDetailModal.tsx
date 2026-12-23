@@ -323,16 +323,16 @@ export function ProductDetailModal({
                   {product.deskripsi}
                 </p>
 
-                {/* Features Clean Single-Column List (compact spacing so all items fit cleanly) */}
+                {/* Features Compact 2-Column Grid so all package features fit cleanly */}
                 <div className="mt-4 rounded-[18px] border border-hairline/80 bg-white/75 px-4 py-3.5">
                   <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-deep">
                     Fitur yang Didapat
                   </h3>
-                  <ul className="mt-2.5 divide-y divide-hairline/55">
+                  <ul className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
                     {product.fitur.map((feat, i) => (
                       <li
                         key={`${feat}-${i}`}
-                        className="flex items-start gap-2.5 py-1.5 first:pt-0 last:pb-0 text-[12.5px] leading-snug text-midnight/90"
+                        className="flex items-start gap-2 text-[12px] leading-snug text-midnight/90"
                       >
                         <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-deep/10 text-deep">
                           <Check className="h-2.5 w-2.5 stroke-[2.5]" aria-hidden="true" />
