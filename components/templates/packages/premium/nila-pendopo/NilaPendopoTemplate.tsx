@@ -340,6 +340,7 @@ function PayungPair({
   viewport,
   delay = 0.5,
   targetOpacity = 0.9,
+  insideArch = false,
 }: {
   className?: string;
   tone?: "light" | "dark";
@@ -348,6 +349,7 @@ function PayungPair({
   viewport?: ViewportOption;
   delay?: number;
   targetOpacity?: number;
+  insideArch?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
   const color = tone === "light" ? "text-[#9E7D3F]" : "text-[#C5A059]";
@@ -392,7 +394,9 @@ function PayungPair({
     >
       <motion.div
         {...leftEnterProps}
-        className={`absolute -left-6 bottom-0 h-44 w-24 ${color}`}
+        className={`absolute bottom-0 h-44 w-24 ${
+          insideArch ? "left-5 sm:left-7" : "-left-6"
+        } ${color}`}
       >
         <motion.div
           className="h-full w-full origin-bottom"
@@ -409,7 +413,9 @@ function PayungPair({
 
       <motion.div
         {...rightEnterProps}
-        className={`absolute -right-6 bottom-0 h-44 w-24 ${color}`}
+        className={`absolute bottom-0 h-44 w-24 ${
+          insideArch ? "right-5 sm:right-7" : "-right-6"
+        } ${color}`}
       >
         <motion.div
           className="h-full w-full origin-bottom -scale-x-100"
@@ -729,7 +735,6 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
   }, [targetDateIso]);
 
   const coverPhoto = sanitizePhotoUrl(data.coverPhoto);
-  const hasCoverPhoto = Boolean(coverPhoto);
   const groomPhoto = sanitizePhotoUrl(data.groomPhoto);
   const bridePhoto = sanitizePhotoUrl(data.bridePhoto);
   const hasDistinctPortraits = Boolean(
@@ -1267,310 +1272,153 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
         )}
 
         <main className="relative w-full">
-          {/* Scene 1 — Clean Non-Overlapping Flex-Column Hero (triggers on opened === true) */}
+          {/* Scene 1 — Full-Page Gapura Border + Enlarged Mountains & Joglo Hero (no center photo) */}
           <section
             id="np-hero"
             ref={heroSectionRef}
-            className="relative flex min-h-[100dvh] w-full flex-col items-center justify-between overflow-hidden bg-[#F4EFE4] px-6 pb-24 pt-16 text-center text-[#182334]"
+            className="relative flex min-h-[100dvh] w-full flex-col items-center overflow-hidden bg-[#F4EFE4] px-14 pt-[19dvh] pb-24 text-center text-[#182334]"
           >
+            {/* Layer 0 — Ivory paper texture */}
             <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
+              className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center opacity-70"
               style={ivoryTexture}
             />
 
-            {hasCoverPhoto ? (
-              /* MODE A: FULL LAYERED KERATON HERO (Mountains + Joglo + Payung behind sharp Gebyok Photo) */
-              <>
-                {/* Layer 0: Subtle editorial hairline border */}
-                <motion.div
-                  aria-hidden="true"
-                  {...heroAnim({ opacity: 0 }, { opacity: 1 }, 0.8, 0.05)}
-                  className="pointer-events-none absolute inset-3 z-0 border border-[#C5A059]/30"
+            {/* Layer 1 (Paling Belakang) — Full-page Gebyok Gapura border hugging top, left & right */}
+            <motion.img
+              src={NILA_PENDOPO_ASSETS.gebyokFrame}
+              alt=""
+              aria-hidden="true"
+              {...heroAnim(
+                { opacity: 0, scale: 1.03 },
+                { opacity: 0.36, scale: 1 },
+                1.05,
+                0.08
+              )}
+              className="pointer-events-none absolute -top-[7%] left-1/2 z-[1] h-[112%] w-[138%] max-w-none -translate-x-1/2 select-none object-fill mix-blend-multiply"
+            />
+
+            {/* Layer 2 (Mid-Back) — Enlarged Java Mountains pushed slightly higher with parallax */}
+            <motion.div
+              style={{ y: mountainsParallaxY }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex h-[66%] items-end"
+            >
+              <motion.img
+                src={NILA_PENDOPO_ASSETS.javaMountains}
+                alt=""
+                aria-hidden="true"
+                {...heroAnim(
+                  { opacity: 0, y: 36 },
+                  { opacity: 0.48, y: 0 },
+                  1.1,
+                  0.22
+                )}
+                style={{
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, transparent 0%, black 38%, black 100%)",
+                  maskImage:
+                    "linear-gradient(to bottom, transparent 0%, black 38%, black 100%)",
+                }}
+                className="h-full w-full select-none object-cover object-bottom mix-blend-multiply"
+              />
+            </motion.div>
+
+            {/* Layer 3 (Foreground Architecture) — Enlarged Joglo Pendopo positioned higher & crisp */}
+            <motion.div
+              {...heroAnim(
+                { opacity: 0, y: 30 },
+                { opacity: 0.92, y: 0 },
+                1.0,
+                0.34
+              )}
+              className="pointer-events-none absolute inset-x-0 bottom-[3%] z-[3] flex justify-center"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={NILA_PENDOPO_ASSETS.jogloPendopo}
+                alt=""
+                aria-hidden="true"
+                className="h-auto w-[112%] max-w-[500px] select-none object-contain object-bottom mix-blend-multiply"
+              />
+            </motion.div>
+
+            {/* Layer 4 — Payung Susun flanking pair tucked inside the Gapura pillars */}
+            <PayungPair
+              mode="hero"
+              opened={opened}
+              tone="light"
+              delay={0.46}
+              targetOpacity={0.85}
+              insideArch
+              className="z-[4] pb-[3%]"
+            />
+
+            {/* Layer 5 — Typography centered cleanly inside the open Gapura arch sky */}
+            <div className="relative z-10 flex w-full max-w-[300px] flex-col items-center">
+              <motion.div
+                {...heroAnim(
+                  { opacity: 0, y: 12, scale: 0.9 },
+                  { opacity: 0.88, y: 0, scale: 1 },
+                  0.8,
+                  0.14
+                )}
+              >
+                <GununganMark
+                  className="h-11 w-11"
+                  dark={false}
+                  opacity="opacity-100"
                 />
-
-                {/* Layer 1 (Back): Java Mountains horizon with top fade mask + parallax */}
-                <motion.div
-                  style={{ y: mountainsParallaxY }}
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex h-[48%] items-end"
-                >
-                  <motion.img
-                    src={NILA_PENDOPO_ASSETS.javaMountains}
-                    alt=""
-                    aria-hidden="true"
-                    {...heroAnim(
-                      { opacity: 0, y: 28 },
-                      { opacity: 0.28, y: 0 },
-                      1.1,
-                      0.14
-                    )}
-                    style={{
-                      WebkitMaskImage:
-                        "linear-gradient(to bottom, transparent 0%, black 45%, black 100%)",
-                      maskImage:
-                        "linear-gradient(to bottom, transparent 0%, black 45%, black 100%)",
-                    }}
-                    className="h-full w-full select-none object-cover object-bottom mix-blend-multiply"
-                  />
-                </motion.div>
-
-                {/* Layer 2 (Mid-Back): Joglo Pendopo grounding the bottom softly */}
-                <motion.div
-                  {...heroAnim(
-                    { opacity: 0, y: 24 },
-                    { opacity: 0.34, y: 0 },
-                    1.05,
-                    0.24
-                  )}
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex justify-center"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={NILA_PENDOPO_ASSETS.jogloPendopo}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-auto w-[96%] max-w-[420px] select-none object-contain object-bottom mix-blend-multiply"
-                  />
-                </motion.div>
-
-                {/* Layer 3 (Mid-Front): Soft bottom cream veil so date/venue text stays 100% readable */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-40 bg-gradient-to-t from-[#F4EFE4] via-[#F4EFE4]/75 to-transparent"
-                />
-
-                {/* Layer 4 (Flanking Accents): Pair of Payung Susun framing left & right */}
-                <PayungPair
-                  mode="hero"
-                  opened={opened}
-                  tone="light"
-                  delay={0.42}
-                  targetOpacity={0.72}
-                  className="z-[4] pb-16"
-                />
-
-                {/* Layer 5 (Foreground Centerpiece): 3 clean zones with zero overlap */}
-                {/* Zone 1 — Header Typography */}
-                <div className="relative z-10 flex flex-col items-center">
-                  <motion.p
-                    {...heroAnim({ opacity: 0, y: 12 }, { opacity: 1, y: 0 }, 0.65, 0.08)}
-                    className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]"
-                  >
-                    The Wedding of
-                  </motion.p>
-                  <motion.h1
-                    {...heroAnim({ opacity: 0, y: 16 }, { opacity: 1, y: 0 }, 0.8, 0.16)}
-                    className="mt-2 font-cinzel text-[1.95rem] leading-[1.12] tracking-[0.06em] text-[#182334]"
-                  >
-                    {coupleTitle}
-                  </motion.h1>
-                  <MelatiDivider
-                    className="mt-3"
-                    heroTrigger={opened}
-                    delay={0.24}
-                  />
-                </div>
-
-                {/* Zone 2 — Gebyok Arch Frame + Sharp Couple Photo (cleanly tucked inside arch) */}
-                <div className="relative z-10 my-4 flex flex-col items-center">
-                  <div className="relative aspect-[3/4] w-[248px] sm:w-[266px]">
-                    {/* Sharp Couple Photo neatly clipped inside Gebyok pillars & base */}
-                    <motion.div
-                      {...heroAnim(
-                        { opacity: 0, scale: 1.07 },
-                        { opacity: 1, scale: 1 },
-                        1.05,
-                        0.34
-                      )}
-                      className="absolute inset-x-[17%] bottom-[13%] top-[16.5%] overflow-hidden rounded-t-[108px] bg-[#1B2638]"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={coverPhoto!}
-                        alt={coupleTitle}
-                        className="h-full w-full object-cover object-top opacity-100"
-                      />
-                    </motion.div>
-
-                    {/* Gebyok Arch Frame (exact 3:4 aspect, object-contain) */}
-                    <motion.img
-                      src={NILA_PENDOPO_ASSETS.gebyokFrame}
-                      alt=""
-                      aria-hidden="true"
-                      {...heroAnim(
-                        { opacity: 0, y: 20, scale: 0.96 },
-                        { opacity: 1, y: 0, scale: 1 },
-                        0.95,
-                        0.26
-                      )}
-                      className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-contain"
-                    />
-                  </div>
-
-                  {/* Hairline base line right beneath the Gebyok pillars */}
-                  <motion.div
-                    {...heroAnim(
-                      { opacity: 0, scaleX: 0 },
-                      { opacity: 1, scaleX: 1 },
-                      0.75,
-                      0.5
-                    )}
-                    className="-mt-7 h-px w-[82%] origin-center bg-[#C5A059]/50"
-                  />
-                </div>
-
-                {/* Zone 3 — Date & Venue (crisp over soft bottom cream veil) */}
-                <motion.div
-                  {...heroAnim(
-                    { opacity: 0, y: 12 },
-                    { opacity: 1, y: 0 },
-                    0.7,
-                    0.52
-                  )}
-                  className="relative z-10 flex flex-col items-center"
-                >
-                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[#182334]">
-                    {eventDateLabel}
-                  </p>
-                  <p className="mt-1.5 font-serif text-base italic text-[#4E5866]">
-                    {eventLocationLabel}
-                  </p>
-                </motion.div>
-              </>
-            ) : (
-              /* MODE B: SCENIC KERATON HERO (NO Gebyok frame) */
-              <>
-                {/* Hairline outer frame */}
-                <motion.div
-                  aria-hidden="true"
-                  {...heroAnim({ opacity: 0 }, { opacity: 1 }, 0.8, 0.05)}
-                  className="pointer-events-none absolute inset-3 z-0 border border-[#C5A059]/30"
-                />
-
-                {/* Top Zone — Clean Sky + Crest + Typography */}
-                <div className="relative z-10 flex flex-col items-center pt-4">
-                  <motion.div
-                    {...heroAnim(
-                      { opacity: 0, y: 14, scale: 0.9 },
-                      { opacity: 0.92, y: 0, scale: 1 },
-                      0.8,
-                      0.12
-                    )}
-                  >
-                    <GununganMark
-                      className="h-14 w-14"
-                      dark={false}
-                      opacity="opacity-100"
-                    />
-                  </motion.div>
-                  <motion.p
-                    {...heroAnim(
-                      { opacity: 0, y: 12 },
-                      { opacity: 1, y: 0 },
-                      0.7,
-                      0.2
-                    )}
-                    className="mt-4 font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]"
-                  >
-                    The Wedding of
-                  </motion.p>
-                  <motion.h1
-                    {...heroAnim(
-                      { opacity: 0, y: 16 },
-                      { opacity: 1, y: 0 },
-                      0.85,
-                      0.28
-                    )}
-                    className="mt-2 font-cinzel text-[2.05rem] leading-[1.12] tracking-[0.06em] text-[#182334]"
-                  >
-                    {coupleTitle}
-                  </motion.h1>
-                  <MelatiDivider
-                    className="mt-3"
-                    heroTrigger={opened}
-                    delay={0.36}
-                  />
-                  <motion.p
-                    {...heroAnim(
-                      { opacity: 0, y: 12 },
-                      { opacity: 1, y: 0 },
-                      0.7,
-                      0.44
-                    )}
-                    className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#182334]"
-                  >
-                    {eventDateLabel}
-                  </motion.p>
-                  <motion.p
-                    {...heroAnim(
-                      { opacity: 0, y: 12 },
-                      { opacity: 1, y: 0 },
-                      0.7,
-                      0.52
-                    )}
-                    className="mt-1.5 font-serif text-base italic text-[#4E5866]"
-                  >
-                    {eventLocationLabel}
-                  </motion.p>
-                </div>
-
-                {/* Bottom Zone — Grounded Scenic Landscape above safe pb-24 */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-20 z-[2] h-[44%]">
-                  {/* Mountains with top fade mask + gentle scroll parallax */}
-                  <motion.div
-                    style={{ y: mountainsParallaxY }}
-                    className="absolute inset-0 flex items-end"
-                  >
-                    <motion.img
-                      src={NILA_PENDOPO_ASSETS.javaMountains}
-                      alt=""
-                      aria-hidden="true"
-                      {...heroAnim(
-                        { opacity: 0, y: 32 },
-                        { opacity: 0.3, y: 0 },
-                        1.05,
-                        0.26
-                      )}
-                      style={{
-                        WebkitMaskImage:
-                          "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
-                        maskImage:
-                          "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
-                      }}
-                      className="h-full w-full select-none object-cover object-bottom mix-blend-multiply"
-                    />
-                  </motion.div>
-
-                  {/* Joglo Pendopo centered */}
-                  <motion.div
-                    {...heroAnim(
-                      { opacity: 0, y: 28 },
-                      { opacity: 1, y: 0 },
-                      1.0,
-                      0.38
-                    )}
-                    className="absolute inset-x-0 bottom-0 flex flex-col items-center"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={NILA_PENDOPO_ASSETS.jogloPendopo}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-auto w-[92%] max-w-[360px] select-none object-contain object-bottom mix-blend-multiply"
-                    />
-                    <div className="h-px w-[86%] bg-[#C5A059]/40" />
-                  </motion.div>
-
-                  {/* Pair of Payung Susun framing left & right */}
-                  <PayungPair
-                    mode="hero"
-                    opened={opened}
-                    tone="light"
-                    delay={0.5}
-                    targetOpacity={0.9}
-                  />
-                </div>
-              </>
-            )}
+              </motion.div>
+              <motion.p
+                {...heroAnim(
+                  { opacity: 0, y: 12 },
+                  { opacity: 1, y: 0 },
+                  0.7,
+                  0.22
+                )}
+                className="mt-3.5 font-mono text-[9px] uppercase tracking-[0.28em] text-[#9E7D3F]"
+              >
+                The Wedding of
+              </motion.p>
+              <motion.h1
+                {...heroAnim(
+                  { opacity: 0, y: 16 },
+                  { opacity: 1, y: 0 },
+                  0.85,
+                  0.3
+                )}
+                className="mt-2 font-cinzel text-[1.95rem] leading-[1.12] tracking-[0.06em] text-[#182334]"
+              >
+                {coupleTitle}
+              </motion.h1>
+              <MelatiDivider
+                className="mt-3"
+                heroTrigger={opened}
+                delay={0.38}
+              />
+              <motion.p
+                {...heroAnim(
+                  { opacity: 0, y: 12 },
+                  { opacity: 1, y: 0 },
+                  0.7,
+                  0.46
+                )}
+                className="mt-3 font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[#182334]"
+              >
+                {eventDateLabel}
+              </motion.p>
+              <motion.p
+                {...heroAnim(
+                  { opacity: 0, y: 12 },
+                  { opacity: 1, y: 0 },
+                  0.7,
+                  0.54
+                )}
+                className="mt-1.5 font-serif text-base italic text-[#4E5866]"
+              >
+                {eventLocationLabel}
+              </motion.p>
+            </div>
           </section>
 
           {/* Scene 2 — Opening Quote */}
