@@ -26,9 +26,10 @@ interface CatalogArcShowcaseProps {
 
 const CAROUSEL_SPRING = {
   type: "spring" as const,
-  stiffness: 170,
-  damping: 26,
-  mass: 0.9,
+  stiffness: 150,
+  damping: 28,
+  mass: 0.85,
+  restDelta: 0.001,
 };
 
 const VIRTUAL_OFFSETS = [-3, -2, -1, 0, 1, 2, 3] as const;
@@ -307,14 +308,21 @@ export function CatalogArcShowcase({
                     onSelectProduct(product, layoutId, e.currentTarget);
                   }
                 }}
-                className={`absolute top-4 flex w-[275px] transform-gpu will-change-transform flex-col overflow-hidden rounded-[24px] bg-white p-3 transition-shadow duration-300 sm:w-[330px] sm:p-3.5 lg:w-[355px] ${
+                className={`absolute top-4 flex w-[275px] transform-gpu will-change-transform flex-col overflow-hidden rounded-[24px] bg-white p-3 sm:w-[330px] sm:p-3.5 lg:w-[355px] shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_3px_0_#ebe3d6,0_4px_0_#dfd4c3,0_14px_26px_-10px_rgba(9,33,25,0.16)] ${
                   isBuffer ? "pointer-events-none" : "cursor-pointer"
-                } ${
-                  isCenter
-                    ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_0_#e6ddd0,0_5px_0_#d8ccb9,0_20px_38px_-10px_rgba(9,33,25,0.22),0_38px_70px_-22px_rgba(28,77,60,0.26)]"
-                    : "shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_3px_0_#ebe3d6,0_4px_0_#dfd4c3,0_14px_28px_-10px_rgba(9,33,25,0.16),0_24px_48px_-20px_rgba(9,33,25,0.18)]"
                 }`}
               >
+                {/* GPU-composited center elevation ring/glow (zero box-shadow repaint mid-spring) */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 rounded-[24px] transition-opacity duration-300 ease-out ${
+                    isCenter ? "opacity-100" : "opacity-0"
+                  }`}
+                  style={{
+                    boxShadow:
+                      "inset 0 1px 0 rgba(255,255,255,0.98), 0 4px 0 #e6ddd0, 0 5px 0 #d8ccb9, 0 22px 40px -14px rgba(28,77,60,0.22)",
+                  }}
+                />
                 {/* Photo Frame 4:5 */}
                 <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-paper-alt">
                   <Image
@@ -368,30 +376,46 @@ export function CatalogArcShowcase({
                       ) : null}
                     </div>
 
-                    {isCenter ? (
+                    {/* Fixed-slot crossfade prevents layout pop when landing at center */}
+                    <div className="relative h-[34px] w-[86px] shrink-0">
                       <button
                         type="button"
+                        tabIndex={isCenter ? 0 : -1}
+                        aria-hidden={!isCenter}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onSelectProduct(product, layoutId, e.currentTarget);
+                          if (isCenter) {
+                            onSelectProduct(product, layoutId, e.currentTarget);
+                          }
                         }}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-deep px-3.5 font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-all duration-300 hover:bg-accent"
+                        className={`absolute inset-0 inline-flex items-center justify-center gap-1 rounded-full bg-deep font-mono text-[10px] font-medium uppercase tracking-wider text-white transition-all duration-300 ease-out hover:bg-accent ${
+                          isCenter
+                            ? "pointer-events-auto scale-100 opacity-100"
+                            : "pointer-events-none scale-95 opacity-0"
+                        }`}
                       >
                         <span>Detail</span>
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                       </button>
-                    ) : (
                       <button
                         type="button"
+                        tabIndex={!isCenter && !isBuffer ? 0 : -1}
+                        aria-hidden={isCenter || isBuffer}
                         onClick={(e) => {
                           e.stopPropagation();
-                          setVirtualIndex((prev) => prev + offset);
+                          if (!isCenter && !isBuffer) {
+                            setVirtualIndex((prev) => prev + offset);
+                          }
                         }}
-                        className="font-mono text-[10px] uppercase tracking-wider text-sage transition-all duration-300 hover:text-deep"
+                        className={`absolute inset-0 inline-flex items-center justify-end pr-1 font-mono text-[10px] uppercase tracking-wider text-sage transition-all duration-300 ease-out hover:text-deep ${
+                          isCenter
+                            ? "pointer-events-none opacity-0"
+                            : "pointer-events-auto opacity-100"
+                        }`}
                       >
                         Lihat
                       </button>
-                    )}
+                    </div>
                   </div>
                 </div>
               </motion.article>
