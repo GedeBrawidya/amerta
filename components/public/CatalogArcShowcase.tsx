@@ -85,7 +85,7 @@ export function CatalogArcShowcase({
   }, []);
 
   const xStep =
-    viewportMode === "mobile" ? 235 : viewportMode === "tablet" ? 295 : 365;
+    viewportMode === "mobile" ? 220 : viewportMode === "tablet" ? 265 : 325;
 
   const goPrev = useCallback(() => {
     if (total <= 1) return;
@@ -336,10 +336,6 @@ export function CatalogArcShowcase({
                       {badgeLabel}
                     </span>
                   ) : null}
-
-                  <span className="absolute right-3 bottom-3 rounded-full border border-white/30 bg-[#092119]/65 px-2.5 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-sm tabular-nums">
-                    {product.jumlah_terjual}x terjual
-                  </span>
                 </div>
 
                 {/* Card Body */}
