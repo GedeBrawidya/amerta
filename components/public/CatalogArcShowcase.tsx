@@ -133,7 +133,7 @@ export function CatalogArcShowcase({
     }
 
     if (dragLockedAxisRef.current === "x") {
-      if (Math.abs(dx) > 10) {
+      if (Math.abs(dx) > 14) {
         didDragRef.current = true;
         setIsDragging(true);
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -300,6 +300,7 @@ export function CatalogArcShowcase({
                 aria-hidden={isBuffer}
                 onClick={(e) => {
                   if (isBuffer || didDragRef.current) return;
+                  e.stopPropagation();
                   if (!isCenter) {
                     setVirtualIndex((prev) => prev + offset);
                   } else {
@@ -380,9 +381,16 @@ export function CatalogArcShowcase({
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                       </button>
                     ) : (
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-sage transition-all duration-300">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setVirtualIndex((prev) => prev + offset);
+                        }}
+                        className="font-mono text-[10px] uppercase tracking-wider text-sage transition-all duration-300 hover:text-deep"
+                      >
                         Lihat
-                      </span>
+                      </button>
                     )}
                   </div>
                 </div>
