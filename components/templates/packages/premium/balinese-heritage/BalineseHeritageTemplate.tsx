@@ -2491,7 +2491,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none absolute inset-x-0 top-0 z-10 max-h-36 w-full object-contain object-top"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-auto w-full object-cover object-top"
               />
 
               {/* Sepasang Penjor DI BELAKANG KARTU (z-15) */}
