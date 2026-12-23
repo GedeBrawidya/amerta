@@ -1404,18 +1404,6 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   );
                 })()}
               </motion.article>
-
-              <motion.img
-                src={BALI.assets.pengantinBali}
-                alt="Ilustrasi Pengantin Adat Bali"
-                loading="lazy"
-                decoding="async"
-                className="mx-auto mt-10 h-40 w-auto object-contain opacity-90 drop-shadow-sm"
-                initial={prefersReducedMotion ? false : { y: 24, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 0.9 }}
-                viewport={viewport}
-                transition={{ duration: 0.8, ease: EASE_BALI }}
-              />
             </section>
 
             {/* ==================== SCENE 3: OUR STORY (INTERACTIVE STACKED MEMORY DECK) ==================== */}
