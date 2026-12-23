@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { saveClientGuestsAction } from "@/app/client/[token]/actions";
 import type { ClientGuestItem, ClientSubmission } from "@/lib/types";
+import { GuestSystemWorkspace } from "./GuestSystemWorkspace";
 
 interface ClientGuestManagerProps {
   submission: ClientSubmission;
@@ -53,6 +54,30 @@ function getTheme(slug: string) {
 const PAGE_SIZE = 25;
 
 export function ClientGuestManager({
+  submission,
+  templateSlug,
+}: ClientGuestManagerProps) {
+  const activeTier = submission.guest_system_tier ?? "default";
+  if (activeTier === "qr-checkin" || activeTier === "dashboard-pro") {
+    return (
+      <GuestSystemWorkspace
+        mode="client"
+        tier={activeTier}
+        submission={submission}
+        templateSlug={templateSlug}
+      />
+    );
+  }
+
+  return (
+    <DefaultClientGuestList
+      submission={submission}
+      templateSlug={templateSlug}
+    />
+  );
+}
+
+function DefaultClientGuestList({
   submission,
   templateSlug,
 }: ClientGuestManagerProps) {

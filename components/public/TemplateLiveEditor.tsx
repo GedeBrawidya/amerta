@@ -2178,7 +2178,11 @@ export function TemplateLiveEditor({
                 className={`flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition ${theme.secondaryBtn}`}
               >
                 <Users className="h-3.5 w-3.5" />
-                Kelola Tamu &amp; Share WA ({submission.guests?.length ?? 0})
+                {submission.guest_system_tier === "dashboard-pro"
+                  ? `Dashboard Tamu Pro & QR VIP (${submission.guests?.length ?? 0}/1000)`
+                  : submission.guest_system_tier === "qr-checkin"
+                  ? `QR Check-In & Daftar Tamu (${submission.guests?.length ?? 0}/300)`
+                  : `Kelola Tamu & Share WA (${submission.guests?.length ?? 0})`}
               </Link>
             )}
 

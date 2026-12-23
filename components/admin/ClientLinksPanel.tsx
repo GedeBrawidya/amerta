@@ -10,6 +10,7 @@ import {
   saveClientPublishedUrlAction,
   toggleClientUnlockAction,
   toggleClientUrlPausedAction,
+  updateClientGuestSystemAction,
   type ActionResult,
 } from "@/app/gerbang-elve/panel/actions";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
@@ -18,7 +19,7 @@ import {
   getStyleLabel,
   slugifyDesignName,
 } from "@/lib/catalog-logic";
-import type { ClientSubmission, Product } from "@/lib/types";
+import type { ClientSubmission, GuestSystemTier, Product } from "@/lib/types";
 import {
   formatRemainingDuration,
   getClientLifecycleStatus,
@@ -85,6 +86,32 @@ const PACKAGE_OPTIONS = [
     meta: "12 bulan, 30 foto, 5 kali revisi",
   },
 ] as const;
+
+const GUEST_SYSTEM_OPTIONS: readonly {
+  id: GuestSystemTier;
+  label: string;
+  shortLabel: string;
+  desc: string;
+}[] = [
+  {
+    id: "default",
+    label: "Default — Daftar Tamu & Share WA (Bawaan Undangan)",
+    shortLabel: "Tamu Standar",
+    desc: "Tambah daftar tamu, ambil kontak HP, & share link personal ?to=Nama ke WA.",
+  },
+  {
+    id: "qr-checkin",
+    label: "Paket QR Check-In (+Rp250rb · Maks. 300 Tamu)",
+    shortLabel: "QR Check-In",
+    desc: "Generate QR unik otomatis per tamu, scanner kamera HP, buku tamu hadir & export Excel.",
+  },
+  {
+    id: "dashboard-pro",
+    label: "Paket Dashboard Tamu Pro (+Rp550rb · Maks. 1.000 Tamu)",
+    shortLabel: "Dashboard Pro",
+    desc: "Semua fitur QR + Tag VIP & Nomor Meja, Import Excel, Multi-Operator WO & Layar Sapaan TV.",
+  },
+];
 
 const STATUS_TONE: Record<ClientLifecycleStatus, BadgeTone> = {
   ready: "gold",
@@ -183,6 +210,8 @@ export function ClientLinksPanel({
   const [selectedPackageId, setSelectedPackageId] = useState<string>(
     defaultPackage.id
   );
+  const [selectedGuestTier, setSelectedGuestTier] =
+    useState<GuestSystemTier>("default");
   const [showAllTiers, setShowAllTiers] = useState(false);
   const [templateSearch, setTemplateSearch] = useState("");
   const [selectedProductId, setSelectedProductId] = useState<string>(() => {
@@ -291,6 +320,7 @@ export function ClientLinksPanel({
         product_name: selectedProduct.nama,
         package_id: selectedPackageId,
         package_name: selectedPkg.shortLabel,
+        guest_system_tier: selectedGuestTier,
         whatsapp_number: clientWhatsapp,
       });
       onNotify(res);
@@ -319,6 +349,32 @@ export function ClientLinksPanel({
     typeof window !== "undefined"
       ? `${window.location.origin}/client/${token}`
       : `/client/${token}`;
+
+  const getFullClientGuestUrl = (token: string) =>
+    typeof window !== "undefined"
+      ? `${window.location.origin}/client/${token}/tamu`
+      : `/client/${token}/tamu`;
+
+  const getFullOperatorScannerUrl = (token: string) =>
+    typeof window !== "undefined"
+      ? `${window.location.origin}/checkin/${token}`
+      : `/checkin/${token}`;
+
+  const getFullTvWelcomeUrl = (token: string) =>
+    typeof window !== "undefined"
+      ? `${window.location.origin}/checkin/${token}/layar`
+      : `/checkin/${token}/layar`;
+
+  const handleChangeGuestSystem = (
+    item: ClientSubmission,
+    nextTier: GuestSystemTier
+  ) => {
+    startTransition(async () => {
+      const res = await updateClientGuestSystemAction(item.id, nextTier);
+      if (res.ok && res.submission) upsertLocalSubmission(res.submission);
+      onNotify(res);
+    });
+  };
 
   const getFullPublishedUrl = (item: ClientSubmission) => {
     if (!item.published_url) return "";
@@ -543,16 +599,16 @@ export function ClientLinksPanel({
             </div>
           </section>
 
-          {/* 2. Paket undangan */}
+          {/* 2. Paket undangan & Sistem Tamu */}
           <section className="amerta-admin-card space-y-4 p-5 sm:p-6">
             <h2 className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-[var(--adm-text)]">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--adm-tint-emerald)] text-[12px] font-semibold text-[var(--adm-primary)]">
                 2
               </span>
-              <span>Paket undangan</span>
+              <span>Paket undangan &amp; Sistem Buku Tamu</span>
             </h2>
-            <div className="max-w-lg">
-              <Field label="Pilih paket">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Pilih paket undangan">
                 <Select
                   value={selectedPackageId}
                   onChange={(e) => handlePackageChange(e.target.value)}
@@ -568,7 +624,28 @@ export function ClientLinksPanel({
                   })}
                 </Select>
               </Field>
+
+              <Field label="Sistem Daftar Tamu & QR Check-In">
+                <Select
+                  value={selectedGuestTier}
+                  onChange={(e) =>
+                    setSelectedGuestTier(e.target.value as GuestSystemTier)
+                  }
+                >
+                  {GUEST_SYSTEM_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
+            <p className="text-[12px] text-[var(--adm-text-muted)]">
+              {
+                GUEST_SYSTEM_OPTIONS.find((o) => o.id === selectedGuestTier)
+                  ?.desc
+              }
+            </p>
           </section>
 
           {/* 3. Pilih tema */}
@@ -734,6 +811,13 @@ export function ClientLinksPanel({
                 <p className="text-[var(--adm-text-muted)]">
                   Paket {selectedPkg.shortLabel} ({selectedPkg.meta})
                   {selectedProduct ? `, tema ${selectedProduct.nama}` : ""}
+                  {selectedGuestTier !== "default"
+                    ? ` · + ${
+                        GUEST_SYSTEM_OPTIONS.find(
+                          (o) => o.id === selectedGuestTier
+                        )?.shortLabel
+                      }`
+                    : " · Daftar Tamu Standar"}
                 </p>
                 {disabledReason ? (
                   <p className="text-[12px] font-medium text-[var(--adm-warning)]">
@@ -915,6 +999,22 @@ export function ClientLinksPanel({
                       <p className="truncate text-[12px] text-[var(--adm-text-muted)]">
                         {item.package_name}
                       </p>
+                    ) : null}
+                    {item.guest_system_tier &&
+                    item.guest_system_tier !== "default" ? (
+                      <div className="pt-1">
+                        <Badge
+                          tone={
+                            item.guest_system_tier === "dashboard-pro"
+                              ? "gold"
+                              : "success"
+                          }
+                        >
+                          {item.guest_system_tier === "dashboard-pro"
+                            ? "Dashboard Pro"
+                            : "QR Check-In"}
+                        </Badge>
+                      </div>
                     ) : null}
                   </Td>
                   <Td>
@@ -1142,6 +1242,94 @@ export function ClientLinksPanel({
                       >
                         Salin link form
                       </Button>
+                    </div>
+                  </div>
+
+                  {/* Guest System & QR Check-In Connection */}
+                  <div className="space-y-3 border-b border-[var(--adm-border)] pb-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[14px] font-semibold text-[var(--adm-text)]">
+                        Sistem Buku Tamu &amp; QR Check-In
+                      </h3>
+                      <Badge
+                        tone={
+                          item.guest_system_tier === "dashboard-pro"
+                            ? "gold"
+                            : item.guest_system_tier === "qr-checkin"
+                            ? "success"
+                            : "neutral"
+                        }
+                      >
+                        {item.guest_system_tier === "dashboard-pro"
+                          ? "Dashboard Tamu Pro"
+                          : item.guest_system_tier === "qr-checkin"
+                          ? "QR Check-In"
+                          : "Default Undangan"}
+                      </Badge>
+                    </div>
+
+                    <Field label="Hubungkan / Ubah Paket Daftar Tamu">
+                      <Select
+                        value={item.guest_system_tier ?? "default"}
+                        disabled={pending}
+                        onChange={(e) =>
+                          handleChangeGuestSystem(
+                            item,
+                            e.target.value as GuestSystemTier
+                          )
+                        }
+                      >
+                        {GUEST_SYSTEM_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <a
+                        href={getFullClientGuestUrl(item.token)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 text-[13px] font-medium text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
+                      >
+                        <span>
+                          Dashboard Tamu ({item.guests?.length ?? 0})
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+
+                      {(item.guest_system_tier === "qr-checkin" ||
+                        item.guest_system_tier === "dashboard-pro") && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            void copyText(
+                              `drawer-op-${item.id}`,
+                              getFullOperatorScannerUrl(item.token),
+                              "Link Scanner Operator WO disalin."
+                            )
+                          }
+                        >
+                          {copiedKey === `drawer-op-${item.id}`
+                            ? "Tersalin"
+                            : "Salin Link Scanner WO"}
+                        </Button>
+                      )}
+
+                      {item.guest_system_tier === "dashboard-pro" && (
+                        <a
+                          href={getFullTvWelcomeUrl(item.token)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[var(--adm-primary)] px-3 text-[13px] font-medium text-white hover:bg-[var(--adm-primary-hover)]"
+                        >
+                          <span>Layar Sapaan TV</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
                     </div>
                   </div>
 
