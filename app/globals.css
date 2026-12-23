@@ -341,81 +341,86 @@ body {
 @keyframes cs-cloud-drift {
   0%,
   100% {
-    transform: translate3d(-16px, 0, 0);
+    transform: translate3d(-28px, 0, 0) scale(1.01);
   }
   50% {
-    transform: translate3d(16px, 0, 0);
+    transform: translate3d(28px, 0, 0) scale(1.01);
   }
 }
 
 @keyframes cs-cloud-drift-centered {
   0%,
   100% {
-    transform: translate3d(calc(-50% - 16px), 0, 0);
+    transform: translate3d(calc(-50% - 28px), 0, 0) scale(1.01);
   }
   50% {
-    transform: translate3d(calc(-50% + 16px), 0, 0);
+    transform: translate3d(calc(-50% + 28px), 0, 0) scale(1.01);
   }
 }
 
 @keyframes cs-cloud-drift-rev {
   0%,
   100% {
-    transform: translate3d(16px, 0, 0) scaleX(-1);
+    transform: translate3d(28px, 0, 0) scaleX(-1) scale(1.01);
   }
   50% {
-    transform: translate3d(-16px, 0, 0) scaleX(-1);
+    transform: translate3d(-28px, 0, 0) scaleX(-1) scale(1.01);
   }
 }
 
 @keyframes cs-crane-glide {
   0%,
   100% {
-    transform: translate3d(-6px, 3px, 0) rotate(-0.8deg);
+    transform: translate3d(-14px, 6px, 0) rotate(-1.4deg) scale(1.01);
   }
   50% {
-    transform: translate3d(10px, -5px, 0) rotate(0.8deg);
+    transform: translate3d(18px, -8px, 0) rotate(1.4deg) scale(1.01);
   }
 }
 
 @keyframes cs-mountain-breathe {
   0%,
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1.01);
   }
   50% {
-    transform: translate3d(0, -6px, 0);
+    transform: translate3d(0, -6px, 0) scale(1.01);
   }
 }
 
 .cs-cloud-drift {
-  animation: cs-cloud-drift 22s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: cs-cloud-drift 13s ease-in-out infinite;
   will-change: transform;
   backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 
 .cs-cloud-drift-centered {
-  animation: cs-cloud-drift-centered 22s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: cs-cloud-drift-centered 14s ease-in-out infinite;
   will-change: transform;
   backface-visibility: hidden;
+  transform: translate3d(-50%, 0, 0);
 }
 
 .cs-cloud-drift-rev {
-  animation: cs-cloud-drift-rev 26s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: cs-cloud-drift-rev 15s ease-in-out infinite;
   will-change: transform;
   backface-visibility: hidden;
+  transform: translate3d(0, 0, 0) scaleX(-1);
 }
 
 .cs-crane-glide {
-  animation: cs-crane-glide 9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: cs-crane-glide 6s ease-in-out infinite;
   will-change: transform;
   backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 
 .cs-mountain-breathe {
-  animation: cs-mountain-breathe 16s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: cs-mountain-breathe 9s ease-in-out infinite;
   will-change: transform;
   backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
