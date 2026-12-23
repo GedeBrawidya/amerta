@@ -617,6 +617,12 @@ export function CsTemplate({ data }: { data: InvitationData }) {
         <img
           src={CHINESE_SKETCH_ASSETS.mountains}
           alt=""
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, black 38%, black 100%)",
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, black 38%, black 100%)",
+          }}
           className={`h-full w-full object-cover object-bottom ${
             prefersReduced || exiting ? "" : "cs-mountain-breathe"
           }`}
@@ -1015,7 +1021,13 @@ export function CsTemplate({ data }: { data: InvitationData }) {
             <img
               src={CHINESE_SKETCH_ASSETS.mountains}
               alt=""
-              className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-22 ${
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
+              }}
+              className={`pointer-events-none absolute inset-x-0 bottom-0 h-52 w-full object-cover object-bottom opacity-24 ${
                 prefersReduced ? "" : "cs-mountain-breathe"
               }`}
               aria-hidden="true"
@@ -1810,7 +1822,13 @@ export function CsTemplate({ data }: { data: InvitationData }) {
             <img
               src={CHINESE_SKETCH_ASSETS.mountains}
               alt=""
-              className={`pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full object-cover object-bottom opacity-26 ${
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
+              }}
+              className={`pointer-events-none absolute inset-x-0 bottom-0 h-56 w-full object-cover object-bottom opacity-28 ${
                 prefersReduced ? "" : "cs-mountain-breathe"
               }`}
               aria-hidden="true"
