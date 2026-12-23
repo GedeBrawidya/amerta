@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { getClientSubmissionByToken } from "@/lib/db/repository";
 import { ensureGuestTicketFields } from "@/lib/guest-ticket";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(
   _req: Request,
   context: { params: Promise<{ token: string }> }

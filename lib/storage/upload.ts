@@ -162,6 +162,6 @@ export async function uploadAudio(
 
   const targetDir = path.join(process.cwd(), "public", "uploads", ...folder.split("/"), "audio");
   await fs.mkdir(targetDir, { recursive: true });
-  await fs.writeFile(path.join(targetDir, filename), buffer);
+  await fs.writeFile(path.join(/*turbopackIgnore: true*/ targetDir, filename), buffer);
   return { url: `/uploads/${folder}/audio/${filename}` };
 }
