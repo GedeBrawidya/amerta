@@ -4,6 +4,7 @@ export type TemplateKey =
   | "aruna-atelier"
   | "sekar-kedaton"
   | "puri-udayana"
+  | "villa-oliva"
   | "yunshan-noir"
   | "yunshan-pavilion";
 
@@ -42,6 +43,13 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["puri-udayana", "balinese-heritage", "royal-balinese-heritage"],
     productIds: ["prod-royal-balinese-heritage"],
+  },
+  {
+    key: "villa-oliva",
+    label: "Villa Oliva",
+    packageTier: "premium",
+    slugs: ["villa-oliva", "maison-verre"],
+    productIds: ["prod-villa-oliva"],
   },
   {
     key: "yunshan-noir",

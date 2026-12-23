@@ -53,6 +53,7 @@ async function DemoContent({
   const resolvedKey = resolveTemplateKey(product.slug, product.id);
   const isBali = resolvedKey === "puri-udayana";
   const isJawa = resolvedKey === "sekar-kedaton";
+  const isVillaOliva = resolvedKey === "villa-oliva";
   const isChinese =
     resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
 
@@ -67,104 +68,168 @@ async function DemoContent({
   const demoTargetIso = sixMonthsAhead.toISOString();
 
   const demoData: InvitationData = {
-    coupleTitle: isBali
+    coupleTitle: isVillaOliva
+      ? "Adrian & Clarissa"
+      : isBali
       ? "Arya & Candra"
       : isJawa
       ? "Bagus & Sekar"
       : isChinese
       ? "Kevin & Mei"
       : "Nadia & Raka",
-    monogram: isBali ? "A & C" : isJawa ? "B & S" : isChinese ? "囍" : "N & R",
+    monogram: isVillaOliva
+      ? "A & C"
+      : isBali
+      ? "A & C"
+      : isJawa
+      ? "B & S"
+      : isChinese
+      ? "囍"
+      : "N & R",
     guestName,
-    eventDateLabel: demoDateLabel,
-    eventLocationLabel: isBali
+    eventDateLabel: isVillaOliva ? "Sabtu, 24 Oktober 2026" : demoDateLabel,
+    eventLocationLabel: isVillaOliva
+      ? "The Glasshouse Conservatory, Yogyakarta"
+      : isBali
       ? "Gianyar, Bali"
       : isJawa
       ? "Yogyakarta"
       : isChinese
       ? "The Imperial Pavilion · Jakarta"
       : "Jakarta Selatan",
-    targetDateIso: demoTargetIso,
+    targetDateIso: isVillaOliva ? "2026-10-24T02:30:00.000Z" : demoTargetIso,
     coverPhoto,
-    quote3Lines: isBali
+    quote3Lines: isVillaOliva
+      ? "Cinta yang tulus tidak tergesa oleh waktu; ia tumbuh tenang seperti cahaya pagi di balik kaca, menjadi rumah tempat dua jiwa selalu pulang."
+      : isBali
       ? "Wahai pasangan suami istri, tetaplah bersatu dan jangan pernah terpisahkan; capailah kebahagiaan hidup bersama."
       : isChinese
       ? "Bǎi nián hǎo hé — seratus tahun harmonis bersama,\nDua keluarga dipersatukan dalam restu dan kehormatan,\nMenjalani setiap musim dengan kasih yang tak lekang waktu."
       : "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram di sisinya.",
-    groomName: isBali
+    quoteSource: isVillaOliva ? "Villa Oliva Anthology" : undefined,
+    groomName: isVillaOliva
+      ? "Adrian Pratama, B.Arch."
+      : isBali
       ? "I Putu Arya Pratama, S.T."
       : isJawa
       ? "R. Bagus Prasetyo, S.T."
       : isChinese
       ? "Kevin Wijaya, S.T."
       : "Raka Pratama, S.T.",
-    groomParents: isBali
+    groomParents: isVillaOliva
+      ? "Putra pertama Bapak Hendrawan Pratama & Ibu Larasati Kusuma"
+      : isBali
       ? "Putra pertama dari Bpk. I Made Suardana & Ibu Ni Wayan Sari"
       : isChinese
       ? "Putra pertama dari Bpk. Hendra Wijaya & Ibu Ratna Kusuma"
       : "Putra pertama dari Bpk. Hendra Pratama & Ibu Sari Dewi",
     groomPhoto: secondPhoto,
     groomInstagram: "https://instagram.com",
-    brideName: isBali
+    brideName: isVillaOliva
+      ? "Clarissa Wijaya, M.Des."
+      : isBali
       ? "Ni Luh Putu Candra Dewi, S.Psi."
       : isJawa
       ? "R.A. Sekar Ayu, S.Psi."
       : isChinese
       ? "Mei Lin Tanoto, S.E."
       : "Nadia Kusuma, S.Psi.",
-    brideParents: isBali
+    brideParents: isVillaOliva
+      ? "Putri kedua Bapak Gunawan Wijaya & Ibu Ratna Dewi"
+      : isBali
       ? "Putri kedua dari Bpk. I Nyoman Rai & Ibu Ni Ketut Ayu"
       : isChinese
       ? "Putri kedua dari Bpk. Budi Tanoto & Ibu Linda Santoso"
       : "Putri kedua dari Bpk. Budi Kusuma & Ibu Ratna Sari",
     bridePhoto: coverPhoto,
     brideInstagram: "https://instagram.com",
-    loveStories: [
-      {
-        year: "2022",
-        title: "Pertemuan Pertama",
-        body: "Dipertemukan di sebuah pameran arsitektur di Jakarta Selatan yang menjadi awal percakapan panjang.",
-      },
-      {
-        year: "2024",
-        title: "Langkah Sejalan",
-        body: "Menjalani dua tahun penuh cerita, belajar saling memahami, dan tumbuh bersama.",
-      },
-      {
-        year: "2025",
-        title: "Lamaran Hangat",
-        body: "Di hadapan kedua keluarga besar, niat baik itu diikat dalam sebuah lamaran sederhana.",
-      },
-      {
-        year: "2026",
-        title: "Hari Bahagia",
-        body: "Memulai babak baru sebagai keluarga dengan doa restu orang-orang tercinta.",
-      },
-    ],
-    akadTitle: isBali
+    loveStories: isVillaOliva
+      ? [
+          {
+            year: "2021",
+            title: "Pertemuan di Balik Hujan",
+            body: "Sebuah sore di bulan November mempertemukan kami di teras sebuah perpustakaan seni di Yogyakarta. Tidak ada rencana besar—hanya dua cangkir kopi hangat dan percakapan ringan yang diam-diam terasa seperti pulang.",
+          },
+          {
+            year: "2022",
+            title: "Percakapan Tanpa Jeda",
+            body: "Dari catatan kecil di sudut buku hingga perjalanan singkat melintasi kota-kota sunyi, kami belajar memahami irama masing-masing.",
+          },
+          {
+            year: "2024",
+            title: "Rumah yang Kita Bangun",
+            body: "Di tengah kesibukan merancang masa depan, kami mulai menyusun mimpi yang sama—tempat yang teduh dan hangat untuk tumbuh bersama.",
+          },
+          {
+            year: "2026",
+            title: "Melangkah ke Selamanya",
+            body: "Dengan restu kedua keluarga besar, kami siap membuka lembaran baru ini di The Glasshouse Conservatory, Yogyakarta.",
+          },
+        ]
+      : [
+          {
+            year: "2022",
+            title: "Pertemuan Pertama",
+            body: "Dipertemukan di sebuah pameran arsitektur di Jakarta Selatan yang menjadi awal percakapan panjang.",
+          },
+          {
+            year: "2024",
+            title: "Langkah Sejalan",
+            body: "Menjalani dua tahun penuh cerita, belajar saling memahami, dan tumbuh bersama.",
+          },
+          {
+            year: "2025",
+            title: "Lamaran Hangat",
+            body: "Di hadapan kedua keluarga besar, niat baik itu diikat dalam sebuah lamaran sederhana.",
+          },
+          {
+            year: "2026",
+            title: "Hari Bahagia",
+            body: "Memulai babak baru sebagai keluarga dengan doa restu orang-orang tercinta.",
+          },
+        ],
+    akadTitle: isVillaOliva
+      ? "Upacara Pemberkatan & Janji Suci"
+      : isBali
       ? "Upacara Pawiwahan"
       : isChinese
       ? "Upacara Tea Pai & Pemberkatan"
       : "Akad Nikah",
-    akadInfo: isBali
+    akadInfo: isVillaOliva
+      ? "Sabtu, 24 Oktober 2026 · 09.30 – 11.00 WIB · Conservatory Chapel, Jl. Kaliurang Km 9, Sleman, Yogyakarta"
+      : isBali
       ? "Minggu, 20 Desember 2026 · 09.00 – 11.00 WITA · Puri Saren Agung, Ubud, Gianyar, Bali"
       : isChinese
       ? "Sabtu, 21 November 2026 · 09.00 – 11.30 WIB · Jade Heritage Hall, SCBD, Jakarta Selatan"
       : "Minggu, 20 Desember 2026 · 08.00 – 10.00 WIB · Masjid Al-Ikhlas, Kebayoran Baru, Jakarta Selatan",
-    resepsiTitle: isChinese ? "Jamuan Resepsi" : "Resepsi Pernikahan",
-    resepsiInfo: isBali
+    resepsiTitle: isVillaOliva
+      ? "Jamuan Malam & Resepsi"
+      : isChinese
+      ? "Jamuan Resepsi"
+      : "Resepsi Pernikahan",
+    resepsiInfo: isVillaOliva
+      ? "Sabtu, 24 Oktober 2026 · 18.00 – 21.00 WIB · The Orangery Ballroom, Jl. Kaliurang Km 9, Sleman, Yogyakarta"
+      : isBali
       ? "Minggu, 20 Desember 2026 · 12.00 – 15.00 WITA · Taman Air Tirta Gangga, Bali"
       : isChinese
       ? "Sabtu, 21 November 2026 · 18.30 – 21.30 WIB · The Imperial Grand Ballroom, SCBD, Jakarta Selatan"
       : "Minggu, 20 Desember 2026 · 11.00 – 14.00 WIB · Glasshouse Pavilion, Senopati, Jakarta Selatan",
     mapsUrl: "https://maps.google.com",
-    dressCodeColors: [
-      { hex: "#092119", name: "Obsidian Green" },
-      { hex: "#1C4D3C", name: "Emerald" },
-      { hex: "#768772", name: "Sage" },
-      { hex: "#A27A41", name: "Champagne Gold" },
-      { hex: "#E7DCCC", name: "Warm Linen" },
-    ],
+    dressCodeColors: isVillaOliva
+      ? [
+          { hex: "#1B332A", name: "Forest Pine" },
+          { hex: "#2B2C2A", name: "Charcoal Noir" },
+          { hex: "#D8C7A8", name: "Champagne Silk" },
+          { hex: "#C9BEA9", name: "Warm Limestone" },
+          { hex: "#6B7E72", name: "Muted Sage" },
+        ]
+      : [
+          { hex: "#092119", name: "Obsidian Green" },
+          { hex: "#1C4D3C", name: "Emerald" },
+          { hex: "#768772", name: "Sage" },
+          { hex: "#A27A41", name: "Champagne Gold" },
+          { hex: "#E7DCCC", name: "Warm Linen" },
+        ],
     dressCodePhoto: secondPhoto,
     liveStreamSchedule: "Minggu, 20 Desember 2026 · Pukul 08.30 WIB",
     liveStreamUrl: "https://youtube.com",
@@ -173,12 +238,21 @@ async function DemoContent({
       const pool = [coverPhoto, secondPhoto, thirdPhoto];
       return pool[i % pool.length];
     }),
-    closingQuote: isChinese
+    closingQuote: isVillaOliva
+      ? "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu bagi langkah baru kami."
+      : isChinese
       ? "Merupakan kehormatan dan kebahagiaan besar bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu bagi langkah baru kami."
       : "Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua, dan meningkatkan kualitas keturunan mereka.",
-    closingQuoteSource: isChinese ? "Terima Kasih · 謝謝" : "Doa Pengantin",
+    closingQuoteSource: isVillaOliva
+      ? "Dengan Penuh Kasih"
+      : isChinese
+      ? "Terima Kasih · 謝謝"
+      : "Doa Pengantin",
+    closingHashtag: isVillaOliva ? "VillaOlivaAdrianClarissa" : undefined,
     giftPhoto: secondPhoto,
-    bankAccountText: isChinese
+    bankAccountText: isVillaOliva
+      ? "BCA · 5480219374 · a.n. Adrian Pratama\nMandiri · 1370019482650 · a.n. Clarissa Wijaya"
+      : isChinese
       ? "BCA · 8820194821 · a.n. Kevin Wijaya"
       : "BCA · 1234567890 · a.n. Nadia Kusuma",
     giftConfirmWaNumber: "6281234567890",

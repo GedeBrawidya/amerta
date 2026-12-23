@@ -213,6 +213,50 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "urutan": 3,
     "created_at": "2026-12-10T12:50:00.000Z",
     "updated_at": "2026-12-22T02:00:00.000Z"
+  },
+  {
+    "id": "prod-villa-oliva",
+    "nama": "Villa Oliva",
+    "slug": "villa-oliva",
+    "gaya": [
+      "luxury",
+      "clean"
+    ],
+    "harga": 229000,
+    "harga_promo": 199000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Koleksi Premium Baru",
+    "featured_promo": true,
+    "jumlah_terjual": 0,
+    "override_best_seller": false,
+    "media": [
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046525/03-mv-conservatory-arch.webp",
+        "alt": "Sketsa gerbang conservatory Villa Oliva"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046527/09-mv-bg-forest-paper.webp",
+        "alt": "Tekstur kertas katun gelap Villa Oliva"
+      }
+    ],
+    "deskripsi": "Undangan pernikahan digital bergaya European Classical Editorial & Conservatory Atelier. Menghadirkan ritme terang-gelap kontras tinggi, ilustrasi copperplate etching, esai kisah cinta empat bab, panduan busana palet warna interaktif, serta galeri editorial bernomor.",
+    "fitur": [
+      "Split-Screen Editorial Desktop & Mobile Viewport",
+      "Preloader Puitis & Transisi Cover Tanpa Layout Shift",
+      "Ilustrasi Copperplate Etching & Bingkai Palladian",
+      "Esai Kisah Cinta 4 Bab & Countdown Sinematik",
+      "Dress Code Palet Warna Interaktif",
+      "RSVP Underline-Only, Galeri Lightbox & Amplop Digital"
+    ],
+    "link_demo": "/demo/villa-oliva",
+    "status": "published",
+    "urutan": 4,
+    "created_at": "2026-12-24T00:00:00.000Z",
+    "updated_at": "2026-12-24T00:00:00.000Z"
   }
 ];
 
