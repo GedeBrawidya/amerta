@@ -330,23 +330,25 @@ function PayungSusunSketch({ className = "" }: { className?: string }) {
 function PayungPair({
   className = "",
   tone = "light",
+  inset = false,
 }: {
   className?: string;
   tone?: "light" | "dark";
+  inset?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
   const color = tone === "light" ? "text-[#9E7D3F]" : "text-[#C5A059]";
   return (
     <div className={`pointer-events-none absolute inset-x-0 bottom-0 ${className}`}>
       <motion.div
-        className={`absolute -left-4 bottom-0 h-44 w-24 origin-bottom ${color}`}
+        className={`absolute ${inset ? "left-[17%]" : "-left-4"} bottom-0 h-44 w-24 origin-bottom ${color}`}
         animate={prefersReduced ? undefined : { rotate: [-0.8, 0.8, -0.8] }}
         transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
       >
         <PayungSusunSketch className="h-full w-full opacity-80" />
       </motion.div>
       <motion.div
-        className={`absolute -right-4 bottom-0 h-44 w-24 origin-bottom -scale-x-100 ${color}`}
+        className={`absolute ${inset ? "right-[17%]" : "-right-4"} bottom-0 h-44 w-24 origin-bottom -scale-x-100 ${color}`}
         animate={prefersReduced ? undefined : { rotate: [0.8, -0.8, 0.8] }}
         transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
       >
@@ -410,25 +412,34 @@ function GununganMark({
 function GebyokPortrait({
   photoUrl,
   alt,
-  maxWidth = "max-w-[270px]",
+  maxWidth = "max-w-[250px]",
 }: {
   photoUrl: string | null;
   alt: string;
   maxWidth?: string;
 }) {
   return (
-    <div className={`relative mx-auto w-full ${maxWidth} aspect-[3/4] p-5`}>
-      <div className="relative h-full w-full overflow-hidden rounded-t-[999px] bg-[#1B2638]">
+    <div
+      className={`relative mx-auto aspect-[3/5] w-full overflow-hidden bg-[#F4EFE4] ${maxWidth}`}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
+        style={{
+          backgroundImage: `url(${NILA_PENDOPO_ASSETS.bgIvoryPaper})`,
+        }}
+      />
+      {/* Photo sits behind the gate, inside its arched opening */}
+      <div className="absolute inset-x-[20%] bottom-[11%] top-[14%] overflow-hidden rounded-t-full bg-[#1B2638]">
         {photoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={photoUrl}
             alt={alt}
-            className="h-full w-full object-cover object-top"
+            className="h-full w-full object-cover object-center"
           />
         ) : (
           <div className="flex h-full w-full items-end justify-center pb-6">
-            <GununganMark className="h-24" dark opacity="opacity-70" />
+            <GununganMark className="h-20" dark opacity="opacity-70" />
           </div>
         )}
       </div>
@@ -437,7 +448,7 @@ function GebyokPortrait({
         src={NILA_PENDOPO_ASSETS.gebyokFrame}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill brightness-0 invert opacity-70"
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill mix-blend-multiply"
       />
     </div>
   );
@@ -1102,16 +1113,16 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               style={ivoryTexture}
             />
             {coverPhoto && (
-              <>
+              <div className="pointer-events-none absolute inset-x-[20%] bottom-0 top-[13%] overflow-hidden rounded-t-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={coverPhoto}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+                  className="h-full w-full object-cover opacity-40"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-[#F4EFE4]/70" />
-              </>
+                <div className="absolute inset-0 bg-[#F4EFE4]/45" />
+              </div>
             )}
 
             {/* Layer 1 — Mountains (parallax, grounded at bottom) */}
@@ -1145,32 +1156,32 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
             </motion.div>
 
             {/* Layer 3 — Payung Susun pair */}
-            <PayungPair tone="light" />
+            <PayungPair tone="light" inset />
 
-            {/* Layer 4 — Gebyok frame */}
+            {/* Layer 4 — Gebyok gate: the true frame of the stage */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={NILA_PENDOPO_ASSETS.gebyokFrame}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill opacity-45 mix-blend-multiply"
+              className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill opacity-95 mix-blend-multiply"
             />
 
-            {/* Typography in the sky above the Joglo */}
-            <div className="relative z-10 flex flex-col items-center px-8 pt-20">
+            {/* Typography sits inside the gate's arched opening */}
+            <div className="relative z-10 flex flex-col items-center px-14 pt-[25dvh]">
               <motion.p
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.2, ease: EASE_KRATON }}
-                className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#9E7D3F]"
+                className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]"
               >
-                The Wedding Celebration of
+                The Wedding of
               </motion.p>
               <motion.h1
                 initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.95, delay: 0.35, ease: EASE_KRATON }}
-                className="mt-4 font-serif text-[3rem] italic leading-[1.05] tracking-[-0.01em] text-[#182334]"
+                className="mt-3 font-serif text-[2.4rem] italic leading-[1.05] tracking-[-0.01em] text-[#182334]"
               >
                 {coupleTitle}
               </motion.h1>
@@ -1289,14 +1300,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                     <GebyokPortrait
                       photoUrl={groomPhoto}
                       alt={groomName}
-                      maxWidth="max-w-[235px]"
+                      maxWidth="max-w-[205px]"
                     />
                   </motion.div>
                   <motion.div variants={FADE_UP_ITEM} className="flex justify-end pr-1">
                     <GebyokPortrait
                       photoUrl={bridePhoto}
                       alt={brideName}
-                      maxWidth="max-w-[235px]"
+                      maxWidth="max-w-[205px]"
                     />
                   </motion.div>
                 </div>

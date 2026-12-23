@@ -14,6 +14,8 @@ export interface CasaBelliniDressCodeColor {
   hex: string;
   name: string;
   note: string;
+  forHim?: string;
+  forHer?: string;
 }
 
 export const CASA_BELLINI_DRESS_CODE_COLORS: readonly CasaBelliniDressCodeColor[] =
@@ -22,26 +24,36 @@ export const CASA_BELLINI_DRESS_CODE_COLORS: readonly CasaBelliniDressCodeColor[
       hex: "#1F1916",
       name: "Espresso Noir",
       note: "Setelan tailored atau gaun malam minimalis berwarna kopi pekat untuk siluet editorial.",
+      forHim: "Jas tailored espresso dengan kemeja ivory dan dasi rajut gelap.",
+      forHer: "Gaun malam atau kebaya modern potongan bersih berwarna kopi pekat.",
     },
     {
       hex: "#B56B45",
       name: "Terracotta Clay",
       note: "Sentuhan tanah liat hangat yang memberi karakter Eropa selatan pada tampilan formal.",
+      forHim: "Dasi, pocket square, atau blazer linen terakota sebagai aksen hangat.",
+      forHer: "Gaun satin atau blus sutra terakota dengan aksesori perunggu.",
     },
     {
       hex: "#D9C9B6",
       name: "Warm Sand",
       note: "Krem pasir lembut yang ringan, rapi, dan menyatu dengan atmosfer sore hari.",
+      forHim: "Setelan linen pasir dengan kemeja putih gading tanpa dasi.",
+      forHer: "Gaun midi atau set blus-rok warna pasir dengan flat shoes netral.",
     },
     {
       hex: "#EFE7DC",
       name: "Porcelain Cream",
       note: "Putih gading hangat untuk kemeja linen halus, blouse sutra, atau kebaya modern.",
+      forHim: "Kemeja linen gading dengan celana wol gelap dan loafers kulit.",
+      forHer: "Blouse sutra atau kebaya modern gading dipadu rok tenun netral.",
     },
     {
       hex: "#6B6251",
       name: "Olive Umber",
       note: "Hijau kecokelatan redup sebagai penyeimbang elegan di antara warna hangat.",
+      forHim: "Blazer olive umber atau rompi rajut dengan kemeja krem.",
+      forHer: "Gaun wrap atau set satu warna olive umber dengan perhiasan emas tipis.",
     },
   ] as const;
 
