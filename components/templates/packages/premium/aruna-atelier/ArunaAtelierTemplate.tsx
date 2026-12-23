@@ -111,7 +111,7 @@ function EditorialDivider({ symbol = "✦" }: { symbol?: string }) {
   );
 }
 
-export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
+export function ArunaAtelierTemplate({ data }: { data: InvitationData }) {
   const [coverOpen, setCoverOpen] = useState(true);
   const [heroOrnamentsReady, setHeroOrnamentsReady] = useState(false);
   const [scrolledPast100, setScrolledPast100] = useState(false);
@@ -144,6 +144,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
   const [rsvpStatus, setRsvpStatus] = useState<"hadir" | "ragu" | "tidak">(
     "hadir"
   );
+  const [activeStoryIdx, setActiveStoryIdx] = useState(0);
   const [rsvpWish, setRsvpWish] = useState("");
   const [wishPage, setWishPage] = useState(1);
   const [wishes, setWishes] = useState<
@@ -356,16 +357,16 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
     [data.giftConfirmWaNumber, data.coupleTitle]
   );
 
-  // Gallery distribution
+  // Gallery distribution (fallback to full pool when <= 6 photos so gallery never renders empty)
   const galleryPool = data.galleryPhotos;
   const heroRightPhoto = galleryPool[0] ?? data.coverPhoto;
   const countdownCoverPhoto = galleryPool[5] ?? data.coverPhoto;
-  const topBatch = galleryPool.slice(6, 10);
-  const bottomBatch = galleryPool.slice(10, 18);
-  const lightboxPhotos = useMemo(
-    () => [...topBatch, ...bottomBatch],
-    [topBatch, bottomBatch]
-  );
+  const curatedGalleryPhotos = useMemo(() => {
+    if (galleryPool.length > 6) return galleryPool.slice(6, 18);
+    if (galleryPool.length > 0) return galleryPool;
+    return data.coverPhoto ? [data.coverPhoto] : [];
+  }, [galleryPool, data.coverPhoto]);
+  const lightboxPhotos = curatedGalleryPhotos;
   const closingPhoto = galleryPool[18] ?? data.coverPhoto;
   const giftBannerPhoto = galleryPool[19] ?? data.giftPhoto;
 
@@ -418,7 +419,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             transition={{ duration: 1.25, ease: EASE_LUXURY }}
             className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-midnight px-6 text-center text-white"
           >
-            {/* Static Cover Photo */}
+            {/* Cover Photo with subtle Ken Burns */}
             <div className="absolute inset-0">
               <Image
                 src={data.coverPhoto}
@@ -426,7 +427,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 fill
                 priority
                 sizes="100vw"
-                className="object-cover opacity-40"
+                className="amerta-ken-burns object-cover opacity-42"
               />
             </div>
 
@@ -442,7 +443,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.9, ease: EASE_LUXURY }}
-                className="relative flex h-24 w-20 items-center justify-center rounded-t-full rounded-b-[4px] border border-[var(--gold)]/55 bg-white/5 font-serif text-2xl tracking-widest text-ice backdrop-blur-sm"
+                className="amerta-breathe relative flex h-24 w-20 items-center justify-center rounded-t-full rounded-b-[4px] border border-[var(--gold)]/55 bg-white/5 font-serif text-2xl tracking-widest text-ice backdrop-blur-sm"
               >
                 <span className="pointer-events-none absolute inset-1 rounded-t-full rounded-b-[2px] border border-white/15" />
                 {data.monogram}
@@ -664,7 +665,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 fill
                 priority
                 sizes="62vw"
-                className="object-cover"
+                className="amerta-ken-burns object-cover"
               />
             </motion.div>
           </AnimatePresence>
@@ -703,7 +704,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
           {/* 1. HERO SECTION */}
           <section
             id="inv-hero"
-            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[var(--bg-surface)] px-6 py-24 text-center"
+            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[var(--bg-surface)] px-8 py-28 text-center"
           >
             <Image
               src={heroRightPhoto}
@@ -717,6 +718,10 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/90 via-white/75 to-[#FAF8F5]/95"
             />
+            <div
+              aria-hidden="true"
+              className="amerta-glow-pulse pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(196,164,114,0.22),transparent_58%)]"
+            />
 
             {/* Corner Ornaments */}
             <motion.div
@@ -729,7 +734,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               transition={{ duration: 0.9, ease: EASE_LUXURY }}
               className="pointer-events-none absolute top-5 left-5 z-10 text-[var(--gold)]"
             >
-              <CornerOrnament className="h-24 w-24" />
+              <CornerOrnament className="amerta-float-sway h-20 w-20 sm:h-24 sm:w-24" />
             </motion.div>
 
             <motion.div
@@ -740,9 +745,9 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                   : { opacity: 0, x: 24, y: 24 }
               }
               transition={{ duration: 0.9, delay: 0.12, ease: EASE_LUXURY }}
-              className="pointer-events-none absolute right-5 bottom-5 z-10 text-[var(--gold)]"
+              className="pointer-events-none absolute right-5 bottom-16 z-10 text-[var(--gold)]"
             >
-              <CornerOrnament className="h-24 w-24" flip />
+              <CornerOrnament className="amerta-float-sway h-20 w-20 sm:h-24 sm:w-24" flip />
             </motion.div>
 
             <div className="relative z-20 mx-auto max-w-sm space-y-5">
@@ -796,7 +801,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
 
                 {/* Groom Arch Portrait with Double-Ring Editorial Frame */}
                 <div className="relative mx-auto mt-8 w-52">
-                  <CornerOrnament className="absolute -top-5 -left-5 z-10 h-16 w-16 text-[var(--gold)]" />
+                  <CornerOrnament className="amerta-float-slow absolute -top-5 -left-5 z-10 h-16 w-16 text-[var(--gold)]" />
                   <div className="pointer-events-none absolute -inset-2 rounded-t-full rounded-b-[10px] border border-[var(--gold)]/35" />
                   <div className="group relative z-20 aspect-[3/4] overflow-hidden rounded-t-full rounded-b-[6px] border border-[var(--border-hairline)] bg-white shadow-sm">
                     <Image
@@ -808,29 +813,31 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     />
                   </div>
                 </div>
-                <h3 className="mt-6 font-serif text-2xl font-medium text-[var(--text-primary)]">
-                  {data.groomName}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                  {data.groomParents}
-                </p>
-                {data.groomInstagram ? (
-                  <a
-                    href={data.groomInstagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/40 bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] shadow-2xs transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
-                  >
-                    <AtSign className="h-3 w-3" />
-                    <span>Instagram</span>
-                  </a>
-                ) : null}
+                <div className="mx-auto mt-5 max-w-[290px] rounded-2xl border border-[var(--border-hairline)] bg-white/85 px-5 py-5 shadow-xs backdrop-blur-xs">
+                  <h3 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                    {data.groomName}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                    {data.groomParents}
+                  </p>
+                  {data.groomInstagram ? (
+                    <a
+                      href={data.groomInstagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/40 bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] shadow-2xs transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                    >
+                      <AtSign className="h-3 w-3" />
+                      <span>Instagram</span>
+                    </a>
+                  ) : null}
+                </div>
               </motion.div>
 
               {/* Ornamental '&' Divider */}
               <div className="flex items-center gap-4">
                 <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[var(--gold)]/45 to-[var(--gold)]/45" />
-                <span className="font-serif text-4xl italic text-[var(--gold)]">
+                <span className="amerta-breathe font-serif text-4xl italic text-[var(--gold)]">
                   &amp;
                 </span>
                 <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[var(--gold)]/45 to-[var(--gold)]/45" />
@@ -840,7 +847,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 {/* Bride Arch Portrait */}
                 <div className="relative mx-auto w-52">
                   <CornerOrnament
-                    className="absolute -right-5 -bottom-5 z-10 h-16 w-16 text-[var(--gold)]"
+                    className="amerta-float-slow absolute -right-5 -bottom-5 z-10 h-16 w-16 text-[var(--gold)]"
                     flip
                   />
                   <div className="pointer-events-none absolute -inset-2 rounded-t-full rounded-b-[10px] border border-[var(--gold)]/35" />
@@ -854,33 +861,35 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                     />
                   </div>
                 </div>
-                <h3 className="mt-6 font-serif text-2xl font-medium text-[var(--text-primary)]">
-                  {data.brideName}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                  {data.brideParents}
-                </p>
-                {data.brideInstagram ? (
-                  <a
-                    href={data.brideInstagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/40 bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] shadow-2xs transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
-                  >
-                    <AtSign className="h-3 w-3" />
-                    <span>Instagram</span>
-                  </a>
-                ) : null}
+                <div className="mx-auto mt-5 max-w-[290px] rounded-2xl border border-[var(--border-hairline)] bg-white/85 px-5 py-5 shadow-xs backdrop-blur-xs">
+                  <h3 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                    {data.brideName}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                    {data.brideParents}
+                  </p>
+                  {data.brideInstagram ? (
+                    <a
+                      href={data.brideInstagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/40 bg-white px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] shadow-2xs transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                    >
+                      <AtSign className="h-3 w-3" />
+                      <span>Instagram</span>
+                    </a>
+                  ) : null}
+                </div>
               </motion.div>
             </div>
           </section>
 
-          {/* 3. LOVE STORY / TIMELINE (With Chapter Numbers & Subtle Vertical Thread) */}
+          {/* 3. LOVE STORY — Interactive Magazine Chapter Dossier */}
           <section
             id="inv-story"
             className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-24"
           >
-            <div className="relative z-20 mx-auto max-w-sm space-y-10">
+            <div className="relative z-20 mx-auto max-w-sm space-y-7">
               <motion.div {...FADE_UP_VIEWPORT} className="text-center">
                 <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--gold)]">
                   PERJALANAN KAMI
@@ -893,71 +902,146 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </div>
               </motion.div>
 
-              <div className="relative space-y-9 pt-2">
-                {/* Subtle vertical editorial thread */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-4 bottom-4 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[var(--gold)]/30 to-transparent"
-                />
+              {(() => {
+                const stories = data.loveStories.slice(0, 4);
+                const safeIdx = Math.min(
+                  activeStoryIdx,
+                  Math.max(0, stories.length - 1)
+                );
+                const activeStory = stories[safeIdx];
+                if (!activeStory) return null;
+                const storyPhoto =
+                  activeStory.photo?.trim() ||
+                  data.galleryPhotos[1 + safeIdx] ||
+                  data.galleryPhotos[safeIdx] ||
+                  data.coverPhoto;
 
-                {data.loveStories.slice(0, 4).map((story, idx) => {
-                  const photoFirst = idx % 2 === 0;
-                  const storyPhoto =
-                    data.galleryPhotos[1 + idx] ??
-                    data.galleryPhotos[idx] ??
-                    data.coverPhoto;
-                  return (
-                    <motion.div
-                      key={`${story.year}-${idx}`}
-                      {...FADE_UP_VIEWPORT}
-                      className="relative grid grid-cols-12 items-center gap-4"
-                    >
-                      <div
-                        className={`col-span-5 ${
-                          photoFirst ? "order-1" : "order-2"
-                        }`}
+                return (
+                  <div className="space-y-5">
+                    {/* Horizontal Editorial Chapter Tabs */}
+                    <div className="grid grid-cols-4 border-b border-[var(--border-hairline)]">
+                      {stories.map((story, idx) => {
+                        const isActive = idx === safeIdx;
+                        return (
+                          <button
+                            key={`${story.year}-${idx}`}
+                            type="button"
+                            onClick={() => setActiveStoryIdx(idx)}
+                            className={`relative pb-3 text-center transition-colors ${
+                              isActive
+                                ? "text-[var(--text-primary)]"
+                                : "text-[var(--text-muted)]/70 hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <span className="block font-mono text-[9px] uppercase tracking-[0.18em]">
+                              0{idx + 1}
+                            </span>
+                            <span className="mt-0.5 block font-serif text-sm font-medium">
+                              {story.year}
+                            </span>
+                            {isActive ? (
+                              <motion.span
+                                layoutId="svaraStoryTab"
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 340,
+                                  damping: 30,
+                                }}
+                                className="absolute inset-x-1 bottom-0 h-[2px] bg-[var(--gold)]"
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Magazine Editorial Spread Card */}
+                    <AnimatePresence mode="wait">
+                      <motion.article
+                        key={`svara-story-${safeIdx}`}
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.36, ease: EASE_LUXURY }}
+                        className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/80 p-3 shadow-sm"
                       >
-                        <div className="group relative aspect-[3/4] w-full overflow-hidden rounded-[8px] border border-[var(--border-hairline)] bg-white p-1 shadow-xs">
-                          <div className="relative h-full w-full overflow-hidden rounded-[5px]">
+                        {/* Matted Editorial Photo Frame */}
+                        <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-t-[20px] rounded-b-lg border border-[var(--gold)]/25 bg-white p-1.5">
+                          <div className="relative h-full w-full overflow-hidden rounded-t-[16px] rounded-b-md">
                             <Image
                               src={storyPhoto}
-                              alt={story.title}
+                              alt={activeStory.title}
                               fill
-                              sizes="180px"
+                              sizes="360px"
                               className="object-cover transition-transform duration-700 group-hover:scale-105"
                             />
+                            <span className="absolute top-2.5 left-2.5 rounded-full bg-midnight/75 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.2em] text-ice backdrop-blur-xs">
+                              Chapter 0{safeIdx + 1}
+                            </span>
                           </div>
                         </div>
-                      </div>
-                      <div
-                        className={`col-span-7 ${
-                          photoFirst
-                            ? "order-2 text-left"
-                            : "order-1 text-right"
-                        }`}
-                      >
-                        <div
-                          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-widest text-[var(--gold)] ${
-                            photoFirst ? "" : "flex-row-reverse"
-                          }`}
-                        >
-                          <span>{String(idx + 1).padStart(2, "0")}</span>
-                          <span className="h-px w-4 bg-[var(--gold)]/50" />
-                          <span className="text-[var(--accent-soft)]">
-                            {story.year}
-                          </span>
+
+                        {/* Clean Non-Overlapping Story Body */}
+                        <div className="px-3 pt-4 pb-2 text-left">
+                          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--gold)]">
+                            <span>{activeStory.year}</span>
+                            <span className="h-px flex-1 bg-[var(--gold)]/35" />
+                            <span className="text-[var(--text-muted)]">
+                              0{safeIdx + 1} / 0{stories.length}
+                            </span>
+                          </div>
+                          <h4 className="mt-2 font-serif text-2xl font-medium text-[var(--text-primary)]">
+                            {activeStory.title}
+                          </h4>
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                            {activeStory.body}
+                          </p>
+
+                          <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3.5">
+                            <button
+                              type="button"
+                              aria-label="Bab sebelumnya"
+                              onClick={() =>
+                                setActiveStoryIdx(
+                                  (safeIdx - 1 + stories.length) % stories.length
+                                )
+                              }
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--gold)]/40 bg-white text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                            >
+                              <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            <div className="flex items-center gap-1.5">
+                              {stories.map((_, i) => (
+                                <button
+                                  key={`sv-dot-${i}`}
+                                  type="button"
+                                  aria-label={`Pilih bab ${i + 1}`}
+                                  onClick={() => setActiveStoryIdx(i)}
+                                  className={`h-1.5 rounded-full transition-all ${
+                                    i === safeIdx
+                                      ? "w-5 bg-[var(--accent)]"
+                                      : "w-1.5 bg-[var(--gold)]/40 hover:bg-[var(--gold)]"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              aria-label="Bab berikutnya"
+                              onClick={() =>
+                                setActiveStoryIdx((safeIdx + 1) % stories.length)
+                              }
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--gold)]/40 bg-[var(--accent)] text-white transition hover:bg-midnight"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
-                        <h4 className="mt-1.5 font-serif text-xl font-medium text-[var(--text-primary)]">
-                          {story.title}
-                        </h4>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                          {story.body}
-                        </p>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
+                      </motion.article>
+                    </AnimatePresence>
+                  </div>
+                );
+              })()}
             </div>
           </section>
 
@@ -1015,10 +1099,14 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-8 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-white shadow-md transition-all hover:scale-[1.02] hover:bg-midnight"
+                className="relative mt-8 inline-flex min-h-[46px] items-center gap-2 overflow-hidden rounded-full bg-[var(--accent)] px-7 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-white shadow-md transition-all hover:scale-[1.02] hover:bg-midnight"
               >
-                <CalendarPlus className="h-3.5 w-3.5 text-[var(--gold)]" />
-                <span>Simpan di Kalender</span>
+                <span
+                  aria-hidden="true"
+                  className="amerta-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                />
+                <CalendarPlus className="relative z-10 h-3.5 w-3.5 text-[var(--gold)]" />
+                <span className="relative z-10">Simpan di Kalender</span>
               </a>
             </motion.div>
           </section>
@@ -1074,21 +1162,29 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               </div>
 
               {data.event1Enabled !== false && (
-                <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
+                <div className="relative space-y-4 overflow-hidden rounded-2xl border border-[var(--gold)]/35 bg-white/92 p-6 shadow-xs backdrop-blur-xs">
+                  <span
+                    aria-hidden="true"
+                    className="amerta-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[var(--gold)]/12 to-transparent"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1.5 rounded-xl border border-[var(--border-hairline)]"
+                  />
+                  <span className="relative font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
                     BAGIAN I
                   </span>
-                  <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                  <h4 className="relative font-serif text-2xl font-medium text-[var(--text-primary)]">
                     {data.akadTitle}
                   </h4>
-                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  <p className="relative text-xs leading-relaxed text-[var(--text-muted)]">
                     {data.akadInfo}
                   </p>
                   <a
                     href={data.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
+                    className="relative inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
                   >
                     <MapPin className="h-3.5 w-3.5" />
                     <span>Lihat Lokasi</span>
@@ -1097,21 +1193,29 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
               )}
 
               {data.event2Enabled !== false && (
-                <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-base)]/65 p-6">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
+                <div className="relative space-y-4 overflow-hidden rounded-2xl border border-[var(--gold)]/35 bg-white/92 p-6 shadow-xs backdrop-blur-xs">
+                  <span
+                    aria-hidden="true"
+                    className="amerta-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[var(--gold)]/12 to-transparent"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1.5 rounded-xl border border-[var(--border-hairline)]"
+                  />
+                  <span className="relative font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--gold)]">
                     {data.event1Enabled !== false ? "BAGIAN II" : "BAGIAN I"}
                   </span>
-                  <h4 className="font-serif text-2xl font-medium text-[var(--text-primary)]">
+                  <h4 className="relative font-serif text-2xl font-medium text-[var(--text-primary)]">
                     {data.resepsiTitle}
                   </h4>
-                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  <p className="relative text-xs leading-relaxed text-[var(--text-muted)]">
                     {data.resepsiInfo}
                   </p>
                   <a
                     href={data.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
+                    className="relative inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-white px-5 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-white"
                   >
                     <MapPin className="h-3.5 w-3.5" />
                     <span>Buka Google Maps</span>
@@ -1232,7 +1336,7 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
             </motion.div>
           </section>
 
-          {/* 9. GALERI / OUR MOMENT (Click to Open Lightbox) */}
+          {/* 9. GALERI / OUR MOMENT — Curated 12-Col Editorial Art-Book Layout */}
           <section
             id="inv-gallery"
             className="relative overflow-x-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-base)] px-6 py-24"
@@ -1250,76 +1354,48 @@ export function SvaraEditorialTemplate({ data }: { data: InvitationData }) {
                 </p>
               </motion.div>
 
-              {/* Top Batch */}
-              <div className="grid grid-cols-2 gap-2.5">
-                {topBatch.map((src, idx) => {
-                  const isWide = idx === 0 || idx === 3;
+              <div className="grid grid-cols-12 gap-3">
+                {curatedGalleryPhotos.map((src, idx) => {
+                  const layoutPattern = [
+                    "col-span-12 aspect-[16/10] rounded-t-[28px] rounded-b-xl",
+                    "col-span-7 aspect-[3/4] rounded-xl",
+                    "col-span-5 aspect-[4/5] self-end rounded-xl",
+                    "col-span-5 aspect-[4/5] rounded-xl",
+                    "col-span-7 aspect-[4/3] rounded-xl",
+                    "col-span-12 aspect-[21/10] rounded-xl",
+                  ];
+                  const tileClass =
+                    layoutPattern[idx % layoutPattern.length] ??
+                    "col-span-6 aspect-[4/5] rounded-xl";
                   return (
                     <motion.button
-                      key={`top-${src}-${idx}`}
+                      key={`art-${src}-${idx}`}
                       type="button"
                       onClick={() => setLightboxIdx(idx)}
-                      {...FADE_UP_VIEWPORT}
-                      className={`group relative overflow-hidden rounded-[8px] border border-[var(--border-hairline)] focus:outline-none ${
-                        isWide
-                          ? "col-span-2 aspect-[16/10]"
-                          : "aspect-[3/4]"
-                      }`}
+                      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{
+                        duration: 0.65,
+                        delay: (idx % 6) * 0.06,
+                        ease: EASE_LUXURY,
+                      }}
+                      className={`group relative overflow-hidden border border-[var(--border-hairline)] bg-white p-1.5 shadow-xs transition-colors hover:border-[var(--gold)]/60 focus:outline-none ${tileClass}`}
                     >
-                      <Image
-                        src={src}
-                        alt={`Momen ${idx + 1}`}
-                        fill
-                        sizes={isWide ? "380px" : "190px"}
-                        className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
+                        <Image
+                          src={src}
+                          alt={`Momen ${idx + 1}`}
+                          fill
+                          sizes={idx % 6 === 0 || idx % 6 === 5 ? "380px" : "240px"}
+                          className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight/35 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                      </div>
                     </motion.button>
                   );
                 })}
               </div>
-
-              {/* Bottom Batch */}
-              {bottomBatch.length > 0 ? (
-                <div className="grid grid-cols-6 gap-2.5">
-                  {bottomBatch.map((src, idx) => {
-                    const layoutClasses = [
-                      "col-span-4 h-44",
-                      "col-span-2 h-44",
-                      "col-span-3 h-40",
-                      "col-span-3 h-40",
-                      "col-span-2 h-44",
-                      "col-span-4 h-44",
-                      "col-span-3 h-40",
-                      "col-span-3 h-40",
-                    ];
-                    const spanClass = layoutClasses[idx % layoutClasses.length];
-                    return (
-                      <motion.button
-                        key={`bot-${src}-${idx}`}
-                        type="button"
-                        onClick={() => setLightboxIdx(topBatch.length + idx)}
-                        initial={{ opacity: 0, scale: 0.94 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        viewport={{ once: true, amount: 0.15 }}
-                        transition={{
-                          duration: 0.7,
-                          delay: (idx % 6) * 0.08,
-                          ease: EASE_LUXURY,
-                        }}
-                        className={`group relative overflow-hidden rounded-[8px] border border-[var(--border-hairline)] focus:outline-none ${spanClass}`}
-                      >
-                        <Image
-                          src={src}
-                          alt={`Momen galeri ${idx + 5}`}
-                          fill
-                          sizes="240px"
-                          className="object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                      </motion.button>
-                    );
-                  })}
-                </div>
-              ) : null}
             </div>
           </section>
 

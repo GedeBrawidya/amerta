@@ -32,7 +32,7 @@ async function ClientGuestContent({
   return (
     <ClientGuestManager
       submission={submission}
-      templateSlug={product?.slug ?? "kraton-storybook"}
+      templateSlug={product?.slug ?? "sekar-kedaton"}
     />
   );
 }

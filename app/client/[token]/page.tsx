@@ -137,7 +137,7 @@ async function ClientPortalContent({
   return (
     <TemplateLiveEditor
       mode="client"
-      templateSlug={product?.slug ?? "kraton-storybook"}
+      templateSlug={product?.slug ?? "sekar-kedaton"}
       productId={submission.product_id}
       productName={submission.product_name}
       initialData={initialData}

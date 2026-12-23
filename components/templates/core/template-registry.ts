@@ -1,11 +1,11 @@
 export type TemplatePackageTier = "classic" | "premium" | "custom";
 
 export type TemplateKey =
-  | "svara-editorial"
-  | "kraton-storybook"
-  | "balinese-heritage"
-  | "cs"
-  | "csp";
+  | "aruna-atelier"
+  | "sekar-kedaton"
+  | "puri-udayana"
+  | "yunshan-noir"
+  | "yunshan-pavilion";
 
 export interface RegisteredTemplate {
   key: TemplateKey;
@@ -18,41 +18,43 @@ export interface RegisteredTemplate {
 /**
  * Single source of truth for invitation templates implemented in code.
  * Grouped by package folder under `components/templates/packages/<tier>/<slug>/`.
+ * Primary slug is listed first; legacy slugs & productIds are kept as aliases
+ * so existing database entries and client links continue working seamlessly.
  */
 export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
   {
-    key: "svara-editorial",
-    label: "Svara Editorial",
+    key: "aruna-atelier",
+    label: "Aruna Atelier",
     packageTier: "premium",
-    slugs: ["svara-editorial", "svara"],
+    slugs: ["aruna-atelier", "svara-editorial", "svara"],
     productIds: ["prod-svara-editorial"],
   },
   {
-    key: "kraton-storybook",
-    label: "Kraton Storybook",
+    key: "sekar-kedaton",
+    label: "Sekar Kedaton",
     packageTier: "premium",
-    slugs: ["kraton-storybook", "royal-javanese"],
+    slugs: ["sekar-kedaton", "kraton-storybook", "royal-javanese"],
     productIds: ["prod-kraton-storybook"],
   },
   {
-    key: "balinese-heritage",
-    label: "Royal Balinese Heritage",
+    key: "puri-udayana",
+    label: "Puri Udayana",
     packageTier: "premium",
-    slugs: ["balinese-heritage", "royal-balinese-heritage"],
+    slugs: ["puri-udayana", "balinese-heritage", "royal-balinese-heritage"],
     productIds: ["prod-royal-balinese-heritage"],
   },
   {
-    key: "cs",
-    label: "Chinese Classic (CS)",
+    key: "yunshan-noir",
+    label: "Yunshan Noir",
     packageTier: "classic",
-    slugs: ["cs", "chinese-classic"],
+    slugs: ["yunshan-noir", "cs", "chinese-classic"],
     productIds: ["prod-cs", "prod-chinese-classic"],
   },
   {
-    key: "csp",
-    label: "Chinese Classic Photo (CSP)",
+    key: "yunshan-pavilion",
+    label: "Yunshan Pavilion",
     packageTier: "classic",
-    slugs: ["csp", "chinese-classic-photo"],
+    slugs: ["yunshan-pavilion", "csp", "chinese-classic-photo"],
     productIds: ["prod-csp", "prod-chinese-classic-photo"],
   },
 ] as const;

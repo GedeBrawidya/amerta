@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
 import { TemplateUnavailableState } from "@/components/templates/core/TemplateUnavailableState";
-import { hasTemplateInCode } from "@/components/templates/core/template-registry";
+import {
+  hasTemplateInCode,
+  resolveTemplateKey,
+} from "@/components/templates/core/template-registry";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { getProductBySlug, getPublicSiteBundle } from "@/lib/db/repository";
 
@@ -47,14 +50,11 @@ async function DemoContent({
   const guestParam = Array.isArray(query.to) ? query.to[0] : query.to;
   const guestName = guestParam?.trim() || "Bapak/Ibu/Saudara/i";
 
-  const isBali =
-    product.slug.includes("balinese") || product.slug.includes("bali");
-  const isJawa =
-    product.slug.includes("kraton") || product.slug.includes("jawa");
+  const resolvedKey = resolveTemplateKey(product.slug, product.id);
+  const isBali = resolvedKey === "puri-udayana";
+  const isJawa = resolvedKey === "sekar-kedaton";
   const isChinese =
-    product.slug.includes("chinese") ||
-    product.slug === "cs" ||
-    product.slug === "csp";
+    resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
 
   const sixMonthsAhead = new Date();
   sixMonthsAhead.setMonth(sixMonthsAhead.getMonth() + 6);

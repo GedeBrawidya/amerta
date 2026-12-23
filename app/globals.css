@@ -423,6 +423,136 @@ body {
   transform: translate3d(0, 0, 0);
 }
 
+/* Reusable GPU-composited idle motion utilities for invitation templates */
+@keyframes amerta-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes amerta-float-sway {
+  0%,
+  100% {
+    transform: translate3d(0, -5px, 0) rotate(1.2deg);
+  }
+  50% {
+    transform: translate3d(0, 3px, 0) rotate(-1.2deg);
+  }
+}
+
+@keyframes amerta-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes amerta-ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-1%, -1%, 0);
+  }
+}
+
+@keyframes amerta-shimmer-sweep {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes amerta-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes amerta-marquee-x {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes amerta-marquee-x-rev {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.amerta-float-slow {
+  animation: amerta-float-slow 6.5s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.amerta-float-sway {
+  animation: amerta-float-sway 7.5s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.amerta-breathe {
+  animation: amerta-breathe 5.5s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.amerta-ken-burns {
+  animation: amerta-ken-burns 18s ease-in-out infinite alternate;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.amerta-shimmer-sweep {
+  animation: amerta-shimmer-sweep 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.amerta-glow-pulse {
+  animation: amerta-glow-pulse 5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.amerta-marquee-x {
+  animation: amerta-marquee-x 36s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.amerta-marquee-x-rev {
+  animation: amerta-marquee-x-rev 38s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.amerta-marquee-row:hover .amerta-marquee-x,
+.amerta-marquee-row:hover .amerta-marquee-x-rev {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

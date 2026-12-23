@@ -395,7 +395,7 @@ function AmbientButterfliesAndPetals() {
   );
 }
 
-export function KratonStorybookTemplate({
+export function SekarKedatonTemplate({
   data,
 }: {
   data?: Partial<InvitationData>;
@@ -450,6 +450,7 @@ export function KratonStorybookTemplate({
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [guestbook, setGuestbook] =
     useState<GuestbookEntry[]>(INITIAL_GUESTBOOK);
+  const [activeStoryIdx, setActiveStoryIdx] = useState(0);
 
   const [countdown, setCountdown] = useState({
     days: 0,
@@ -989,72 +990,74 @@ export function KratonStorybookTemplate({
             ref={(el) => {
               sceneRefs.current.hero = el;
             }}
-            className="relative flex min-h-[100dvh] flex-col items-center justify-start px-6 pt-14 text-center"
+            className="relative flex min-h-[100dvh] flex-col items-center justify-start px-6 pt-14 pb-28 text-center"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={
-                opened ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }
-              }
-              transition={{ duration: 0.9, delay: 0.45, ease: EASE_ROYAL }}
-              className="flex flex-col items-center"
-            >
-              <img
-                src={assets.ornamentGunungan}
-                alt="Gunungan Jawa"
-                className="h-14 w-auto opacity-90"
-              />
-              <span className="mt-2 font-serif text-sm tracking-[0.35em] text-[#7A5E4D]">
-                {monogram}
-              </span>
-            </motion.div>
-
-            {/* Mask Reveal Couple Names */}
-            <div className="mt-5 overflow-hidden">
-              <motion.h2
-                initial={{ y: "100%", opacity: 0 }}
+            <div className="flex flex-col items-center rounded-3xl bg-[#FDF8F3]/60 px-6 py-6 shadow-[0_18px_40px_-24px_rgba(74,52,40,0.35)] backdrop-blur-[2px]">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
                 animate={
-                  opened ? { y: "0%", opacity: 1 } : { y: "100%", opacity: 0 }
+                  opened ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }
                 }
-                transition={{ duration: 0.95, delay: 0.65, ease: EASE_ROYAL }}
-                className="font-script text-5xl leading-tight text-[#4A3428]"
+                transition={{ duration: 0.9, delay: 0.45, ease: EASE_ROYAL }}
+                className="flex flex-col items-center"
               >
-                {coupleDisplay}
-              </motion.h2>
+                <img
+                  src={assets.ornamentGunungan}
+                  alt="Gunungan Jawa"
+                  className="amerta-breathe h-14 w-auto opacity-95"
+                />
+                <span className="mt-2 font-serif text-sm tracking-[0.35em] text-[#7A5E4D]">
+                  {monogram}
+                </span>
+              </motion.div>
+
+              {/* Mask Reveal Couple Names */}
+              <div className="mt-5 overflow-hidden">
+                <motion.h2
+                  initial={{ y: "100%", opacity: 0 }}
+                  animate={
+                    opened ? { y: "0%", opacity: 1 } : { y: "100%", opacity: 0 }
+                  }
+                  transition={{ duration: 0.95, delay: 0.65, ease: EASE_ROYAL }}
+                  className="font-script text-5xl leading-tight text-[#4A3428]"
+                >
+                  {coupleDisplay}
+                </motion.h2>
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={opened ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+                transition={{ duration: 0.8, delay: 0.9, ease: EASE_ROYAL }}
+                className="mt-2 font-sans text-xs font-medium uppercase tracking-[0.24em] text-[#7A5E4D]"
+              >
+                {eventDateLabel} &bull; {locationShort}
+              </motion.p>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={opened ? { opacity: 1 } : { opacity: 0 }}
+                transition={{ duration: 0.9, delay: 1.05 }}
+                className="mt-3 max-w-xs font-serif text-sm italic text-[#7A5E4D]"
+              >
+                &ldquo;{WEDDING_DATA.event.philosophyQuote}&rdquo;
+              </motion.p>
+
+              <motion.button
+                type="button"
+                onClick={() => scrollToScene("couple")}
+                initial={{ opacity: 0 }}
+                animate={opened ? { opacity: 1, y: [0, 7, 0] } : { opacity: 0 }}
+                transition={{
+                  opacity: { delay: 1.25, duration: 0.6 },
+                  y: { delay: 1.3, duration: 2, repeat: Infinity },
+                }}
+                className="mt-8 inline-flex flex-col items-center gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[#7A5E4D]"
+              >
+                <span>Gulir ke bawah</span>
+                <ChevronDown className="h-4 w-4 text-[#C59B5F]" />
+              </motion.button>
             </div>
-
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={opened ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-              transition={{ duration: 0.8, delay: 0.9, ease: EASE_ROYAL }}
-              className="mt-2 font-sans text-xs font-medium uppercase tracking-[0.24em] text-[#7A5E4D]"
-            >
-              {eventDateLabel} &bull; {locationShort}
-            </motion.p>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={opened ? { opacity: 1 } : { opacity: 0 }}
-              transition={{ duration: 0.9, delay: 1.05 }}
-              className="mt-3 max-w-xs font-serif text-sm italic text-[#7A5E4D]"
-            >
-              &ldquo;{WEDDING_DATA.event.philosophyQuote}&rdquo;
-            </motion.p>
-
-            <motion.button
-              type="button"
-              onClick={() => scrollToScene("couple")}
-              initial={{ opacity: 0 }}
-              animate={opened ? { opacity: 1, y: [0, 7, 0] } : { opacity: 0 }}
-              transition={{
-                opacity: { delay: 1.25, duration: 0.6 },
-                y: { delay: 1.3, duration: 2, repeat: Infinity },
-              }}
-              className="mt-10 inline-flex flex-col items-center gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[#7A5E4D]"
-            >
-              <span>Gulir ke bawah</span>
-              <ChevronDown className="h-4 w-4 text-[#C59B5F]" />
-            </motion.button>
           </section>
 
           {/* ==============================================================
@@ -1064,7 +1067,7 @@ export function KratonStorybookTemplate({
             ref={(el) => {
               sceneRefs.current.couple = el;
             }}
-            className="relative px-6 py-16 text-center"
+            className="relative px-6 pt-16 pb-20 text-center"
           >
             {/* Watermark Gunungan */}
             <img
@@ -1139,29 +1142,35 @@ export function KratonStorybookTemplate({
                 — {WEDDING_DATA.event.holyVerseSource} —
               </motion.p>
 
-              {/* Bride Profile Card (Arch Frame) */}
+              {/* Bride Profile Card (Arch Frame with Double Gold Halo) */}
               <div className="mt-9 flex flex-col items-center">
-                <motion.div
-                  initial={{
-                    clipPath: "inset(100% 0 0 0)",
-                    scale: 1.08,
-                    opacity: 0,
-                  }}
-                  whileInView={{
-                    clipPath: "inset(0% 0 0 0)",
-                    scale: 1,
-                    opacity: 1,
-                  }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.9, ease: EASE_ROYAL }}
-                  className="w-48 overflow-hidden rounded-t-full border-2 border-[#C59B5F]/60 bg-[#FDF8F3] p-1.5 shadow-md"
-                >
-                  <img
-                    src={bridePhoto}
-                    alt={brideFull}
-                    className="h-60 w-full rounded-t-full object-cover object-top"
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-2 rounded-t-full border border-[#C59B5F]/35"
                   />
-                </motion.div>
+                  <motion.div
+                    initial={{
+                      clipPath: "inset(100% 0 0 0)",
+                      scale: 1.08,
+                      opacity: 0,
+                    }}
+                    whileInView={{
+                      clipPath: "inset(0% 0 0 0)",
+                      scale: 1,
+                      opacity: 1,
+                    }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.9, ease: EASE_ROYAL }}
+                    className="relative w-48 overflow-hidden rounded-t-full border-2 border-[#C59B5F]/65 bg-[#FDF8F3] p-1.5 shadow-md"
+                  >
+                    <img
+                      src={bridePhoto}
+                      alt={brideFull}
+                      className="h-60 w-full rounded-t-full object-cover object-top"
+                    />
+                  </motion.div>
+                </div>
                 <h3 className="mt-4 font-serif text-2xl font-semibold text-[#4A3428]">
                   {brideFull}
                 </h3>
@@ -1196,35 +1205,41 @@ export function KratonStorybookTemplate({
               {/* Calligraphy Divider */}
               <div className="my-7 flex items-center justify-center gap-3">
                 <span className="h-px w-14 bg-[#C59B5F]/45" />
-                <span className="font-script text-4xl text-[#C59B5F]">
+                <span className="amerta-float-sway font-script text-4xl text-[#C59B5F]">
                   &amp;
                 </span>
                 <span className="h-px w-14 bg-[#C59B5F]/45" />
               </div>
 
-              {/* Groom Profile Card (Arch Frame) */}
+              {/* Groom Profile Card (Arch Frame with Double Gold Halo) */}
               <div className="flex flex-col items-center">
-                <motion.div
-                  initial={{
-                    clipPath: "inset(100% 0 0 0)",
-                    scale: 1.08,
-                    opacity: 0,
-                  }}
-                  whileInView={{
-                    clipPath: "inset(0% 0 0 0)",
-                    scale: 1,
-                    opacity: 1,
-                  }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.9, ease: EASE_ROYAL }}
-                  className="w-48 overflow-hidden rounded-t-full border-2 border-[#C59B5F]/60 bg-[#FDF8F3] p-1.5 shadow-md"
-                >
-                  <img
-                    src={groomPhoto}
-                    alt={groomFull}
-                    className="h-60 w-full rounded-t-full object-cover object-top"
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-2 rounded-t-full border border-[#C59B5F]/35"
                   />
-                </motion.div>
+                  <motion.div
+                    initial={{
+                      clipPath: "inset(100% 0 0 0)",
+                      scale: 1.08,
+                      opacity: 0,
+                    }}
+                    whileInView={{
+                      clipPath: "inset(0% 0 0 0)",
+                      scale: 1,
+                      opacity: 1,
+                    }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.9, ease: EASE_ROYAL }}
+                    className="relative w-48 overflow-hidden rounded-t-full border-2 border-[#C59B5F]/65 bg-[#FDF8F3] p-1.5 shadow-md"
+                  >
+                    <img
+                      src={groomPhoto}
+                      alt={groomFull}
+                      className="h-60 w-full rounded-t-full object-cover object-top"
+                    />
+                  </motion.div>
+                </div>
                 <h3 className="mt-4 font-serif text-2xl font-semibold text-[#4A3428]">
                   {groomFull}
                 </h3>
@@ -1259,13 +1274,13 @@ export function KratonStorybookTemplate({
           </section>
 
           {/* ==============================================================
-              SCENE 3: OUR STORY (KISAH PERJALANAN CINTA)
+              SCENE 3: SERAT CINTA KERATON (INTERACTIVE ROYAL FOLIO)
              ============================================================== */}
           <section
             ref={(el) => {
               sceneRefs.current.story = el;
             }}
-            className="relative px-6 py-14"
+            className="relative px-6 py-16"
           >
             <div className="overflow-hidden text-center">
               <motion.h2
@@ -1279,7 +1294,7 @@ export function KratonStorybookTemplate({
               </motion.h2>
             </div>
             <p className="mt-1 text-center font-sans text-[11px] uppercase tracking-[0.24em] text-[#7A5E4D]">
-              Our Story
+              Serat Cinta Keraton
             </p>
 
             {/* Watercolor Story Header Photo */}
@@ -1288,66 +1303,160 @@ export function KratonStorybookTemplate({
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 0.9, ease: EASE_ROYAL }}
-              className="mt-6 overflow-hidden rounded-3xl border border-[#C59B5F]/50 bg-[#FFFBF5]/70 p-1.5 shadow-md"
+              className="mt-6 overflow-hidden rounded-t-[36px] rounded-b-3xl border-2 border-[#C59B5F]/55 bg-[#FFFBF5]/85 p-1.5 shadow-md"
             >
-              <div className="overflow-hidden rounded-[20px]">
-                <motion.img
+              <div className="overflow-hidden rounded-t-[30px] rounded-b-[20px]">
+                <img
                   src={coupleStoryPhoto}
                   alt={`Kisah ${coupleDisplay}`}
-                  whileHover={{ scale: 1.04 }}
-                  transition={{ duration: 0.6 }}
-                  className="h-52 w-full object-cover"
+                  className="amerta-ken-burns h-52 w-full object-cover"
                 />
               </div>
             </motion.div>
 
-            {/* Interactive Vertical Timeline */}
-            <div className="relative mt-8 pl-7">
-              {/* Vertical Gold Line */}
-              <motion.div
-                initial={{ scaleY: 0 }}
-                whileInView={{ scaleY: 1 }}
-                viewport={{ once: false, amount: 0.2 }}
-                transition={{ duration: 1.1, ease: EASE_ROYAL }}
-                style={{ transformOrigin: "top" }}
-                className="absolute bottom-2 left-2.5 top-2 w-[2px] bg-gradient-to-b from-[#C59B5F] via-[#C59B5F]/70 to-[#C59B5F]/20"
-              />
+            {(() => {
+              const stories = data?.loveStories?.length
+                ? data.loveStories.map((s) => ({
+                    year: s.year,
+                    title: s.title,
+                    description: s.body,
+                  }))
+                : WEDDING_DATA.story;
+              const romans = ["I", "II", "III", "IV", "V", "VI"];
+              const safeIdx = Math.min(
+                activeStoryIdx,
+                Math.max(0, stories.length - 1)
+              );
+              const activePhase = stories[safeIdx];
+              if (!activePhase) return null;
 
-              <div className="space-y-5">
-                {(data?.loveStories?.length
-                  ? data.loveStories.map((s) => ({
-                      year: s.year,
-                      title: s.title,
-                      description: s.body,
-                    }))
-                  : WEDDING_DATA.story
-                ).map((phase) => (
-                  <motion.div
-                    key={phase.year + phase.title}
-                    initial={{ x: 20, y: 20, opacity: 0 }}
-                    whileInView={{ x: 0, y: 0, opacity: 1 }}
-                    viewport={{ once: false, amount: 0.3 }}
-                    transition={{ duration: 0.65, ease: EASE_ROYAL }}
-                    className="relative rounded-2xl border border-[#C59B5F]/35 bg-[#FFFBF5]/80 p-4 shadow-sm backdrop-blur-md"
-                  >
-                    {/* Jasmine / Diamond Marker */}
-                    <span className="absolute -left-[25px] top-5 flex h-4 w-4 items-center justify-center rounded-full border border-[#C59B5F] bg-[#FDF8F3]">
-                      <span className="h-2 w-2 rotate-45 bg-[#154033]" />
-                    </span>
+              return (
+                <div className="mt-7">
+                  {/* Ornamental Chapter Medallion Bar */}
+                  <div className="grid grid-cols-4 gap-2 rounded-2xl border border-[#C59B5F]/40 bg-[#FFFBF5]/85 p-1.5 shadow-xs backdrop-blur-sm">
+                    {stories.slice(0, 4).map((phase, idx) => {
+                      const isActive = idx === safeIdx;
+                      return (
+                        <button
+                          key={`${phase.year}-${idx}`}
+                          type="button"
+                          onClick={() => setActiveStoryIdx(idx)}
+                          className={`relative flex flex-col items-center rounded-xl py-2 transition-colors ${
+                            isActive
+                              ? "text-[#FDF8F3]"
+                              : "text-[#7A5E4D] hover:text-[#4A3428]"
+                          }`}
+                        >
+                          {isActive ? (
+                            <motion.span
+                              layoutId="kratonStoryHalo"
+                              transition={{
+                                type: "spring",
+                                stiffness: 320,
+                                damping: 26,
+                              }}
+                              className="absolute inset-0 rounded-xl border border-[#C59B5F]/70 bg-gradient-to-b from-[#154033] to-[#0E2B22] shadow-sm"
+                            />
+                          ) : null}
+                          <span className="relative z-10 font-serif text-sm font-semibold">
+                            {romans[idx] ?? idx + 1}
+                          </span>
+                          <span className="relative z-10 mt-0.5 font-sans text-[9px] tracking-wider opacity-90">
+                            {phase.year}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                    <span className="inline-block rounded-full bg-[#154033]/10 px-2.5 py-0.5 font-sans text-[10px] font-semibold tracking-widest text-[#154033]">
-                      {phase.year}
-                    </span>
-                    <h3 className="mt-1.5 font-serif text-lg font-semibold text-[#4A3428]">
-                      {phase.title}
-                    </h3>
-                    <p className="mt-1 font-sans text-xs leading-relaxed text-[#7A5E4D]">
-                      {phase.description}
-                    </p>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
+                  {/* Active Kraton Parchment Folio Card */}
+                  <div className="mt-4">
+                    <AnimatePresence mode="wait">
+                      <motion.article
+                        key={`kraton-folio-${safeIdx}`}
+                        initial={{ opacity: 0, x: 18, scale: 0.98 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -18, scale: 0.98 }}
+                        transition={{ duration: 0.36, ease: EASE_ROYAL }}
+                        className="relative overflow-hidden rounded-3xl border border-[#C59B5F]/50 bg-[#FFFBF5]/92 p-6 text-left shadow-md backdrop-blur-md"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="amerta-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#C59B5F]/15 to-transparent"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-2 rounded-[20px] border border-[#C59B5F]/20"
+                        />
+
+                        {/* Dedicated non-overlapping Header Row */}
+                        <div className="relative flex items-center justify-between gap-3 border-b border-[#C59B5F]/25 pb-3">
+                          <div className="flex items-center gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C59B5F] bg-[#154033] font-serif text-xs font-semibold text-[#FDF8F3]">
+                              {romans[safeIdx] ?? safeIdx + 1}
+                            </span>
+                            <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A5E4D]">
+                              Bab 0{safeIdx + 1} / 0{Math.min(4, stories.length)}
+                            </span>
+                          </div>
+                          <span className="rounded-full border border-[#C59B5F]/45 bg-[#154033]/10 px-3 py-0.5 font-sans text-[10px] font-semibold tracking-widest text-[#154033]">
+                            {activePhase.year}
+                          </span>
+                        </div>
+
+                        <h3 className="relative mt-4 font-serif text-xl font-semibold text-[#4A3428]">
+                          {activePhase.title}
+                        </h3>
+                        <p className="relative mt-2 font-sans text-xs leading-6 text-[#6B5142]">
+                          {activePhase.description}
+                        </p>
+
+                        {/* Prev / Next Folio Controls */}
+                        <div className="relative mt-6 flex items-center justify-between border-t border-[#C59B5F]/22 pt-4">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const total = Math.min(4, stories.length);
+                              setActiveStoryIdx((safeIdx - 1 + total) % total);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#C59B5F]/55 bg-[#FDF8F3] px-3.5 py-1.5 font-sans text-[11px] font-semibold text-[#4A3428] transition hover:bg-[#F3E5D0]"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5 text-[#C59B5F]" />
+                            <span>Sebelumnya</span>
+                          </button>
+                          <div className="flex items-center gap-1.5">
+                            {stories.slice(0, 4).map((_, i) => (
+                              <button
+                                key={`kr-dot-${i}`}
+                                type="button"
+                                aria-label={`Pilih bab ${i + 1}`}
+                                onClick={() => setActiveStoryIdx(i)}
+                                className={`h-1.5 rounded-full transition-all ${
+                                  i === safeIdx
+                                    ? "w-5 bg-[#154033]"
+                                    : "w-1.5 bg-[#C59B5F]/40 hover:bg-[#C59B5F]"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const total = Math.min(4, stories.length);
+                              setActiveStoryIdx((safeIdx + 1) % total);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#C59B5F] bg-[#154033] px-3.5 py-1.5 font-sans text-[11px] font-semibold text-[#FDF8F3] transition hover:bg-[#1a4e3e]"
+                          >
+                            <span>Berikut</span>
+                            <ChevronRight className="h-3.5 w-3.5 text-[#E8CFA1]" />
+                          </button>
+                        </div>
+                      </motion.article>
+                    </AnimatePresence>
+                  </div>
+                </div>
+              );
+            })()}
           </section>
 
           {/* ==============================================================
@@ -1523,13 +1632,13 @@ export function KratonStorybookTemplate({
           </section>
 
           {/* ==============================================================
-              SCENE 5: GALERI FOTO PREWEDDING
+              SCENE 5: KERATON ROYAL BENTO & ARCH GALLERY
              ============================================================== */}
           <section
             ref={(el) => {
               sceneRefs.current.gallery = el;
             }}
-            className="relative px-6 py-14"
+            className="relative px-6 py-16"
           >
             <div className="text-center">
               <h2 className="font-script text-4xl text-[#4A3428]">
@@ -1540,45 +1649,53 @@ export function KratonStorybookTemplate({
               </p>
             </div>
 
-            <div className="mt-7 columns-2 gap-3 space-y-3">
-              {galleryItems.map((photo, idx) => (
-                <motion.button
-                  key={photo.id}
-                  type="button"
-                  onClick={() => setLightboxIndex(idx)}
-                  initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
-                  whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.7,
-                    delay: (idx % 4) * 0.08,
-                    ease: EASE_ROYAL,
-                  }}
-                  className="group relative block w-full overflow-hidden rounded-2xl border border-[#C59B5F]/40 bg-[#FFFBF5]/70 p-1 shadow-sm"
-                >
-                  <div className="overflow-hidden rounded-xl">
-                    <img
-                      src={photo.url}
-                      alt={photo.alt}
-                      loading="lazy"
-                      className={`w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${
-                        photo.aspect === "portrait"
-                          ? "h-52"
-                          : photo.aspect === "square"
-                            ? "h-40"
-                            : "h-32"
-                      }`}
-                    />
-                  </div>
-                </motion.button>
-              ))}
+            <div className="mt-7 grid grid-cols-12 gap-3">
+              {galleryItems.map((photo, idx) => {
+                const bentoClasses = [
+                  "col-span-12 aspect-[16/10] rounded-t-[36px] rounded-b-2xl",
+                  "col-span-7 aspect-[4/5] rounded-2xl",
+                  "col-span-5 aspect-[3/4] self-end rounded-2xl",
+                  "col-span-5 aspect-[3/4] rounded-2xl",
+                  "col-span-7 aspect-[4/3] rounded-2xl",
+                  "col-span-12 aspect-[21/10] rounded-2xl",
+                ];
+                const tileClass =
+                  bentoClasses[idx % bentoClasses.length] ??
+                  "col-span-6 aspect-[4/5] rounded-2xl";
+                return (
+                  <motion.button
+                    key={photo.id}
+                    type="button"
+                    onClick={() => setLightboxIndex(idx)}
+                    initial={{ opacity: 0, y: 18, filter: "blur(4px)" }}
+                    whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    viewport={{ once: true, amount: 0.18 }}
+                    transition={{
+                      duration: 0.68,
+                      delay: (idx % 6) * 0.06,
+                      ease: EASE_ROYAL,
+                    }}
+                    className={`group relative block w-full overflow-hidden border-2 border-[#C59B5F]/45 bg-[#FFFBF5]/85 p-1 shadow-sm transition-colors hover:border-[#C59B5F] ${tileClass}`}
+                  >
+                    <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
+                      <img
+                        src={photo.url}
+                        alt={photo.alt}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                      />
+                      <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#4A3428]/35 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                    </div>
+                  </motion.button>
+                );
+              })}
             </div>
           </section>
 
           {/* ==============================================================
               SCENE 6: DRESS CODE & PANDUAN TAMU
              ============================================================== */}
-          <section className="relative overflow-hidden px-6 py-14 text-center">
+          <section className="relative overflow-hidden px-6 pt-14 pb-28 text-center">
             {/* Top-left & Top-right Floral Corner Accents */}
             <motion.svg
               viewBox="0 0 120 120"
@@ -1586,7 +1703,7 @@ export function KratonStorybookTemplate({
               whileInView={{ opacity: 0.45, x: 0, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.9, ease: EASE_ROYAL }}
-              className="pointer-events-none absolute left-0 top-0 h-24 w-24 text-[#C59B5F]"
+              className="amerta-float-slow pointer-events-none absolute left-0 top-0 h-24 w-24 text-[#C59B5F]"
             >
               <path
                 d="M0 10 C30 12, 48 34, 58 62 C34 52, 16 32, 0 10 Z"
@@ -1601,7 +1718,7 @@ export function KratonStorybookTemplate({
               whileInView={{ opacity: 0.45, x: 0, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.9, ease: EASE_ROYAL }}
-              className="pointer-events-none absolute right-0 top-0 h-24 w-24 text-[#C59B5F]"
+              className="amerta-float-slow pointer-events-none absolute right-0 top-0 h-24 w-24 text-[#C59B5F]"
             >
               <path
                 d="M120 10 C90 12, 72 34, 62 62 C86 52, 104 32, 120 10 Z"

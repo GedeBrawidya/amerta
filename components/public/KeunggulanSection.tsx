@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
+import { resolveTemplateKey } from "@/components/templates/core/template-registry";
 import type { Product, SiteSettings } from "@/lib/types";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
@@ -50,8 +51,7 @@ function resolveKeunggulanPreviews(products: Product[]): string[] {
   const noPhotoCandidate =
     byNewest.find(
       (p) =>
-        p.slug === "cs" ||
-        (p.slug.includes("chinese-classic") && !p.slug.includes("photo")) ||
+        resolveTemplateKey(p.slug, p.id) === "yunshan-noir" ||
         p.fitur.join(" ").toLowerCase().includes("teks saja") ||
         p.fitur.join(" ").toLowerCase().includes("tanpa foto")
     ) ?? [...byNewest].sort((a, b) => a.harga - b.harga)[0];

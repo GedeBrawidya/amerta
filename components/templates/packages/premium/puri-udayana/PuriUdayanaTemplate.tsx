@@ -225,7 +225,7 @@ const NAV_ITEMS = [
   { id: "bali-rsvp", label: "RSVP" },
 ] as const;
 
-export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
+export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
   const prefersReducedMotion = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -988,7 +988,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
             {/* ==================== SCENE 1: HERO PEMBUKA ==================== */}
             <section
               id="bali-hero"
-              className="relative flex h-[100dvh] w-full max-w-full flex-col items-center justify-between overflow-hidden bg-[#F6E9D8] px-6 pb-24 pt-16 text-center text-[#3D2820]"
+              className="relative flex h-[100dvh] w-full max-w-full flex-col items-center justify-between overflow-hidden bg-[#F6E9D8] px-8 pb-28 pt-16 text-center text-[#3D2820]"
             >
               <motion.img
                 src={BALI.assets.backBalinese}
@@ -996,7 +996,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
-                className="pointer-events-none absolute inset-0 h-full w-full max-w-none object-cover object-bottom"
+                className={`pointer-events-none absolute inset-0 h-full w-full max-w-none object-cover object-bottom ${
+                  prefersReducedMotion ? "" : "amerta-ken-burns"
+                }`}
               />
 
               <motion.div
@@ -1029,7 +1031,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 src={BALI.assets.puraMeru}
                 alt=""
                 decoding="async"
-                className="pointer-events-none absolute bottom-14 left-1/2 z-10 h-[34%] w-[68%] -translate-x-1/2 object-contain object-bottom opacity-20"
+                className={`pointer-events-none absolute bottom-14 left-1/2 z-10 h-[34%] w-[68%] -translate-x-1/2 object-contain object-bottom opacity-20 ${
+                  prefersReducedMotion ? "" : "amerta-float-slow"
+                }`}
                 initial={false}
                 animate={opened ? { y: 0, opacity: 0.2 } : { y: 20, opacity: 0 }}
                 transition={{ duration: 1.1, ease: EASE_BALI }}
@@ -1088,7 +1092,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               </motion.div>
 
               <motion.div
-                className="relative z-30 mt-6 flex flex-col items-center"
+                className="relative z-30 mt-6 flex flex-col items-center rounded-3xl bg-[#FAF5EC]/55 px-5 py-4 backdrop-blur-[2px]"
                 initial={
                   prefersReducedMotion
                     ? false
@@ -1141,7 +1145,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     src={BALI.assets.connectorVertical}
                     alt=""
                     decoding="async"
-                    className="h-10 w-4 object-contain"
+                    className={`h-10 w-4 object-contain ${
+                      prefersReducedMotion ? "" : "amerta-float-slow"
+                    }`}
                   />
                   <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.24em] text-[#6B5548]">
                     Gulir ke bawah
@@ -1180,7 +1186,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     alt="Canang Sari Bali"
                     loading="lazy"
                     decoding="async"
-                    className="mx-auto h-24 w-24 object-contain"
+                    className={`mx-auto h-24 w-24 object-contain ${
+                      prefersReducedMotion ? "" : "amerta-breathe"
+                    }`}
                   />
                 </motion.div>
 
@@ -1239,7 +1247,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 whileHover={
                   prefersReducedMotion ? undefined : { rotateY: -4, scale: 1.02 }
                 }
-                className="relative mx-auto mt-8 max-w-[310px] text-center"
+                className="relative mx-auto mt-8 max-w-[330px] rounded-3xl border border-[#C2954E]/40 bg-[#FFFBF5]/85 px-5 py-7 text-center shadow-[0_14px_34px_-16px_rgba(59,29,30,0.22)] backdrop-blur-sm"
               >
                 <div className="relative mx-auto h-[310px] w-[250px]">
                   <div className="absolute inset-x-[22%] bottom-[15%] top-[16.5%] overflow-hidden rounded-[14px] bg-[#E8D8C3]">
@@ -1248,12 +1256,18 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                       alt={groomFull}
                       loading="lazy"
                       decoding="async"
-                      style={{
-                        objectPosition: "76% 22%",
-                        transform: "scale(1.68)",
-                        transformOrigin: "76% 24%",
-                      }}
-                      className="h-full w-full object-cover"
+                      style={
+                        data?.groomPhoto?.trim()
+                          ? undefined
+                          : {
+                              objectPosition: "76% 22%",
+                              transform: "scale(1.68)",
+                              transformOrigin: "76% 24%",
+                            }
+                      }
+                      className={`h-full w-full object-cover ${
+                        data?.groomPhoto?.trim() ? "object-top" : ""
+                      }`}
                     />
                   </div>
                   <img
@@ -1312,7 +1326,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="h-8 w-8 object-contain"
+                    className={`h-8 w-8 object-contain ${
+                      prefersReducedMotion ? "" : "amerta-float-slow"
+                    }`}
                   />
                   <span className="font-allura text-4xl text-[#9C4A33]">
                     &amp;
@@ -1322,7 +1338,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="h-8 w-8 object-contain"
+                    className={`h-8 w-8 object-contain ${
+                      prefersReducedMotion ? "" : "amerta-float-slow"
+                    }`}
                   />
                 </div>
                 <motion.img
@@ -1351,7 +1369,7 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 whileHover={
                   prefersReducedMotion ? undefined : { rotateY: 4, scale: 1.02 }
                 }
-                className="relative mx-auto max-w-[310px] text-center"
+                className="relative mx-auto max-w-[330px] rounded-3xl border border-[#C2954E]/40 bg-[#FFFBF5]/85 px-5 py-7 text-center shadow-[0_14px_34px_-16px_rgba(59,29,30,0.22)] backdrop-blur-sm"
               >
                 <div className="relative mx-auto h-[310px] w-[250px]">
                   <div className="absolute inset-x-[22%] bottom-[15%] top-[16.5%] overflow-hidden rounded-[14px] bg-[#E8D8C3]">
@@ -1360,12 +1378,18 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                       alt={brideFull}
                       loading="lazy"
                       decoding="async"
-                      style={{
-                        objectPosition: "24% 22%",
-                        transform: "scale(1.68)",
-                        transformOrigin: "24% 24%",
-                      }}
-                      className="h-full w-full object-cover"
+                      style={
+                        data?.bridePhoto?.trim()
+                          ? undefined
+                          : {
+                              objectPosition: "24% 22%",
+                              transform: "scale(1.68)",
+                              transformOrigin: "24% 24%",
+                            }
+                      }
+                      className={`h-full w-full object-cover ${
+                        data?.bridePhoto?.trim() ? "object-top" : ""
+                      }`}
                     />
                   </div>
                   <img
@@ -1446,8 +1470,10 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                   viewport={viewport}
                   transition={{ duration: 0.8, ease: EASE_BALI }}
                 />
-                <p className="mt-2 text-[10px] text-[#6B5548]">
-                  Geser kartu atau pilih teratai untuk membaca tiap bab
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#C2954E]/45 bg-[#FFFBF5]/85 px-3.5 py-1 text-[10px] font-medium text-[#6B5548] shadow-xs">
+                  <ChevronLeft className="h-3 w-3 text-[#9C4A33]" />
+                  <span>Geser kartu atau pilih teratai</span>
+                  <ChevronRight className="h-3 w-3 text-[#9C4A33]" />
                 </p>
 
                 <div className="relative mx-auto mt-7 h-[335px] max-w-[310px] touch-pan-y">
@@ -1541,7 +1567,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                                   alt=""
                                   loading="lazy"
                                   decoding="async"
-                                  className="absolute bottom-0 left-1 z-20 h-14 w-14 object-contain drop-shadow"
+                                  className={`absolute bottom-0 left-1 z-20 h-14 w-14 object-contain drop-shadow ${
+                                    prefersReducedMotion ? "" : "amerta-float-sway"
+                                  }`}
                                 />
                               ) : null}
                             </div>
@@ -1628,11 +1656,11 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.32 }}
-                    className="relative mt-5 rounded-2xl border border-[#C2954E]/50 bg-[#FFFBF5] px-6 py-5 text-left shadow-sm"
+                    className="relative mt-5 rounded-2xl border border-[#C2954E]/50 bg-[#FFFBF5]/95 px-7 py-6 text-left shadow-sm"
                   >
                     <OrnamentCorners
                       root={isDesktop ? scrollRef : undefined}
-                      sizeClass="h-10 w-10"
+                      sizeClass="h-9 w-9"
                     />
                     <p className="relative z-10 font-mono text-[9px] uppercase tracking-[0.2em] text-[#9C4A33]">
                       Bab 0{safeStoryIndex + 1} · {storyList[safeStoryIndex].year}
@@ -1667,7 +1695,9 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none absolute left-1/2 top-8 z-0 h-56 w-56 -translate-x-1/2 object-contain opacity-20"
+                className={`pointer-events-none absolute left-1/2 top-8 z-0 h-56 w-56 -translate-x-1/2 object-contain opacity-20 ${
+                  prefersReducedMotion ? "" : "amerta-float-slow"
+                }`}
                 initial={
                   prefersReducedMotion ? false : { y: 18, opacity: 0 }
                 }
@@ -1783,8 +1813,14 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     animate={{ opacity: 1, rotateY: 0, y: 0 }}
                     exit={{ opacity: 0, rotateY: 8, y: -8 }}
                     transition={{ duration: 0.32 }}
-                    className="mt-4 rounded-2xl border border-[#C2954E]/45 bg-[#2A1415]/80 p-5 text-left shadow-lg"
+                    className="relative mt-4 overflow-hidden rounded-2xl border border-[#C2954E]/45 bg-[#2A1415]/85 p-5 text-left shadow-lg"
                   >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#E6C586]/12 to-transparent ${
+                        prefersReducedMotion ? "" : "amerta-shimmer-sweep"
+                      }`}
+                    />
                     <h3 className="font-cinzel text-lg text-[#E6C586]">
                       {currentEvent.title}
                     </h3>
@@ -1862,28 +1898,54 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               </div>
 
               {galleryGrid ? (
-                <div className="mt-6 grid grid-cols-2 gap-2.5 px-5">
-                  {photos.map((photo, index) => (
-                    <button
-                      key={photo.id}
-                      type="button"
-                      onClick={() => setLightboxIndex(index)}
-                      className={`overflow-hidden rounded-xl border border-[#C2954E]/35 bg-[#E9DAC5] shadow-sm ${
-                        photo.aspect === "landscape" ? "col-span-2 h-44" : "h-48"
-                      }`}
-                    >
-                      <img
-                        src={photo.url}
-                        alt={photo.alt}
-                        loading="lazy"
-                        decoding="async"
-                        style={{
-                          objectPosition: photo.objectPosition ?? "50% 25%",
+                <div className="mt-6 grid grid-cols-12 gap-2.5 px-5">
+                  {photos.map((photo, index) => {
+                    const bentoClasses = [
+                      "col-span-12 aspect-[16/10] rounded-t-3xl rounded-b-xl",
+                      "col-span-7 aspect-[4/5] rounded-2xl",
+                      "col-span-5 aspect-[3/4] self-end rounded-2xl",
+                      "col-span-5 aspect-[3/4] rounded-2xl",
+                      "col-span-7 aspect-[4/3] rounded-2xl",
+                      "col-span-6 aspect-[4/5] rounded-2xl",
+                      "col-span-6 aspect-[4/5] mt-3 rounded-2xl",
+                    ];
+                    const tileClass =
+                      bentoClasses[index % bentoClasses.length] ??
+                      "col-span-6 aspect-[4/5] rounded-2xl";
+                    return (
+                      <motion.button
+                        key={photo.id}
+                        type="button"
+                        onClick={() => setLightboxIndex(index)}
+                        initial={
+                          prefersReducedMotion
+                            ? false
+                            : { opacity: 0, y: 16, scale: 0.97 }
+                        }
+                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                        viewport={viewport}
+                        transition={{
+                          duration: 0.6,
+                          delay: (index % 6) * 0.05,
+                          ease: EASE_BALI,
                         }}
-                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04]"
-                      />
-                    </button>
-                  ))}
+                        className={`group relative overflow-hidden border border-[#C2954E]/45 bg-[#FFFBF5] p-1 shadow-sm ${tileClass}`}
+                      >
+                        <div className="relative h-full w-full overflow-hidden rounded-[inherit] bg-[#E9DAC5]">
+                          <img
+                            src={photo.url}
+                            alt={photo.alt}
+                            loading="lazy"
+                            decoding="async"
+                            style={{
+                              objectPosition: photo.objectPosition ?? "50% 25%",
+                            }}
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                          />
+                        </div>
+                      </motion.button>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="mt-7 space-y-3 overflow-hidden">
@@ -1891,56 +1953,65 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
                     const rowPhotos =
                       direction > 0 ? photos : [...photos].reverse();
                     return (
-                      <motion.div
+                      <div
                         key={direction}
-                        className="flex w-max gap-3 px-2"
-                        animate={
-                          prefersReducedMotion || galleryPaused
-                            ? undefined
-                            : {
-                                x: direction > 0 ? [0, -980] : [-980, 0],
-                              }
-                        }
-                        transition={{
-                          duration: 34,
-                          repeat: Infinity,
-                          ease: "linear",
-                        }}
-                        onHoverStart={() => setGalleryPaused(true)}
-                        onHoverEnd={() => setGalleryPaused(false)}
+                        className="amerta-marquee-row overflow-hidden py-1"
+                        onMouseEnter={() => setGalleryPaused(true)}
+                        onMouseLeave={() => setGalleryPaused(false)}
                         onTouchStart={() => setGalleryPaused(true)}
                         onTouchEnd={() => setGalleryPaused(false)}
                       >
-                        {[...rowPhotos, ...rowPhotos].map((photo, index) => {
-                          const realIndex = photos.findIndex(
-                            (item) => item.id === photo.id
-                          );
-                          return (
-                            <button
-                              key={`${direction}-${photo.id}-${index}`}
-                              type="button"
-                              onClick={() => setLightboxIndex(realIndex)}
-                              className={`shrink-0 overflow-hidden rounded-xl border border-[#C2954E]/40 bg-[#E9DAC5] shadow-sm ${
-                                photo.aspect === "landscape"
-                                  ? "h-36 w-52"
-                                  : "h-36 w-28"
-                              }`}
-                            >
-                              <img
-                                src={photo.url}
-                                alt={photo.alt}
-                                loading="lazy"
-                                decoding="async"
-                                style={{
-                                  objectPosition:
-                                    photo.objectPosition ?? "50% 25%",
-                                }}
-                                className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                              />
-                            </button>
-                          );
-                        })}
-                      </motion.div>
+                        <div
+                          className={`flex w-max gap-3 px-1.5 ${
+                            prefersReducedMotion
+                              ? ""
+                              : direction > 0
+                                ? "amerta-marquee-x"
+                                : "amerta-marquee-x-rev"
+                          }`}
+                          style={
+                            galleryPaused
+                              ? { animationPlayState: "paused" }
+                              : undefined
+                          }
+                        >
+                          {[...rowPhotos, ...rowPhotos].map((photo, index) => {
+                            const realIndex = photos.findIndex(
+                              (item) => item.id === photo.id
+                            );
+                            const isArch =
+                              photo.aspect !== "landscape" && index % 2 === 0;
+                            return (
+                              <button
+                                key={`${direction}-${photo.id}-${index}`}
+                                type="button"
+                                onClick={() => setLightboxIndex(realIndex)}
+                                className={`group shrink-0 overflow-hidden border border-[#C2954E]/45 bg-[#FFFBF5] p-1 shadow-sm transition-transform duration-300 hover:-translate-y-0.5 ${
+                                  photo.aspect === "landscape"
+                                    ? "h-36 w-52 rounded-2xl"
+                                    : isArch
+                                      ? "h-40 w-28 rounded-t-full rounded-b-xl"
+                                      : "mt-3 h-36 w-28 rounded-2xl"
+                                }`}
+                              >
+                                <div className="h-full w-full overflow-hidden rounded-[inherit] bg-[#E9DAC5]">
+                                  <img
+                                    src={photo.url}
+                                    alt={photo.alt}
+                                    loading="lazy"
+                                    decoding="async"
+                                    style={{
+                                      objectPosition:
+                                        photo.objectPosition ?? "50% 25%",
+                                    }}
+                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                  />
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

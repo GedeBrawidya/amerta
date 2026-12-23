@@ -37,7 +37,7 @@ import {
   INITIAL_CHINESE_GUESTBOOK,
   chineseClassicData,
   type ChineseClassicGuestbookEntry,
-} from "../cs-data";
+} from "../shared/yunshan-data";
 
 const EASE_INK = [0.22, 1, 0.36, 1] as const;
 
@@ -380,7 +380,7 @@ function getInitial(name: string): string {
   return first.charAt(0).toUpperCase() || "囍";
 }
 
-export function CspTemplate({ data }: { data: InvitationData }) {
+export function YunshanPavilionTemplate({ data }: { data: InvitationData }) {
   const prefersReduced = Boolean(useReducedMotion());
   const base = chineseClassicData.invitation;
 
@@ -946,7 +946,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
           <section
             id="hero"
             ref={heroRef}
-            className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#141413] px-6 pt-28 pb-32 text-center"
+            className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#141413] px-6 pt-28 pb-44 text-center"
           >
             <div
               className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
@@ -956,7 +956,9 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,rgba(122,27,30,0.22),transparent_62%)]"
+              className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,rgba(122,27,30,0.28),rgba(212,175,55,0.08)_38%,transparent_66%)] ${
+                prefersReduced ? "" : "amerta-glow-pulse"
+              }`}
               aria-hidden="true"
             />
 
@@ -967,20 +969,41 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
               style={prefersReduced ? undefined : { x: cloudsX }}
-              className="pointer-events-none absolute top-[16%] left-1/2 w-[112%] -translate-x-1/2 object-contain opacity-35"
+              className={`pointer-events-none absolute top-[16%] -left-[6%] w-[112%] max-w-none object-contain opacity-35 ${
+                prefersReduced ? "" : "cs-cloud-drift"
+              }`}
               aria-hidden="true"
             />
             <motion.img
               src={CHINESE_SKETCH_ASSETS.mountains}
               alt=""
-              style={prefersReduced ? undefined : { y: mountainsY }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] w-full object-cover object-bottom opacity-35"
+              style={
+                prefersReduced
+                  ? {
+                      maskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 28%, black 100%)",
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 28%, black 100%)",
+                    }
+                  : {
+                      y: mountainsY,
+                      maskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 28%, black 100%)",
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 28%, black 100%)",
+                    }
+              }
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] w-full object-cover object-bottom opacity-38"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-48 bg-gradient-to-t from-[#141413]/92 via-[#141413]/45 to-transparent"
               aria-hidden="true"
             />
             <img
               src={CHINESE_SKETCH_ASSETS.pavilionHouse}
               alt=""
-              className="pointer-events-none absolute -bottom-8 left-1/2 max-h-[34%] w-[116%] max-w-none -translate-x-1/2 object-contain object-bottom opacity-85"
+              className="pointer-events-none absolute -bottom-8 left-1/2 z-[1] max-h-[34%] w-[114%] max-w-none -translate-x-1/2 object-contain object-bottom opacity-72"
               aria-hidden="true"
             />
 
@@ -993,20 +1016,34 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               {coverPhoto ? (
                 <motion.div
                   variants={FADE_UP_ITEM}
-                  className="relative mb-6 aspect-[4/5] w-full max-w-[240px] overflow-hidden rounded-t-full border border-[#D4AF37]/40 bg-[#1A1515] p-1.5"
+                  className="relative mb-6 w-full max-w-[244px]"
                 >
-                  <img
-                    src={coverPhoto}
-                    alt={inv.coupleTitle}
-                    className="h-full w-full rounded-t-full object-cover"
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -inset-2 rounded-t-full border border-[#D4AF37]/30 ${
+                      prefersReduced ? "" : "amerta-glow-pulse"
+                    }`}
                   />
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-[#D4AF37]/50 bg-[#1A1515] p-1.5 shadow-[0_24px_48px_-18px_rgba(0,0,0,0.85)]">
+                    <div className="h-full w-full overflow-hidden rounded-t-full">
+                      <img
+                        src={coverPhoto}
+                        alt={inv.coupleTitle}
+                        className={`h-full w-full rounded-t-full object-cover ${
+                          prefersReduced ? "" : "amerta-ken-burns"
+                        }`}
+                      />
+                    </div>
+                  </div>
                 </motion.div>
               ) : (
                 <motion.img
                   variants={FADE_UP_ITEM}
                   src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
                   alt="Shuang Xi"
-                  className="mb-4 h-20 w-20 object-contain"
+                  className={`mb-4 h-20 w-20 object-contain ${
+                    prefersReduced ? "" : "amerta-breathe"
+                  }`}
                 />
               )}
 
@@ -1036,16 +1073,31 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               </motion.p>
               <motion.p
                 variants={FADE_UP_ITEM}
-                className="mt-4 whitespace-pre-line text-xs leading-relaxed text-[#C7B9A3]"
+                className="mt-4 whitespace-pre-line rounded-2xl border border-[#D4AF37]/20 bg-[#141413]/60 px-4 py-3 text-xs leading-relaxed text-[#E4D9C6] backdrop-blur-[2px]"
               >
                 {inv.quote3Lines}
               </motion.p>
               <motion.p
                 variants={FADE_UP_ITEM}
-                className="mt-2 font-serif text-xs italic text-[#E6CA82]/85"
+                className="mt-2 font-serif text-xs italic text-[#E6CA82]/90"
               >
                 {inv.quoteSource}
               </motion.p>
+              <motion.button
+                variants={FADE_UP_ITEM}
+                type="button"
+                onClick={() => scrollToSection("couple")}
+                className="mt-6 inline-flex flex-col items-center gap-1.5 text-[#E6CA82]/85 transition-colors hover:text-[#F5ECD7]"
+                aria-label="Gulir ke profil mempelai"
+              >
+                <span className="font-mono text-[9px] uppercase tracking-[0.28em]">
+                  Gulir
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 ${prefersReduced ? "" : "amerta-float-slow"}`}
+                  aria-hidden="true"
+                />
+              </motion.button>
             </motion.div>
           </section>
 
@@ -1117,34 +1169,46 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 whileInView={prefersReduced ? undefined : { opacity: 1, x: 0 }}
                 viewport={{ once: true, amount: 0.35 }}
                 transition={{ duration: 0.85, ease: EASE_INK }}
-                className="mt-12 flex flex-col items-start text-left"
+                className="group relative mt-10 flex flex-col items-start overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-b from-[#1B1414]/88 to-[#120E0E]/92 p-6 text-left shadow-[0_18px_40px_-18px_rgba(0,0,0,0.75)] backdrop-blur-sm"
               >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-1.5 rounded-xl border border-[#D4AF37]/12"
+                />
                 <div className="relative flex h-44 w-44 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.2),transparent_70%)] ${
+                      prefersReduced ? "" : "amerta-breathe"
+                    }`}
+                  />
                   {groomPhoto ? (
-                    <img
-                      src={groomPhoto}
-                      alt={inv.groomName}
-                      className="h-32 w-32 rounded-full object-cover"
-                    />
+                    <div className="relative h-32 w-32 overflow-hidden rounded-full ring-1 ring-[#D4AF37]/45">
+                      <img
+                        src={groomPhoto}
+                        alt={inv.groomName}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    </div>
                   ) : (
-                    <span className="font-cinzel text-5xl font-medium text-[#E6CA82]/85">
+                    <span className="relative font-cinzel text-5xl font-medium text-[#E6CA82]/85">
                       {getInitial(inv.groomName)}
                     </span>
                   )}
                   <img
                     src={CHINESE_SKETCH_ASSETS.moongateFrame}
                     alt=""
-                    className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-90"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-95"
                     aria-hidden="true"
                   />
                 </div>
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
+                <p className="relative mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
                   Mempelai Pria
                 </p>
-                <h3 className="mt-1 font-cinzel text-2xl font-semibold text-[#F5ECD7]">
+                <h3 className="relative mt-1 font-cinzel text-2xl font-semibold text-[#F5ECD7]">
                   {inv.groomName}
                 </h3>
-                <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
+                <p className="relative mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
                   {inv.groomParents}
                 </p>
                 {(() => {
@@ -1155,7 +1219,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                       href={ig.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/80 px-3 py-1 text-[11px] font-medium text-[#E6CA82] transition-colors hover:border-[#D4AF37] hover:bg-[#291011]"
+                      className="relative mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/85 px-3 py-1 text-[11px] font-medium text-[#E6CA82] transition-colors hover:border-[#D4AF37] hover:bg-[#291011]"
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -1171,27 +1235,29 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                         <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
                       </svg>
-                      <span>Instagram</span>
+                      <span>{ig.label}</span>
                     </a>
                   );
                 })()}
               </motion.div>
 
               {/* Center Folding Fan Divider */}
-              <div className="my-10 flex items-center justify-center gap-4">
-                <span className="h-px flex-1 bg-[#D4AF37]/30" />
+              <div className="my-8 flex items-center justify-center gap-4">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#D4AF37]/35" />
                 <div className="flex flex-col items-center gap-1">
                   <img
                     src={CHINESE_SKETCH_ASSETS.foldingFan}
                     alt=""
-                    className="h-11 w-11 object-contain opacity-85"
+                    className={`h-11 w-11 object-contain opacity-90 ${
+                      prefersReduced ? "" : "amerta-float-sway"
+                    }`}
                     aria-hidden="true"
                   />
                   <span className="font-serif text-xl italic text-[#E6CA82]">
                     &amp;
                   </span>
                 </div>
-                <span className="h-px flex-1 bg-[#D4AF37]/30" />
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#D4AF37]/35" />
               </div>
 
               {/* Bride — Slot 3, mirrored moongate */}
@@ -1200,34 +1266,46 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 whileInView={prefersReduced ? undefined : { opacity: 1, x: 0 }}
                 viewport={{ once: true, amount: 0.35 }}
                 transition={{ duration: 0.85, ease: EASE_INK }}
-                className="flex flex-col items-end text-right"
+                className="group relative flex flex-col items-end overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-b from-[#1B1414]/88 to-[#120E0E]/92 p-6 text-right shadow-[0_18px_40px_-18px_rgba(0,0,0,0.75)] backdrop-blur-sm"
               >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-1.5 rounded-xl border border-[#D4AF37]/12"
+                />
                 <div className="relative flex h-44 w-44 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.2),transparent_70%)] ${
+                      prefersReduced ? "" : "amerta-breathe"
+                    }`}
+                  />
                   {bridePhoto ? (
-                    <img
-                      src={bridePhoto}
-                      alt={inv.brideName}
-                      className="h-32 w-32 rounded-full object-cover"
-                    />
+                    <div className="relative h-32 w-32 overflow-hidden rounded-full ring-1 ring-[#D4AF37]/45">
+                      <img
+                        src={bridePhoto}
+                        alt={inv.brideName}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    </div>
                   ) : (
-                    <span className="font-cinzel text-5xl font-medium text-[#E6CA82]/85">
+                    <span className="relative font-cinzel text-5xl font-medium text-[#E6CA82]/85">
                       {getInitial(inv.brideName)}
                     </span>
                   )}
                   <img
                     src={CHINESE_SKETCH_ASSETS.moongateFrame}
                     alt=""
-                    className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-contain opacity-90"
+                    className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-contain opacity-95"
                     aria-hidden="true"
                   />
                 </div>
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
+                <p className="relative mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
                   Mempelai Wanita
                 </p>
-                <h3 className="mt-1 font-cinzel text-2xl font-semibold text-[#F5ECD7]">
+                <h3 className="relative mt-1 font-cinzel text-2xl font-semibold text-[#F5ECD7]">
                   {inv.brideName}
                 </h3>
-                <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
+                <p className="relative mt-2 max-w-[290px] text-xs leading-relaxed text-[#C7B9A3]">
                   {inv.brideParents}
                 </p>
                 {(() => {
@@ -1238,7 +1316,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                       href={ig.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/80 px-3 py-1 text-[11px] font-medium text-[#E6CA82] transition-colors hover:border-[#D4AF37] hover:bg-[#291011]"
+                      className="relative mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/85 px-3 py-1 text-[11px] font-medium text-[#E6CA82] transition-colors hover:border-[#D4AF37] hover:bg-[#291011]"
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -1254,7 +1332,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                         <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
                       </svg>
-                      <span>Instagram</span>
+                      <span>{ig.label}</span>
                     </a>
                   );
                 })()}
@@ -1274,6 +1352,11 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               }}
               aria-hidden="true"
             />
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(122,27,30,0.22),transparent_58%),radial-gradient(circle_at_50%_86%,rgba(212,175,55,0.09),transparent_60%)]"
+              aria-hidden="true"
+            />
+            <CornerFrames subtle />
             <motion.div
               variants={STAGGER_CONTAINER}
               initial="hidden"
@@ -1294,64 +1377,71 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 Menuju Hari Bahagia
               </motion.h2>
 
-              {/* Frameless Countdown */}
+              {/* Dark-Gold Lacquer Countdown Pills */}
               <motion.div
                 variants={FADE_UP_ITEM}
-                className="mt-8 flex items-center justify-center gap-4 sm:gap-5"
+                className="mt-8 grid grid-cols-4 gap-2.5"
               >
                 {[
                   { label: "Hari", value: countdown.days },
                   { label: "Jam", value: countdown.hours },
                   { label: "Menit", value: countdown.minutes },
                   { label: "Detik", value: countdown.seconds },
-                ].map((unit, idx) => (
+                ].map((unit) => (
                   <div
                     key={unit.label}
-                    className="flex items-center gap-4 sm:gap-5"
+                    className="relative flex flex-col items-center overflow-hidden rounded-xl border border-[#D4AF37]/35 bg-gradient-to-b from-[#231919] to-[#141010] py-3.5 shadow-[0_12px_24px_-14px_rgba(0,0,0,0.8)]"
                   >
-                    {idx > 0 ? (
-                      <span
-                        className="h-7 w-px bg-[#D4AF37]/25"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    <div className="flex flex-col items-center">
-                      <span className="font-cinzel text-3xl font-medium tabular-nums text-[#F5ECD7] sm:text-4xl">
-                        {String(unit.value).padStart(2, "0")}
-                      </span>
-                      <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.24em] text-[#E6CA82]/80">
-                        {unit.label}
-                      </span>
-                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-2 top-0 h-px bg-gradient-to-r from-transparent via-[#E6CA82]/60 to-transparent"
+                    />
+                    <span className="font-cinzel text-2xl font-semibold tabular-nums text-[#F5ECD7] sm:text-3xl">
+                      {String(unit.value).padStart(2, "0")}
+                    </span>
+                    <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[#E6CA82]/85">
+                      {unit.label}
+                    </span>
                   </div>
                 ))}
               </motion.div>
 
               <PlumDivider reduced={prefersReduced} className="my-8" />
 
-              <div className="inline-flex rounded-full border border-[#D4AF37]/30 bg-[#1A1515] p-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveEventTab("event1")}
-                  className={`rounded-full px-4 py-2 text-[11px] font-medium transition-colors ${
-                    activeEventTab === "event1"
-                      ? "bg-[#7A1B1E] text-[#F5ECD7]"
-                      : "text-[#C7B9A3] hover:text-[#F5ECD7]"
-                  }`}
-                >
-                  Tea Pai &amp; Pemberkatan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveEventTab("event2")}
-                  className={`rounded-full px-4 py-2 text-[11px] font-medium transition-colors ${
-                    activeEventTab === "event2"
-                      ? "bg-[#7A1B1E] text-[#F5ECD7]"
-                      : "text-[#C7B9A3] hover:text-[#F5ECD7]"
-                  }`}
-                >
-                  Jamuan Resepsi
-                </button>
+              <div className="relative inline-flex rounded-full border border-[#D4AF37]/35 bg-[#1A1515] p-1 shadow-inner">
+                {(
+                  [
+                    { key: "event1", label: "Tea Pai & Pemberkatan" },
+                    { key: "event2", label: "Jamuan Resepsi" },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activeEventTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setActiveEventTab(tab.key)}
+                      className={`relative rounded-full px-4 py-2 text-[11px] font-medium transition-colors ${
+                        isActive
+                          ? "text-[#F5ECD7]"
+                          : "text-[#C7B9A3] hover:text-[#F5ECD7]"
+                      }`}
+                    >
+                      {isActive ? (
+                        <motion.span
+                          layoutId="cspEventTab"
+                          transition={{
+                            type: "spring",
+                            stiffness: 320,
+                            damping: 28,
+                          }}
+                          className="absolute inset-0 rounded-full border border-[#E6CA82]/35 bg-gradient-to-r from-[#7A1B1E] to-[#912226] shadow-sm"
+                        />
+                      ) : null}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <AnimatePresence mode="wait">
@@ -1361,8 +1451,18 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
                   transition={{ duration: 0.35, ease: EASE_INK }}
-                  className="mt-6 rounded-2xl border border-[#D4AF37]/30 bg-[#1A1515] px-6 py-7 text-left"
+                  className="relative mt-6 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-gradient-to-b from-[#1D1616] to-[#130F0F] px-6 py-7 text-left shadow-[0_20px_42px_-20px_rgba(0,0,0,0.85)]"
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#E6CA82]/10 to-transparent ${
+                      prefersReduced ? "" : "amerta-shimmer-sweep"
+                    }`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1.5 rounded-xl border border-[#D4AF37]/12"
+                  />
                   {activeEventTab === "event1" ? (
                     <>
                       <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#E6CA82]">
@@ -1477,19 +1577,26 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             </motion.div>
           </section>
 
-          {/* LOVE STORY — Alternating Left-Right Editorial, NO Vertical Line */}
+          {/* LOVE STORY — Asymmetric Imperial Keepsake Cards */}
           <section
             id="story"
             className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#100E0E] px-6 py-20"
           >
             <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15"
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-18"
               style={{
                 backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
               }}
               aria-hidden="true"
             />
-            <div className="relative z-10 mx-auto max-w-[380px]">
+            <div
+              className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(212,175,55,0.11),transparent_52%),radial-gradient(circle_at_50%_80%,rgba(122,27,30,0.2),transparent_60%)] ${
+                prefersReduced ? "" : "amerta-glow-pulse"
+              }`}
+              aria-hidden="true"
+            />
+            <CornerFrames subtle />
+            <div className="relative z-10 mx-auto max-w-[390px]">
               <motion.div
                 variants={STAGGER_CONTAINER}
                 initial="hidden"
@@ -1501,7 +1608,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                   variants={FADE_UP_ITEM}
                   className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]"
                 >
-                  Our Journey
+                  Our Journey · 緣起
                 </motion.p>
                 <motion.h2
                   variants={FADE_UP_ITEM}
@@ -1513,61 +1620,95 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                   variants={FADE_UP_ITEM}
                   src={CHINESE_SKETCH_ASSETS.loveStoryBridge}
                   alt="Ilustrasi jembatan kisah cinta"
-                  className="mx-auto mt-6 w-full max-w-[320px] object-contain opacity-85"
+                  className={`mx-auto mt-5 w-full max-w-[300px] object-contain opacity-90 ${
+                    prefersReduced ? "" : "amerta-float-slow"
+                  }`}
                 />
               </motion.div>
 
-              <div className="mt-12 space-y-10">
+              <div className="mt-9 space-y-5">
                 {inv.loveStories.slice(0, 4).map((story, idx) => {
                   const isEven = idx % 2 === 1;
+                  const storyPhoto = story.photo?.trim()
+                    ? sanitizePhotoUrl(story.photo)
+                    : "";
                   return (
-                    <div key={`${story.year}-${idx}`}>
-                      {idx > 0 ? (
-                        <PlumDivider
-                          reduced={prefersReduced}
-                          className="mb-10"
-                        />
-                      ) : null}
-                      <motion.div
-                        initial={
-                          prefersReduced
-                            ? undefined
-                            : { opacity: 0, x: isEven ? 22 : -22 }
-                        }
-                        whileInView={
-                          prefersReduced ? undefined : { opacity: 1, x: 0 }
-                        }
-                        viewport={{ once: true, amount: 0.35 }}
-                        transition={{ duration: 0.8, ease: EASE_INK }}
-                        className={`relative ${isEven ? "text-right" : "text-left"}`}
-                      >
-                        <p
-                          className={`pointer-events-none select-none font-serif text-6xl italic leading-none text-[#D4AF37]/20 ${
-                            isEven ? "text-right" : "text-left"
-                          }`}
-                          aria-hidden="true"
-                        >
+                    <motion.article
+                      key={`${story.year}-${idx}`}
+                      initial={
+                        prefersReduced
+                          ? undefined
+                          : { opacity: 0, y: 20, scale: 0.97 }
+                      }
+                      whileInView={
+                        prefersReduced
+                          ? undefined
+                          : { opacity: 1, y: 0, scale: 1 }
+                      }
+                      viewport={{ once: true, amount: 0.28 }}
+                      transition={{
+                        duration: 0.72,
+                        delay: idx * 0.06,
+                        ease: EASE_INK,
+                      }}
+                      className={`group relative overflow-hidden rounded-2xl border border-[#D4AF37]/32 bg-gradient-to-b from-[#1D1616]/95 to-[#130F0F]/95 p-5 shadow-[0_18px_36px_-20px_rgba(0,0,0,0.85)] transition-colors hover:border-[#E6CA82]/55 ${
+                        isEven ? "ml-4" : "mr-4"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[#E6CA82]/55 to-transparent"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-1.5 rounded-xl border border-[#D4AF37]/10"
+                      />
+
+                      {/* Non-overlapping Keepsake Header Bar */}
+                      <div className="relative flex items-center gap-2.5 border-b border-[#D4AF37]/18 pb-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E6CA82]/45 bg-[#7A1B1E] font-mono text-[10px] font-semibold text-[#F5ECD7]">
+                          0{idx + 1}
+                        </span>
+                        <span className="h-px flex-1 bg-gradient-to-r from-[#D4AF37]/40 to-transparent" />
+                        <span className="rounded-full border border-[#D4AF37]/35 bg-[#291011] px-2.5 py-0.5 font-serif text-xs italic text-[#E6CA82]">
                           {story.year}
-                        </p>
-                        <h3 className="-mt-3 font-cinzel text-lg font-semibold text-[#F5ECD7]">
-                          {story.title}
-                        </h3>
-                        <p
-                          className={`mt-2 max-w-[310px] text-xs leading-relaxed text-[#C7B9A3] ${
-                            isEven ? "ml-auto" : "mr-auto"
-                          }`}
-                        >
-                          {story.body}
-                        </p>
-                      </motion.div>
-                    </div>
+                        </span>
+                      </div>
+
+                      <div className="relative mt-3.5 flex items-start gap-3.5">
+                        {storyPhoto ? (
+                          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#D4AF37]/35 bg-[#1A1515]">
+                            <img
+                              src={storyPhoto}
+                              alt={story.title}
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          </div>
+                        ) : (
+                          <img
+                            src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+                            alt=""
+                            aria-hidden="true"
+                            className="mt-0.5 h-10 w-10 shrink-0 object-contain opacity-65"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-cinzel text-base font-semibold leading-snug text-[#F5ECD7]">
+                            {story.title}
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#D8CCB8]">
+                            {story.body}
+                          </p>
+                        </div>
+                      </div>
+                    </motion.article>
                   );
                 })}
               </div>
             </div>
           </section>
 
-          {/* GALLERY — Max 6 Photos (Slots 4–9), No Video */}
+          {/* GALLERY — Imperial Pavilion 12-Col Bento Collage (Slots 4–9, No Video) */}
           <section
             id="gallery"
             className="relative overflow-hidden border-t border-[#D4AF37]/20 bg-[#141413] px-6 py-20"
@@ -1579,60 +1720,103 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               }}
               aria-hidden="true"
             />
-            <motion.div
-              variants={STAGGER_CONTAINER}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
-              className="relative z-10 mx-auto max-w-[380px]"
-            >
-              <motion.div variants={FADE_UP_ITEM} className="text-center">
-                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]">
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_15%,rgba(212,175,55,0.09),transparent_55%)]"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 mx-auto max-w-[392px]">
+              <motion.div
+                variants={STAGGER_CONTAINER}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.2 }}
+                className="text-center"
+              >
+                <motion.p
+                  variants={FADE_UP_ITEM}
+                  className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]"
+                >
                   Captured Moments
-                </p>
-                <h2 className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+                </motion.p>
+                <motion.h2
+                  variants={FADE_UP_ITEM}
+                  className="mt-2 font-cinzel text-2xl font-semibold tracking-[0.06em] text-[#F5ECD7]"
+                >
                   Galeri Foto
-                </h2>
+                </motion.h2>
+                <motion.p
+                  variants={FADE_UP_ITEM}
+                  className="mt-1.5 text-[11px] text-[#C7B9A3]"
+                >
+                  Ketuk foto untuk melihat dalam layar penuh
+                </motion.p>
               </motion.div>
 
               {galleryPhotos.length > 0 ? (
-                <motion.div
-                  variants={FADE_UP_ITEM}
-                  className="mt-8 grid grid-cols-2 gap-3"
-                >
+                <div className="mt-8 grid grid-cols-12 gap-3">
                   {galleryPhotos.map((src, idx) => {
-                    const isFeatured = idx === 0 || idx === 3;
-                    const aspectClass = isFeatured
-                      ? "col-span-2 aspect-[16/10]"
-                      : idx === 1 || idx === 2
-                      ? "col-span-1 aspect-[3/4]"
-                      : "col-span-1 aspect-[4/5]";
+                    const slotClasses = [
+                      "col-span-12 aspect-[16/10] rounded-t-[28px] rounded-b-2xl",
+                      "col-span-7 aspect-[4/5] rounded-2xl",
+                      "col-span-5 aspect-[3/4] self-end rounded-2xl",
+                      "col-span-5 aspect-[3/4] rounded-2xl",
+                      "col-span-7 aspect-[4/3] rounded-2xl",
+                      "col-span-12 aspect-[21/10] rounded-2xl",
+                    ];
+                    const tileClass =
+                      slotClasses[idx % slotClasses.length] ??
+                      "col-span-6 aspect-[4/5] rounded-2xl";
                     return (
-                      <button
+                      <motion.button
                         key={`gallery-slot-${idx}`}
                         type="button"
                         onClick={() => setLightboxIdx(idx)}
-                        className={`group relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#1A1515] ${aspectClass}`}
+                        initial={
+                          prefersReduced
+                            ? undefined
+                            : { opacity: 0, y: 18, scale: 0.97 }
+                        }
+                        whileInView={
+                          prefersReduced
+                            ? undefined
+                            : { opacity: 1, y: 0, scale: 1 }
+                        }
+                        viewport={{ once: true, amount: 0.18 }}
+                        transition={{
+                          duration: 0.65,
+                          delay: (idx % 6) * 0.06,
+                          ease: EASE_INK,
+                        }}
+                        className={`group relative overflow-hidden border border-[#D4AF37]/38 bg-[#1A1515] p-1 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.85)] transition-colors hover:border-[#E6CA82]/75 ${tileClass}`}
                       >
-                        <img
-                          src={src}
-                          alt={`Galeri ${inv.coupleTitle} ${idx + 1}`}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#100E0E]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                      </button>
+                        <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
+                          <img
+                            src={src}
+                            alt={`Galeri ${inv.coupleTitle} ${idx + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          />
+                          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#100E0E]/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                          <span className="pointer-events-none absolute bottom-2 left-2.5 rounded-full border border-[#D4AF37]/40 bg-[#100E0E]/75 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-[#E6CA82] opacity-0 backdrop-blur-xs transition-opacity duration-300 group-hover:opacity-100">
+                            0{idx + 1} · Momen
+                          </span>
+                        </div>
+                      </motion.button>
                     );
                   })}
-                </motion.div>
+                </div>
               ) : (
                 <motion.div
-                  variants={FADE_UP_ITEM}
+                  initial={prefersReduced ? undefined : { opacity: 0, y: 14 }}
+                  whileInView={prefersReduced ? undefined : { opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
                   className="mt-8 rounded-2xl border border-[#D4AF37]/25 bg-[#1A1515]/70 px-6 py-10 text-center"
                 >
                   <img
                     src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
                     alt=""
-                    className="mx-auto h-14 w-14 object-contain opacity-65"
+                    className={`mx-auto h-14 w-14 object-contain opacity-65 ${
+                      prefersReduced ? "" : "amerta-breathe"
+                    }`}
                     aria-hidden="true"
                   />
                   <p className="mt-3 text-xs text-[#C7B9A3]">
@@ -1640,7 +1824,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                   </p>
                 </motion.div>
               )}
-            </motion.div>
+            </div>
           </section>
 
           {/* ANGPAO DIGITAL — Clean, NO Peony / Flower */}
@@ -1679,7 +1863,9 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                 <img
                   src={CHINESE_SKETCH_ASSETS.angpaoEnvelope}
                   alt="Angpao digital"
-                  className="mx-auto h-20 w-20 object-contain opacity-95"
+                  className={`mx-auto h-20 w-20 object-contain opacity-95 ${
+                    prefersReduced ? "" : "amerta-float-slow"
+                  }`}
                 />
                 <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.28em] text-[#E6CA82]">
                   Tanda Kasih
@@ -1700,8 +1886,12 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                   return (
                     <div
                       key={`${acc.bankName}-${acc.accountNumber}`}
-                      className="overflow-hidden rounded-xl border border-[#D4AF37]/30 bg-[#1A1515]"
+                      className="relative overflow-hidden rounded-xl border border-[#D4AF37]/35 bg-gradient-to-b from-[#211919] to-[#151111] shadow-[0_14px_28px_-18px_rgba(0,0,0,0.85)] transition-colors hover:border-[#E6CA82]/55"
                     >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[#E6CA82]/60 to-transparent"
+                      />
                       <button
                         type="button"
                         onClick={() => setOpenBankIdx(isOpen ? null : idx)}

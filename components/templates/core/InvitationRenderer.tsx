@@ -1,11 +1,11 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
-import { SvaraEditorialTemplate } from "../packages/premium/svara-editorial/SvaraEditorialTemplate";
-import { KratonStorybookTemplate } from "../packages/premium/kraton-storybook/KratonStorybookTemplate";
-import { BalineseHeritageTemplate } from "../packages/premium/balinese-heritage/BalineseHeritageTemplate";
-import { CsTemplate } from "../packages/classic/cs/CsTemplate";
-import { CspTemplate } from "../packages/classic/csp/CspTemplate";
+import { ArunaAtelierTemplate } from "../packages/premium/aruna-atelier/ArunaAtelierTemplate";
+import { SekarKedatonTemplate } from "../packages/premium/sekar-kedaton/SekarKedatonTemplate";
+import { PuriUdayanaTemplate } from "../packages/premium/puri-udayana/PuriUdayanaTemplate";
+import { YunshanNoirTemplate } from "../packages/classic/yunshan-noir/YunshanNoirTemplate";
+import { YunshanPavilionTemplate } from "../packages/classic/yunshan-pavilion/YunshanPavilionTemplate";
 import { TemplateUnavailableState } from "./TemplateUnavailableState";
 import { SmoothScrollProvider } from "@/components/public/SmoothScrollProvider";
 import type { InvitationData } from "./invitation-types";
@@ -38,19 +38,19 @@ export function InvitationRenderer({
   }
 
   const skipSmoothScroll =
-    resolvedKey === "balinese-heritage" ||
-    resolvedKey === "cs" ||
-    resolvedKey === "csp";
+    resolvedKey === "puri-udayana" ||
+    resolvedKey === "yunshan-noir" ||
+    resolvedKey === "yunshan-pavilion";
 
-  let template = <KratonStorybookTemplate data={data} />;
-  if (resolvedKey === "svara-editorial") {
-    template = <SvaraEditorialTemplate data={data} />;
-  } else if (resolvedKey === "balinese-heritage") {
-    template = <BalineseHeritageTemplate data={data} />;
-  } else if (resolvedKey === "cs") {
-    template = <CsTemplate data={data} />;
-  } else if (resolvedKey === "csp") {
-    template = <CspTemplate data={data} />;
+  let template = <SekarKedatonTemplate data={data} />;
+  if (resolvedKey === "aruna-atelier") {
+    template = <ArunaAtelierTemplate data={data} />;
+  } else if (resolvedKey === "puri-udayana") {
+    template = <PuriUdayanaTemplate data={data} />;
+  } else if (resolvedKey === "yunshan-noir") {
+    template = <YunshanNoirTemplate data={data} />;
+  } else if (resolvedKey === "yunshan-pavilion") {
+    template = <YunshanPavilionTemplate data={data} />;
   }
 
   return (

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
+import { resolveTemplateKey } from "@/components/templates/core/template-registry";
 import {
   formatBankAccountLegacyText,
   parseLegacyBankText,
@@ -330,11 +331,9 @@ export function TemplateLiveEditor({
     text: string;
   } | null>(null);
 
-  const slugLower = templateSlug.toLowerCase();
-  const isChineseNoPhoto =
-    slugLower === "cs" || slugLower === "chinese-classic";
-  const isChinesePhoto =
-    slugLower === "csp" || slugLower === "chinese-classic-photo";
+  const resolvedTemplateKey = resolveTemplateKey(templateSlug);
+  const isChineseNoPhoto = resolvedTemplateKey === "yunshan-noir";
+  const isChinesePhoto = resolvedTemplateKey === "yunshan-pavilion";
   const maxPhotos =
     submission?.max_photos ??
     (isChineseNoPhoto ? 0 : isChinesePhoto ? 9 : 20);
