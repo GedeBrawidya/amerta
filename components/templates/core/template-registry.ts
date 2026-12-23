@@ -3,7 +3,9 @@ export type TemplatePackageTier = "classic" | "premium" | "custom";
 export type TemplateKey =
   | "svara-editorial"
   | "kraton-storybook"
-  | "balinese-heritage";
+  | "balinese-heritage"
+  | "cs"
+  | "csp";
 
 export interface RegisteredTemplate {
   key: TemplateKey;
@@ -38,6 +40,20 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["balinese-heritage", "royal-balinese-heritage"],
     productIds: ["prod-royal-balinese-heritage"],
+  },
+  {
+    key: "cs",
+    label: "Chinese Classic (CS)",
+    packageTier: "classic",
+    slugs: ["cs", "chinese-classic"],
+    productIds: ["prod-cs", "prod-chinese-classic"],
+  },
+  {
+    key: "csp",
+    label: "Chinese Classic Photo (CSP)",
+    packageTier: "classic",
+    slugs: ["csp", "chinese-classic-photo"],
+    productIds: ["prod-csp", "prod-chinese-classic-photo"],
   },
 ] as const;
 

@@ -332,6 +332,7 @@ export function AdminDashboardShell({
   ).length;
   const activeTabMeta =
     ALL_TABS.find((t) => t.id === activeTab) ?? ALL_TABS[0];
+  const ActiveTabIcon = TAB_ICONS[activeTab];
 
   const publishLabel =
     publishState === "saving"
@@ -525,16 +526,15 @@ export function AdminDashboardShell({
         {/* Main Content Container (left-aligned, max 1200px) */}
         <main className="min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-4">
           <div className="w-full max-w-[1200px] space-y-5">
-            <PageHeader
-              title={activeTabMeta.label}
-              description={activeTabMeta.description}
-              leading={
-                <>
+            {/* Unified Dark Emerald Hero Header on every admin tab */}
+            <header className="rounded-[18px] bg-[#092119] px-5 py-5 text-[#E7DCCC] shadow-[var(--adm-shadow-md)] sm:px-7 sm:py-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
                   <button
                     type="button"
                     onClick={() => setMobileDrawerOpen(true)}
                     aria-label="Buka menu navigasi"
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--adm-border)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)] lg:hidden"
+                    className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 text-[#E7DCCC] transition hover:bg-[#E7DCCC]/20 lg:hidden"
                   >
                     <Menu className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -547,7 +547,7 @@ export function AdminDashboardShell({
                     title={
                       sidebarCollapsed ? "Tampilkan sidebar" : "Ciutkan sidebar"
                     }
-                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--adm-border)] text-[var(--adm-text-muted)] transition-colors hover:bg-[var(--adm-surface-subtle)] hover:text-[var(--adm-text)] lg:inline-flex"
+                    className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 text-[#E7DCCC]/80 transition hover:bg-[#E7DCCC]/20 hover:text-white lg:inline-flex"
                   >
                     {sidebarCollapsed ? (
                       <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -555,20 +555,39 @@ export function AdminDashboardShell({
                       <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
                     )}
                   </button>
-                </>
-              }
-              actions={
-                <>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 px-2.5 py-0.5 text-[10.5px] font-medium text-[#E7DCCC]">
+                        <ActiveTabIcon className="h-3 w-3" aria-hidden="true" />
+                        <span>{activeTabMeta.group}</span>
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-[#A27A41] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#092119]">
+                        {brandDisplay} Admin
+                      </span>
+                    </div>
+                    <h1 className="text-[22px] font-bold tracking-[-0.025em] text-white sm:text-[26px]">
+                      {activeTab === "overview"
+                        ? "Ringkasan Operasional"
+                        : activeTabMeta.label}
+                    </h1>
+                    <p className="max-w-xl text-[12.5px] leading-relaxed text-[#E7DCCC]/75 sm:text-[13px]">
+                      {activeTabMeta.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2 pl-12 lg:pl-0">
                   <button
                     type="button"
                     onClick={() => setCommandOpen(true)}
                     aria-label="Cari halaman atau klien (Ctrl+K)"
                     title="Cari cepat (Ctrl+K)"
-                    className="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3 text-[13px] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-border-strong)] hover:bg-[var(--adm-surface)] hover:text-[var(--adm-text)]"
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 px-3.5 text-[12.5px] font-medium text-[#E7DCCC] transition hover:bg-[#E7DCCC]/20"
                   >
                     <Search className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Cari</span>
-                    <span className="hidden rounded-full border border-[var(--adm-border)] bg-[var(--adm-surface)] px-1.5 py-0.5 text-[10px] leading-none md:inline">
+                    <span className="hidden rounded-full border border-[#E7DCCC]/25 px-1.5 py-0.5 text-[10px] leading-none text-[#E7DCCC]/80 md:inline">
                       ⌘K
                     </span>
                   </button>
@@ -576,23 +595,27 @@ export function AdminDashboardShell({
                   <Link
                     href="/"
                     target="_blank"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3.5 text-[13px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 px-3.5 text-[12.5px] font-medium text-[#E7DCCC] transition hover:bg-[#E7DCCC]/20"
                   >
                     <span>Lihat Website</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
 
-                  <Button
-                    variant={publishState === "error" ? "danger" : "primary"}
-                    size="sm"
-                    loading={publishing}
+                  <button
+                    type="button"
+                    disabled={publishing}
                     onClick={handlePublish}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition disabled:opacity-60 ${
+                      publishState === "error"
+                        ? "bg-[#b42318] text-white hover:opacity-90"
+                        : "bg-[#E7DCCC] text-[#092119] hover:bg-white"
+                    }`}
                   >
-                    {publishLabel}
-                  </Button>
-                </>
-              }
-            />
+                    <span>{publishLabel}</span>
+                  </button>
+                </div>
+              </div>
+            </header>
 
             {activeTab === "overview" ? (
               <AdminOverviewView

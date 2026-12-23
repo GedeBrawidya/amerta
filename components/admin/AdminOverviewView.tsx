@@ -9,7 +9,6 @@ import {
   Sparkles,
   Tag,
   TrendingUp,
-  UserPlus,
   Users,
 } from "lucide-react";
 import Image from "next/image";
@@ -276,54 +275,7 @@ export function AdminOverviewView({
 
   return (
     <div className="space-y-5">
-      {/* 1. Top Dark Emerald Hero Banner */}
-      <section className="relative overflow-hidden rounded-[18px] bg-gradient-to-br from-[#1C4D3C] via-[#12382B] to-[#092119] px-6 py-6 text-[#E7DCCC] shadow-[var(--adm-shadow-md)] sm:px-8 sm:py-7">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-[#A27A41]/25 blur-3xl"
-        />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-xl space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 px-3 py-1 text-[11px] font-medium text-[#E7DCCC]">
-                <LayoutGrid className="h-3 w-3" aria-hidden="true" />
-                <span>Dasbor Operasional</span>
-              </span>
-              <span className="inline-flex items-center rounded-full bg-[#A27A41] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[#092119]">
-                {brandName} Admin
-              </span>
-            </div>
-            <h2 className="text-[24px] font-bold tracking-[-0.025em] text-white sm:text-[28px]">
-              Ringkasan Operasional
-            </h2>
-            <p className="text-[13px] leading-relaxed text-[#E7DCCC]/80">
-              Pantau performa katalog undangan, promo aktif, link klien, serta
-              aktivitas pengunjung website secara real-time.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onGoCatalog}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E7DCCC]/30 bg-[#E7DCCC]/10 px-4 text-[13px] font-medium text-[#E7DCCC] transition hover:bg-[#E7DCCC]/20"
-            >
-              <span>Kelola Katalog</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => (onGoCreateClient ? onGoCreateClient() : onGoTracking())}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E7DCCC] px-4 text-[13px] font-semibold text-[#092119] shadow-sm transition hover:bg-white"
-            >
-              <span>Buat Link Klien</span>
-              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. 4-Column Metric KPI Strip */}
+      {/* 1. 4-Column Metric KPI Strip */}
       <section
         aria-label="Statistik utama"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -587,7 +539,7 @@ export function AdminOverviewView({
 
         {/* Right: 2 Stacked Dark Emerald Action Cards */}
         <div className="flex flex-col gap-5 lg:col-span-4">
-          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-gradient-to-br from-[#1C4D3C] to-[#092119] p-6 text-[#E7DCCC] shadow-[var(--adm-shadow-sm)]">
+          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-[#1C4D3C] p-6 text-[#E7DCCC] shadow-[var(--adm-shadow-sm)]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#E7DCCC]/70">
@@ -617,7 +569,7 @@ export function AdminOverviewView({
             </button>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-gradient-to-br from-[#143B2E] to-[#092119] p-6 text-[#E7DCCC] shadow-[var(--adm-shadow-sm)]">
+          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-[#092119] p-6 text-[#E7DCCC] shadow-[var(--adm-shadow-sm)]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#E7DCCC]/70">

@@ -56,3 +56,15 @@
   outline: 2px solid var(--adm-primary);
   outline-offset: 2px;
 }
+
+/* Hide mismatched native browser spinners on number inputs */
+.amerta-admin input[type="number"]::-webkit-outer-spin-button,
+.amerta-admin input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.amerta-admin input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}

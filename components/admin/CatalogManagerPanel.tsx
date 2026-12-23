@@ -1,8 +1,8 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   deleteProductAction,
   duplicateProductAction,
@@ -68,7 +68,7 @@ interface ProductDraftForm {
   override_best_seller: boolean;
   media: ProductMedia[];
   deskripsi: string;
-  fiturText: string;
+  fitur: string[];
   link_demo: string;
   status: "draft" | "published";
   urutan: number;
@@ -108,7 +108,7 @@ function productToDraft(p: Product): ProductDraftForm {
       ? p.media
       : [{ type: "image", url: "/images/catalog-ivory-clean.jpg" }],
     deskripsi: p.deskripsi,
-    fiturText: p.fitur.join("\n"),
+    fitur: p.fitur.length ? p.fitur : [""],
     link_demo: p.link_demo === "/demo/" ? `/demo/${p.slug}` : p.link_demo,
     status: p.status,
     urutan: p.urutan,
@@ -131,11 +131,137 @@ function createEmptyDraft(nextOrder: number): ProductDraftForm {
     override_best_seller: false,
     media: [{ type: "image", url: "" }],
     deskripsi: "",
-    fiturText: "",
+    fitur: [""],
     link_demo: "",
     status: "draft",
     urutan: nextOrder,
   };
+}
+
+function FeatureListInput({
+  items,
+  onChange,
+  required,
+}: {
+  items: string[];
+  onChange: (next: string[]) => void;
+  required?: boolean;
+}) {
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const pendingFocusIdx = useRef<number | null>(null);
+  const rows = items.length ? items : [""];
+  const hasAnyValue = rows.some((r) => r.trim().length > 0);
+
+  useEffect(() => {
+    if (pendingFocusIdx.current === null) return;
+    const idx = pendingFocusIdx.current;
+    pendingFocusIdx.current = null;
+    inputRefs.current[idx]?.focus();
+  });
+
+  const updateRow = (idx: number, value: string) => {
+    onChange(rows.map((item, i) => (i === idx ? value : item)));
+  };
+
+  const addRowAfter = (idx: number) => {
+    const next = [...rows.slice(0, idx + 1), "", ...rows.slice(idx + 1)];
+    pendingFocusIdx.current = idx + 1;
+    onChange(next);
+  };
+
+  const removeRow = (idx: number) => {
+    if (rows.length === 1) {
+      onChange([""]);
+      pendingFocusIdx.current = 0;
+      return;
+    }
+    const next = rows.filter((_, i) => i !== idx);
+    pendingFocusIdx.current = Math.max(0, idx - 1);
+    onChange(next);
+  };
+
+  const handlePaste = (
+    idx: number,
+    e: React.ClipboardEvent<HTMLInputElement>
+  ) => {
+    const raw = e.clipboardData.getData("text");
+    const lines = raw
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^\s*(?:[-*•·]|\d+[.)])\s+/, "").trim())
+      .filter(Boolean);
+
+    if (lines.length <= 1) return;
+
+    e.preventDefault();
+    const before = rows.slice(0, idx);
+    const after = rows.slice(idx + 1);
+    const next = [...before, ...lines, ...after];
+    pendingFocusIdx.current = before.length + lines.length - 1;
+    onChange(next);
+  };
+
+  const handleKeyDown = (
+    idx: number,
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addRowAfter(idx);
+    } else if (e.key === "Backspace" && rows[idx] === "" && rows.length > 1) {
+      e.preventDefault();
+      removeRow(idx);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      {rows.map((value, idx) => (
+        <div key={idx} className="flex items-center gap-2">
+          <span className="w-5 shrink-0 text-right text-[12px] font-medium tabular-nums text-[var(--adm-text-muted)]">
+            {idx + 1}.
+          </span>
+          <input
+            ref={(el) => {
+              inputRefs.current[idx] = el;
+            }}
+            type="text"
+            spellCheck={false}
+            required={required && !hasAnyValue && idx === 0}
+            value={value}
+            onChange={(e) => updateRow(idx, e.target.value)}
+            onPaste={(e) => handlePaste(idx, e)}
+            onKeyDown={(e) => handleKeyDown(idx, e)}
+            placeholder={
+              idx === 0
+                ? "Tulis fitur atau paste banyak baris sekaligus..."
+                : "Tulis fitur lainnya..."
+            }
+            aria-label={`Fitur ${idx + 1}`}
+            className="h-10 w-full rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] px-3.5 text-[14px] text-[var(--adm-text)] placeholder:text-[#8c9488] transition-all duration-150 hover:border-[var(--adm-border-strong)] focus:border-[var(--adm-primary)] focus:bg-[var(--adm-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--adm-primary)]/12"
+          />
+          <button
+            type="button"
+            onClick={() => removeRow(idx)}
+            disabled={rows.length === 1 && !value}
+            aria-label={`Hapus fitur ${idx + 1}`}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface)] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-danger-border)] hover:bg-[var(--adm-danger-bg)] hover:text-[var(--adm-danger)] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      <div className="pl-7 pt-0.5">
+        <button
+          type="button"
+          onClick={() => addRowAfter(rows.length - 1)}
+          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Tambah fitur</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function CatalogManagerPanel({
@@ -234,10 +360,7 @@ export function CatalogManagerPanel({
     e.preventDefault();
     if (!draft || !isDraftDirty) return;
 
-    const fiturList = draft.fiturText
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const fiturList = draft.fitur.map((s) => s.trim()).filter(Boolean);
 
     const payload = {
       id: draft.id,
@@ -761,17 +884,17 @@ export function CatalogManagerPanel({
                 />
               </Field>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Daftar fitur" required>
-                  <Textarea
-                    rows={4}
+              <div className="space-y-4">
+                <Field
+                  label="Daftar fitur"
+                  required
+                  helper="1 baris = 1 fitur. Paste banyak baris sekaligus di baris pertama (mis. dari WhatsApp/Notion) untuk otomatis pecah jadi beberapa baris."
+                >
+                  <FeatureListInput
+                    items={draft.fitur}
                     required
-                    value={draft.fiturText}
-                    placeholder="Tulis satu fitur per baris..."
-                    onChange={(e) =>
-                      setDraft((d) =>
-                        d ? { ...d, fiturText: e.target.value } : d
-                      )
+                    onChange={(next) =>
+                      setDraft((d) => (d ? { ...d, fitur: next } : d))
                     }
                   />
                 </Field>
@@ -872,8 +995,8 @@ export function CatalogManagerPanel({
                       {draft.deskripsi || "Deskripsi desain akan tampil di sini."}
                     </p>
                     <ul className="space-y-1 text-[13px] text-[var(--adm-text)]">
-                      {draft.fiturText
-                        .split("\n")
+                      {draft.fitur
+                        .map((f) => f.trim())
                         .filter(Boolean)
                         .slice(0, 5)
                         .map((f, i) => (
