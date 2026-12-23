@@ -518,7 +518,7 @@ function GebyokPortrait({
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={viewport ?? { once: true, amount: 0.16 }}
         transition={{ duration: 0.95, ease: EASE_KRATON }}
-        className={`absolute inset-x-[17.5%] bottom-[1%] top-[16.5%] overflow-hidden rounded-t-[110px] ${
+        className={`absolute inset-x-[17%] bottom-[13%] top-[16.5%] overflow-hidden rounded-t-[108px] ${
           variant === "dark" ? "bg-[#1B2638]" : "bg-[#E7DEC8]"
         }`}
       >
@@ -1279,8 +1279,76 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
             />
 
             {hasCoverPhoto ? (
-              /* MODE A: GEBYOK + SHARP PHOTO ONLY (NO mountains, NO joglo, NO fog) */
+              /* MODE A: FULL LAYERED KERATON HERO (Mountains + Joglo + Payung behind sharp Gebyok Photo) */
               <>
+                {/* Layer 0: Subtle editorial hairline border */}
+                <motion.div
+                  aria-hidden="true"
+                  {...heroAnim({ opacity: 0 }, { opacity: 1 }, 0.8, 0.05)}
+                  className="pointer-events-none absolute inset-3 z-0 border border-[#C5A059]/30"
+                />
+
+                {/* Layer 1 (Back): Java Mountains horizon with top fade mask + parallax */}
+                <motion.div
+                  style={{ y: mountainsParallaxY }}
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex h-[48%] items-end"
+                >
+                  <motion.img
+                    src={NILA_PENDOPO_ASSETS.javaMountains}
+                    alt=""
+                    aria-hidden="true"
+                    {...heroAnim(
+                      { opacity: 0, y: 28 },
+                      { opacity: 0.28, y: 0 },
+                      1.1,
+                      0.14
+                    )}
+                    style={{
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 45%, black 100%)",
+                      maskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 45%, black 100%)",
+                    }}
+                    className="h-full w-full select-none object-cover object-bottom mix-blend-multiply"
+                  />
+                </motion.div>
+
+                {/* Layer 2 (Mid-Back): Joglo Pendopo grounding the bottom softly */}
+                <motion.div
+                  {...heroAnim(
+                    { opacity: 0, y: 24 },
+                    { opacity: 0.34, y: 0 },
+                    1.05,
+                    0.24
+                  )}
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex justify-center"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={NILA_PENDOPO_ASSETS.jogloPendopo}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-auto w-[96%] max-w-[420px] select-none object-contain object-bottom mix-blend-multiply"
+                  />
+                </motion.div>
+
+                {/* Layer 3 (Mid-Front): Soft bottom cream veil so date/venue text stays 100% readable */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-40 bg-gradient-to-t from-[#F4EFE4] via-[#F4EFE4]/75 to-transparent"
+                />
+
+                {/* Layer 4 (Flanking Accents): Pair of Payung Susun framing left & right */}
+                <PayungPair
+                  mode="hero"
+                  opened={opened}
+                  tone="light"
+                  delay={0.42}
+                  targetOpacity={0.72}
+                  className="z-[4] pb-16"
+                />
+
+                {/* Layer 5 (Foreground Centerpiece): 3 clean zones with zero overlap */}
                 {/* Zone 1 — Header Typography */}
                 <div className="relative z-10 flex flex-col items-center">
                   <motion.p
@@ -1302,18 +1370,18 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                   />
                 </div>
 
-                {/* Zone 2 — Gebyok Arch Frame + Sharp Couple Photo */}
-                <div className="relative z-10 my-5 flex flex-col items-center">
-                  <div className="relative aspect-[3/4] w-[250px] sm:w-[270px]">
-                    {/* Sharp Couple Photo inside Gebyok cavity (no white fog) */}
+                {/* Zone 2 — Gebyok Arch Frame + Sharp Couple Photo (cleanly tucked inside arch) */}
+                <div className="relative z-10 my-4 flex flex-col items-center">
+                  <div className="relative aspect-[3/4] w-[248px] sm:w-[266px]">
+                    {/* Sharp Couple Photo neatly clipped inside Gebyok pillars & base */}
                     <motion.div
                       {...heroAnim(
                         { opacity: 0, scale: 1.07 },
                         { opacity: 1, scale: 1 },
                         1.05,
-                        0.32
+                        0.34
                       )}
-                      className="absolute inset-x-[17.5%] bottom-[1%] top-[16.5%] overflow-hidden rounded-t-[110px] bg-[#1B2638]"
+                      className="absolute inset-x-[17%] bottom-[13%] top-[16.5%] overflow-hidden rounded-t-[108px] bg-[#1B2638]"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -1329,38 +1397,38 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       alt=""
                       aria-hidden="true"
                       {...heroAnim(
-                        { opacity: 0, y: 22, scale: 0.96 },
+                        { opacity: 0, y: 20, scale: 0.96 },
                         { opacity: 1, y: 0, scale: 1 },
                         0.95,
-                        0.22
+                        0.26
                       )}
                       className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-contain"
                     />
                   </div>
 
-                  {/* Subtle hairline base beneath Gebyok */}
+                  {/* Hairline base line right beneath the Gebyok pillars */}
                   <motion.div
                     {...heroAnim(
                       { opacity: 0, scaleX: 0 },
                       { opacity: 1, scaleX: 1 },
                       0.75,
-                      0.48
+                      0.5
                     )}
-                    className="mt-1 h-px w-[82%] origin-center bg-[#C5A059]/45"
+                    className="-mt-7 h-px w-[82%] origin-center bg-[#C5A059]/50"
                   />
                 </div>
 
-                {/* Zone 3 — Date & Venue (never overlaps photo) */}
+                {/* Zone 3 — Date & Venue (crisp over soft bottom cream veil) */}
                 <motion.div
                   {...heroAnim(
                     { opacity: 0, y: 12 },
                     { opacity: 1, y: 0 },
                     0.7,
-                    0.48
+                    0.52
                   )}
                   className="relative z-10 flex flex-col items-center"
                 >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#182334]">
+                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[#182334]">
                     {eventDateLabel}
                   </p>
                   <p className="mt-1.5 font-serif text-base italic text-[#4E5866]">
