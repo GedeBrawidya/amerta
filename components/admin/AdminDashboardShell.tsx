@@ -2,13 +2,29 @@
 
 import "./admin.css";
 import {
+  Award,
   ChevronDown,
+  Contact,
   ExternalLink,
+  Globe,
+  HelpCircle,
+  LayoutDashboard,
+  LayoutGrid,
+  Link2,
+  LogOut,
   Menu,
+  MessageCircle,
+  MessageSquareQuote,
+  MonitorSmartphone,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Sparkles,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -168,6 +184,21 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+const TAB_ICONS: Record<AdminTab, LucideIcon> = {
+  overview: LayoutDashboard,
+  clients: Link2,
+  "client-tracking": Users,
+  catalog: LayoutGrid,
+  portfolios: MonitorSmartphone,
+  reviews: MessageSquareQuote,
+  hero: Sparkles,
+  keunggulan: Award,
+  faq: HelpCircle,
+  cta: MessageCircle,
+  footer: Contact,
+  brand: Palette,
+};
+
 const ALL_TABS = NAV_GROUPS.flatMap((g) =>
   g.items.map((item) => ({ ...item, group: g.label }))
 );
@@ -325,11 +356,11 @@ export function AdminDashboardShell({
               type="button"
               onClick={() => toggleGroup(group.id)}
               aria-expanded={!isCollapsed}
-              className="flex w-full items-center justify-between px-3 py-1.5 text-[12px] font-medium text-[var(--adm-sidebar-muted)] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
+              className="flex w-full items-center justify-between px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[var(--adm-sidebar-muted)] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
             >
               <span>{group.label}</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                className={`h-3 w-3 transition-transform duration-150 ${
                   isCollapsed ? "-rotate-90" : "rotate-0"
                 }`}
                 aria-hidden="true"
@@ -340,6 +371,7 @@ export function AdminDashboardShell({
               <nav className="mt-1 space-y-0.5" aria-label={group.label}>
                 {group.items.map((item) => {
                   const active = activeTab === item.id;
+                  const Icon = TAB_ICONS[item.id];
                   const showBadge =
                     item.id === "client-tracking" && readyCount > 0;
                   return (
@@ -348,25 +380,25 @@ export function AdminDashboardShell({
                       type="button"
                       aria-current={active ? "page" : undefined}
                       onClick={() => onPick(item.id)}
-                      className={`relative flex h-9 w-full items-center justify-between rounded-[10px] px-3 text-left text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-accent-gold)] ${
+                      className={`relative flex h-9 w-full items-center justify-between rounded-[10px] px-3 text-left text-[13px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--adm-accent-gold)] ${
                         active
-                          ? "bg-[var(--adm-sidebar-active)] font-semibold text-white shadow-sm ring-1 ring-[var(--adm-accent-gold)]/45"
-                          : "font-normal text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-white"
+                          ? "border border-white/25 bg-[var(--adm-sidebar-active)] font-semibold text-white shadow-sm"
+                          : "border border-transparent font-normal text-[var(--adm-sidebar-text)] hover:bg-[var(--adm-sidebar-hover)] hover:text-white"
                       }`}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        {active ? (
-                          <span
-                            aria-hidden="true"
-                            className="h-2 w-2 shrink-0 rounded-full bg-[var(--adm-accent-gold)]"
-                          />
-                        ) : null}
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? "text-white" : "text-white/60"
+                          }`}
+                          aria-hidden="true"
+                        />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {showBadge ? (
                         <span
                           aria-label={`${readyCount} klien perlu diproses`}
-                          className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--adm-accent-gold)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums"
+                          className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--adm-accent-gold)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#10241c] tabular-nums"
                         >
                           {readyCount}
                         </span>
@@ -395,8 +427,19 @@ export function AdminDashboardShell({
         <div className={sidebarCollapsed ? "hidden" : "flex flex-1 flex-col justify-between"}>
           <div>
             <div className="flex items-center gap-2.5 border-b border-[#e7dccc]/15 px-3 pt-1 pb-4">
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#1c4d3c] font-serif text-[16px] font-semibold text-[#e7dccc] ring-1 ring-[var(--adm-accent-gold)]/60">
-                {brandDisplay.charAt(0)}
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#1c4d3c] font-serif text-[16px] font-semibold text-[#e7dccc] ring-1 ring-[var(--adm-accent-gold)]/60">
+                {settings.favicon_url?.trim() ? (
+                  <Image
+                    src={settings.favicon_url.trim()}
+                    alt={brandDisplay}
+                    fill
+                    unoptimized
+                    sizes="32px"
+                    className="object-contain p-1"
+                  />
+                ) : (
+                  brandDisplay.charAt(0)
+                )}
               </span>
               <div className="min-w-0">
                 <span className="block truncate font-serif text-[19px] font-semibold leading-none text-white">
@@ -411,18 +454,41 @@ export function AdminDashboardShell({
             <div className="mt-4">{renderNavGroups(requestTabChange)}</div>
           </div>
 
-          <div className="mt-6 space-y-2 border-t border-[#e7dccc]/15 pt-4">
-            <p className="truncate px-3 text-[12px] text-[#e7dccc]/70">
-              {session.email}
-            </p>
-            <form action={logoutAdminAction}>
-              <button
-                type="submit"
-                className="flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[13px] font-medium text-[#fca5a5] transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[var(--adm-accent-gold)]"
-              >
-                Keluar
-              </button>
-            </form>
+          <div className="mt-6 space-y-2 border-t border-white/10 pt-3.5">
+            <Link
+              href="/"
+              target="_blank"
+              className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <Globe className="h-4 w-4 shrink-0 text-white/65" aria-hidden="true" />
+              <span>Halaman Publik</span>
+            </Link>
+
+            <div className="flex items-center justify-between gap-2 rounded-[12px] border border-white/10 bg-white/5 px-2.5 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c89b54] text-[11px] font-bold uppercase text-[#10241c]">
+                  {(session.email || "A").charAt(0)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-semibold text-white">
+                    Admin Utama
+                  </p>
+                  <p className="truncate text-[10.5px] text-white/55">
+                    {session.email}
+                  </p>
+                </div>
+              </div>
+              <form action={logoutAdminAction}>
+                <button
+                  type="submit"
+                  title="Keluar"
+                  aria-label="Keluar"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/65 transition hover:bg-white/10 hover:text-[#fca5a5]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </aside>
@@ -530,6 +596,7 @@ export function AdminDashboardShell({
 
             {activeTab === "overview" ? (
               <AdminOverviewView
+                brandName={brandDisplay}
                 products={products}
                 publishedCount={publishedCount}
                 activePromoCount={activePromoCount}
@@ -539,6 +606,7 @@ export function AdminDashboardShell({
                 clientSubmissions={clientSubmissions}
                 referenceTime={referenceTime}
                 onGoCatalog={() => requestTabChange("catalog")}
+                onGoCreateClient={() => requestTabChange("clients")}
                 onGoTracking={(clientId) => {
                   if (clientId) setFocusClientId(clientId);
                   requestTabChange("client-tracking");
