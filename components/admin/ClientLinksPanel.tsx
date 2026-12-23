@@ -523,23 +523,16 @@ export function ClientLinksPanel({
               <span>Data klien</span>
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field
-                label="Nama pasangan atau klien"
-                helper="Contoh: Nadia & Raka"
-                required
-              >
+              <Field label="Nama pasangan atau klien" required>
                 <Input
                   type="text"
                   required
                   value={clientLabel}
                   onChange={(e) => setClientLabel(e.target.value)}
-                  placeholder="Nama pasangan"
+                  placeholder="Contoh: Nadia & Raka"
                 />
               </Field>
-              <Field
-                label="Nomor WhatsApp klien (opsional)"
-                helper="Dipakai untuk mengirim link dan sebagai default konfirmasi hadiah."
-              >
+              <Field label="Nomor WhatsApp klien (opsional)">
                 <Input
                   type="tel"
                   value={clientWhatsapp}
@@ -559,10 +552,7 @@ export function ClientLinksPanel({
               <span>Paket undangan</span>
             </h2>
             <div className="max-w-lg">
-              <Field
-                label="Pilih paket"
-                helper={`Ketentuan paket: ${selectedPkg.meta}.`}
-              >
+              <Field label="Pilih paket">
                 <Select
                   value={selectedPackageId}
                   onChange={(e) => handlePackageChange(e.target.value)}
@@ -1160,10 +1150,7 @@ export function ClientLinksPanel({
                     <h3 className="text-[14px] font-semibold text-[var(--adm-text)]">
                       URL undangan jadi
                     </h3>
-                    <Field
-                      label="Slug atau URL"
-                      helper="Contoh: nadia-raka akan menghasilkan /nadia-raka"
-                    >
+                    <Field label="Slug atau URL">
                       <div className="flex gap-2">
                         <Input
                           type="text"
@@ -1174,7 +1161,7 @@ export function ClientLinksPanel({
                               [item.id]: e.target.value,
                             }))
                           }
-                          placeholder="nadia-raka"
+                          placeholder="Contoh: nadia-raka"
                         />
                         <Button
                           variant="primary"

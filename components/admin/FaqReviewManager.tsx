@@ -559,7 +559,6 @@ export function ReviewManagerPanel({
 
               <ImageUploadField
                 label="Foto pasangan (opsional)"
-                helper="Kosongkan untuk menampilkan monogram inisial."
                 value={watchedFotoUrl ?? ""}
                 onChange={(url) =>
                   form.setValue("foto_url", url, {

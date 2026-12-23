@@ -290,10 +290,7 @@ export function SettingsPanels({
                       onChange={(e) => setBrandName(e.target.value)}
                     />
                   </Field>
-                  <Field
-                    label="Warna aksen utama"
-                    helper="Format hex 6 digit, misalnya #A27A41."
-                  >
+                  <Field label="Warna aksen utama">
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -362,14 +359,7 @@ export function SettingsPanels({
 
             {section === "hero" ? (
               <>
-                <Field
-                  label="Tipe media hero"
-                  helper={
-                    heroType !== settings.hero_type
-                      ? `Tipe sebelumnya disesuaikan otomatis ke ${heroType === "image" ? "Gambar" : "Video"}. Simpan untuk memperbarui.`
-                      : undefined
-                  }
-                >
+                <Field label="Tipe media hero">
                   <div className="flex gap-2">
                     {(["image", "video"] as const).map((t) => (
                       <button
@@ -418,7 +408,6 @@ export function SettingsPanels({
                   <>
                     <Field
                       label="Link video embed"
-                      helper="Gunakan tautan YouTube, Vimeo, Google Drive, atau file MP4/WebM/OGG."
                       error={
                         heroMediaUrl && !isSupportedVideoUrl(heroMediaUrl)
                           ? "URL ini belum dikenali sebagai sumber video yang didukung."
@@ -431,12 +420,11 @@ export function SettingsPanels({
                         required
                         value={heroMediaUrl}
                         onChange={(e) => setHeroMediaUrl(e.target.value)}
-                        placeholder="https://youtube.com/watch?v=..."
+                        placeholder="https://youtube.com/watch?v=... (YouTube / Vimeo / Drive / MP4)"
                       />
                     </Field>
                     <ImageUploadField
                       label="Gambar poster cadangan"
-                      helper="Tampil jika video gagal dimuat."
                       value={heroPosterUrl}
                       onChange={setHeroPosterUrl}
                       folder="hero"
@@ -474,16 +462,13 @@ export function SettingsPanels({
             {section === "cta" ? (
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Nomor WhatsApp"
-                    helper="Gunakan format internasional, contoh 6281234567890."
-                    required
-                  >
+                  <Field label="Nomor WhatsApp" required>
                     <Input
                       type="text"
                       required
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
+                      placeholder="6281234567890"
                     />
                   </Field>
                   <Field label="Teks tombol navbar" required>
@@ -512,28 +497,22 @@ export function SettingsPanels({
                   </Field>
                 </div>
 
-                <Field
-                  label="Template pesan umum"
-                  helper="Dipakai oleh tombol di navbar, footer, dan FAQ."
-                  required
-                >
+                <Field label="Template pesan umum" required>
                   <Textarea
                     rows={2}
                     required
                     value={waGeneral}
                     onChange={(e) => setWaGeneral(e.target.value)}
+                    placeholder="Halo, saya tertarik dengan undangan digital..."
                   />
                 </Field>
-                <Field
-                  label="Template pesan produk"
-                  helper="Gunakan [nama desain] dan [harga] sebagai variabel otomatis."
-                  required
-                >
+                <Field label="Template pesan produk" required>
                   <Textarea
                     rows={2}
                     required
                     value={waProduct}
                     onChange={(e) => setWaProduct(e.target.value)}
+                    placeholder="Halo, saya tertarik desain [nama desain] seharga [harga]"
                   />
                 </Field>
               </>

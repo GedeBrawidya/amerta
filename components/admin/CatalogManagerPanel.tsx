@@ -347,11 +347,6 @@ export function CatalogManagerPanel({
 
                 <Field
                   label="Slug URL"
-                  helper={
-                    !hasTemplateInCode(draft.slug, draft.id)
-                      ? "Slug ini belum memiliki file template di kode."
-                      : "Dipakai sebagai identitas template."
-                  }
                   error={
                     draft.slug && !hasTemplateInCode(draft.slug, draft.id)
                       ? "Template belum tersedia di kode."
@@ -387,10 +382,7 @@ export function CatalogManagerPanel({
                 </Field>
               </div>
 
-              <Field
-                label="Paket undangan"
-                helper={`Otomatis terhubung ke kategori paket di halaman Katalog & Buat Link Klien. Aktif: ${getPackageTierLabel(draft.gaya)}.`}
-              >
+              <Field label="Paket undangan">
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
@@ -454,10 +446,7 @@ export function CatalogManagerPanel({
                 </div>
               </Field>
 
-              <Field
-                label="Gaya atau kategori"
-                helper="Pilih satu atau lebih gaya yang sesuai."
-              >
+              <Field label="Gaya atau kategori">
                 <div className="flex flex-wrap gap-2">
                   {PRODUCT_STYLES.map((st) => {
                     const active = draft.gaya.includes(st.value);
@@ -773,15 +762,12 @@ export function CatalogManagerPanel({
               </Field>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field
-                  label="Daftar fitur"
-                  helper="Tulis satu fitur per baris."
-                  required
-                >
+                <Field label="Daftar fitur" required>
                   <Textarea
                     rows={4}
                     required
                     value={draft.fiturText}
+                    placeholder="Tulis satu fitur per baris..."
                     onChange={(e) =>
                       setDraft((d) =>
                         d ? { ...d, fiturText: e.target.value } : d
@@ -789,10 +775,7 @@ export function CatalogManagerPanel({
                     }
                   />
                 </Field>
-                <Field
-                  label="Link demo"
-                  helper="Rute demo ditentukan oleh developer."
-                >
+                <Field label="Link demo">
                   <Input type="text" readOnly disabled value={draft.link_demo} />
                 </Field>
               </div>

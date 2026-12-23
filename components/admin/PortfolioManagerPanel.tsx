@@ -196,15 +196,12 @@ export function PortfolioManagerPanel({
                     placeholder="Contoh: Studio Arsitektur Senopati"
                   />
                 </Field>
-                <Field
-                  label="Link URL proyek"
-                  helper="Diawali https://, http://, atau /."
-                >
+                <Field label="Link URL proyek">
                   <Input
                     type="url"
                     value={linkUrl}
                     onChange={(e) => setLinkUrl(e.target.value)}
-                    placeholder="https://contoh-website.com"
+                    placeholder="https://contoh-website.com atau /path"
                   />
                 </Field>
                 <Field label="Urutan tampil">
