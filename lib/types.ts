@@ -134,11 +134,26 @@ export interface ClientPhotoItem {
   caption?: string;
 }
 
+export type GuestSystemTier = "default" | "qr-checkin" | "dashboard-pro";
+
+export type GuestCategory = "VIP" | "Keluarga" | "Sahabat" | "Reguler";
+
 export interface ClientGuestItem {
   id: string;
   name: string;
   phone: string;
   sent?: boolean;
+  qrCode?: string;
+  category?: GuestCategory;
+  tableNumber?: string;
+  maxPax?: number;
+  session?: string;
+  checkedIn?: boolean;
+  checkedInAt?: string | null;
+  paxCheckedIn?: number;
+  checkedInBy?: string;
+  souvenirClaimed?: boolean;
+  notes?: string;
 }
 
 export interface ClientSubmission {
@@ -149,6 +164,10 @@ export interface ClientSubmission {
   product_name: string;
   package_id?: string;
   package_name?: string;
+  guest_system_tier?: GuestSystemTier;
+  operator_pin?: string;
+  last_checkin_guest_id?: string | null;
+  last_checkin_at?: string | null;
   max_photos: number;
   revisions_allowed: number;
   revisions_used: number;

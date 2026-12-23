@@ -22,6 +22,7 @@ export interface PackageTier {
   highlights: string[];
   excluded?: string[];
   catalogHref?: string;
+  demoHref?: string;
   waMessage?: string;
   highlighted?: boolean;
 }
@@ -189,6 +190,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Buku tamu digital & filter status hadir",
       "Export rekap kehadiran ke Excel / CSV",
     ],
+    demoHref: "/demo/qr-checkin",
     waMessage:
       "Halo Elve, aku tertarik dengan paket *QR Check-In* (Rp250rb/acara). Boleh info detailnya?",
   },
@@ -210,6 +212,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Layar sapaan selamat datang (TV / Proyektor)",
       "Import daftar tamu massal dari Excel",
     ],
+    demoHref: "/demo/dashboard-tamu-pro",
     waMessage:
       "Halo Elve, aku tertarik dengan paket *Dashboard Tamu Pro* (Rp550rb/acara). Boleh konsultasi?",
     highlighted: true,

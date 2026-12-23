@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { selectFeaturedCatalog } from "../catalog-logic";
+import { ensureGuestTicketFields, makeTicketCodeFromSeed } from "../guest-ticket";
 import type {
   AdminLogItem,
   AnalyticsCounts,
@@ -8,6 +9,8 @@ import type {
   ClientPhotoItem,
   ClientSubmission,
   FaqItem,
+  GuestCategory,
+  GuestSystemTier,
   PortfolioItem,
   Product,
   PublicSiteBundle,
@@ -1180,6 +1183,7 @@ export async function createClientSubmissionLink(
     product_name: string;
     package_id?: string;
     package_name?: string;
+    guest_system_tier?: GuestSystemTier;
     max_photos: number;
     revisions_allowed: number;
     active_months: number;
@@ -1189,6 +1193,8 @@ export async function createClientSubmissionLink(
 ): Promise<ClientSubmission> {
   const now = new Date().toISOString();
   const token = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const guestTier: GuestSystemTier = input.guest_system_tier ?? "default";
+  const operatorPin = String(Math.floor(1000 + Math.random() * 9000));
   const record: ClientSubmission = {
     id: `cli-${crypto.randomUUID()}`,
     token,
@@ -1197,6 +1203,10 @@ export async function createClientSubmissionLink(
     product_name: input.product_name,
     package_id: input.package_id ?? "",
     package_name: input.package_name ?? "",
+    guest_system_tier: guestTier,
+    operator_pin: operatorPin,
+    last_checkin_guest_id: null,
+    last_checkin_at: null,
     max_photos: input.max_photos,
     revisions_allowed: input.revisions_allowed,
     revisions_used: 0,
@@ -1293,12 +1303,237 @@ export async function saveClientGuestsByToken(
   return mutateLocalStore((store) => {
     const idx = store.client_submissions.findIndex((c) => c.token === token);
     if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const normalizedGuests =
+      existing.guest_system_tier && existing.guest_system_tier !== "default"
+        ? ensureGuestTicketFields(guests)
+        : guests;
     const updated: ClientSubmission = {
-      ...store.client_submissions[idx],
-      guests,
+      ...existing,
+      guests: normalizedGuests,
     };
     store.client_submissions[idx] = updated;
     return updated;
+  });
+}
+
+export async function updateClientGuestSystemRecord(
+  id: string,
+  tier: GuestSystemTier,
+  actorEmail: string
+): Promise<ClientSubmission | null> {
+  const updated = await mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.id === id);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const nextGuests =
+      tier !== "default"
+        ? ensureGuestTicketFields(existing.guests ?? [])
+        : existing.guests;
+    const next: ClientSubmission = {
+      ...existing,
+      guest_system_tier: tier,
+      operator_pin:
+        existing.operator_pin || String(Math.floor(1000 + Math.random() * 9000)),
+      guests: nextGuests,
+    };
+    store.client_submissions[idx] = next;
+    return next;
+  });
+
+  if (updated) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "UPDATE",
+      entity_type: "client_link",
+      entity_label: `Set sistem tamu (${tier}) untuk ${updated.client_label}`,
+    });
+  }
+
+  return updated;
+}
+
+export async function checkInClientGuestByToken(
+  token: string,
+  input: {
+    query: string;
+    paxCheckedIn?: number;
+    operatorName?: string;
+    claimSouvenir?: boolean;
+  }
+): Promise<{
+  status: "ok" | "already_checked_in" | "not_found";
+  guest: ClientGuestItem | null;
+  submission: ClientSubmission | null;
+}> {
+  const rawQuery = input.query.trim();
+  if (!rawQuery) {
+    return { status: "not_found", guest: null, submission: null };
+  }
+  const now = new Date().toISOString();
+
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) {
+      return { status: "not_found", guest: null, submission: null };
+    }
+    const existing = store.client_submissions[idx];
+    const guests = ensureGuestTicketFields(existing.guests ?? []);
+
+    // Extract ticket code if a full URL was scanned (e.g. .../tiket/TOKEN/gst-123 or ?code=ELV-XXXXXX)
+    let normalizedCode = rawQuery.toUpperCase();
+    const elvMatch = rawQuery.match(/ELV-[A-Z0-9]{4,10}/i);
+    if (elvMatch) {
+      normalizedCode = elvMatch[0].toUpperCase();
+    }
+    const tiketPathMatch = rawQuery.match(/\/tiket\/[^/]+\/([^/?#]+)/i);
+    const extractedGuestId = tiketPathMatch ? decodeURIComponent(tiketPathMatch[1]) : "";
+
+    const gIdx = guests.findIndex(
+      (g) =>
+        g.id === rawQuery ||
+        (extractedGuestId && g.id === extractedGuestId) ||
+        (g.qrCode && g.qrCode.toUpperCase() === normalizedCode)
+    );
+
+    if (gIdx < 0) {
+      return { status: "not_found", guest: null, submission: existing };
+    }
+
+    const target = guests[gIdx];
+    const wasAlready = Boolean(target.checkedIn);
+    const resolvedPax =
+      input.paxCheckedIn && input.paxCheckedIn > 0
+        ? input.paxCheckedIn
+        : target.paxCheckedIn || target.maxPax || 1;
+
+    const updatedGuest: ClientGuestItem = {
+      ...target,
+      checkedIn: true,
+      checkedInAt: target.checkedInAt || now,
+      paxCheckedIn: resolvedPax,
+      checkedInBy: input.operatorName?.trim() || target.checkedInBy || "Meja Registrasi",
+      souvenirClaimed: input.claimSouvenir
+        ? true
+        : Boolean(target.souvenirClaimed),
+    };
+
+    const nextGuests = [...guests];
+    nextGuests[gIdx] = updatedGuest;
+
+    const updatedSubmission: ClientSubmission = {
+      ...existing,
+      guests: nextGuests,
+      last_checkin_guest_id: updatedGuest.id,
+      last_checkin_at: now,
+    };
+    store.client_submissions[idx] = updatedSubmission;
+
+    return {
+      status: wasAlready ? "already_checked_in" : "ok",
+      guest: updatedGuest,
+      submission: updatedSubmission,
+    };
+  });
+}
+
+export async function toggleClientGuestSouvenirByToken(
+  token: string,
+  guestId: string,
+  claimed: boolean
+): Promise<ClientSubmission | null> {
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const guests = ensureGuestTicketFields(existing.guests ?? []).map((g) =>
+      g.id === guestId ? { ...g, souvenirClaimed: claimed } : g
+    );
+    const updated: ClientSubmission = { ...existing, guests };
+    store.client_submissions[idx] = updated;
+    return updated;
+  });
+}
+
+export async function resetClientGuestCheckInByToken(
+  token: string,
+  guestId: string
+): Promise<ClientSubmission | null> {
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const guests = ensureGuestTicketFields(existing.guests ?? []).map((g) =>
+      g.id === guestId
+        ? {
+            ...g,
+            checkedIn: false,
+            checkedInAt: null,
+            paxCheckedIn: undefined,
+            checkedInBy: undefined,
+          }
+        : g
+    );
+    const updated: ClientSubmission = {
+      ...existing,
+      guests,
+      last_checkin_guest_id:
+        existing.last_checkin_guest_id === guestId
+          ? null
+          : existing.last_checkin_guest_id,
+    };
+    store.client_submissions[idx] = updated;
+    return updated;
+  });
+}
+
+export async function addWalkInClientGuestByToken(
+  token: string,
+  input: {
+    name: string;
+    phone?: string;
+    category?: GuestCategory;
+    tableNumber?: string;
+    pax?: number;
+    operatorName?: string;
+  }
+): Promise<{ guest: ClientGuestItem | null; submission: ClientSubmission | null }> {
+  const cleanName = input.name.trim();
+  if (!cleanName) return { guest: null, submission: null };
+  const now = new Date().toISOString();
+
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return { guest: null, submission: null };
+    const existing = store.client_submissions[idx];
+    const currentGuests = ensureGuestTicketFields(existing.guests ?? []);
+    const id = `gst-${crypto.randomUUID()}`;
+    const pax = input.pax && input.pax > 0 ? input.pax : 1;
+
+    const newGuest: ClientGuestItem = {
+      id,
+      name: cleanName,
+      phone: input.phone?.trim() || "",
+      qrCode: makeTicketCodeFromSeed(`${id}-${cleanName}`),
+      category: input.category ?? "Reguler",
+      tableNumber: input.tableNumber?.trim() || "",
+      maxPax: pax,
+      checkedIn: true,
+      checkedInAt: now,
+      paxCheckedIn: pax,
+      checkedInBy: input.operatorName?.trim() || "Walk-In Desk",
+      notes: "Tamu Walk-In",
+    };
+
+    const nextGuests = ensureGuestTicketFields([newGuest, ...currentGuests]);
+    const updated: ClientSubmission = {
+      ...existing,
+      guests: nextGuests,
+      last_checkin_guest_id: newGuest.id,
+      last_checkin_at: now,
+    };
+    store.client_submissions[idx] = updated;
+    return { guest: nextGuests[0], submission: updated };
   });
 }
 
