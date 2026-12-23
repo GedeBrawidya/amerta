@@ -197,33 +197,53 @@ export function AdminOverviewView({
     return list;
   }, [featured.items]);
 
-  // Smooth curve chart data from real analytics metrics
+  // Daily website visits (last 7 days) for the main area curve chart
   const chartData = useMemo(() => {
-    if (analytics.top_products.length >= 3) {
-      return analytics.top_products.slice(0, 7).map((tp) => ({
-        label: tp.product_name.split(" ").slice(0, 2).join(" "),
-        value: tp.count,
+    if (analytics.daily_visits && analytics.daily_visits.length > 0) {
+      return analytics.daily_visits.map((dv) => ({
+        label: dv.label,
+        value: dv.count,
       }));
     }
-    return [
-      { label: "Kunjungan", value: analytics.website_visits ?? 0 },
-      { label: "Klik Detail", value: analytics.detail_clicks },
-      { label: "Klik Demo", value: analytics.demo_clicks },
-      { label: "WhatsApp", value: analytics.wa_clicks },
-      { label: "Klien", value: clientSubmissions.length },
-      { label: "Desain", value: publishedCount },
-    ];
-  }, [analytics, clientSubmissions.length, publishedCount]);
+    return [{ label: "Hari ini", value: analytics.website_visits ?? 0 }];
+  }, [analytics.daily_visits, analytics.website_visits]);
 
-  const totalInteractions =
-    analytics.detail_clicks + analytics.demo_clicks + analytics.wa_clicks;
-  const avgChartValue =
-    chartData.length > 0
-      ? Math.round(
-          chartData.reduce((acc, item) => acc + item.value, 0) /
-            chartData.length
-        )
-      : 0;
+  const total7DaysVisits = useMemo(
+    () => chartData.reduce((acc, item) => acc + item.value, 0),
+    [chartData]
+  );
+
+  const avgDailyVisits =
+    chartData.length > 0 ? Math.round(total7DaysVisits / chartData.length) : 0;
+
+  const monthlyTopProducts = useMemo(() => {
+    if (
+      analytics.monthly_top_products &&
+      analytics.monthly_top_products.length > 0
+    ) {
+      return analytics.monthly_top_products;
+    }
+    return analytics.top_products;
+  }, [analytics.monthly_top_products, analytics.top_products]);
+
+  const isMonthlyScoped = Boolean(
+    analytics.monthly_top_products && analytics.monthly_top_products.length > 0
+  );
+
+  const maxMonthlyCount = Math.max(
+    1,
+    ...monthlyTopProducts.map((tp) => tp.count)
+  );
+
+  const currentMonthLabel = useMemo(() => {
+    const dt = referenceTime ? new Date(referenceTime) : new Date();
+    if (Number.isNaN(dt.getTime())) return "Bulan Ini";
+    return new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      month: "long",
+      year: "numeric",
+    }).format(dt);
+  }, [referenceTime]);
 
   const chartLayout = useMemo(() => {
     const width = 680;
@@ -256,27 +276,27 @@ export function AdminOverviewView({
 
   return (
     <div className="space-y-5">
-      {/* 1. Top Dark Emerald Hero Banner (inspired by reference) */}
-      <section className="relative overflow-hidden rounded-[18px] bg-gradient-to-br from-[#194738] via-[#1c4d3c] to-[#113327] px-6 py-6 text-white shadow-[var(--adm-shadow-md)] sm:px-8 sm:py-7">
+      {/* 1. Top Dark Emerald Hero Banner */}
+      <section className="relative overflow-hidden rounded-[18px] bg-gradient-to-br from-[#1C4D3C] via-[#12382B] to-[#092119] px-6 py-6 text-[#E7DCCC] shadow-[var(--adm-shadow-md)] sm:px-8 sm:py-7">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-[#c89b54]/15 blur-3xl"
+          className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-[#A27A41]/25 blur-3xl"
         />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium text-white/95">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7DCCC]/25 bg-[#E7DCCC]/10 px-3 py-1 text-[11px] font-medium text-[#E7DCCC]">
                 <LayoutGrid className="h-3 w-3" aria-hidden="true" />
                 <span>Dasbor Operasional</span>
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#c89b54] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[#10241c]">
+              <span className="inline-flex items-center rounded-full bg-[#A27A41] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[#092119]">
                 {brandName} Admin
               </span>
             </div>
             <h2 className="text-[24px] font-bold tracking-[-0.025em] text-white sm:text-[28px]">
               Ringkasan Operasional
             </h2>
-            <p className="text-[13px] leading-relaxed text-white/75">
+            <p className="text-[13px] leading-relaxed text-[#E7DCCC]/80">
               Pantau performa katalog undangan, promo aktif, link klien, serta
               aktivitas pengunjung website secara real-time.
             </p>
@@ -286,7 +306,7 @@ export function AdminOverviewView({
             <button
               type="button"
               onClick={onGoCatalog}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 text-[13px] font-medium text-white transition hover:bg-white/20"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E7DCCC]/30 bg-[#E7DCCC]/10 px-4 text-[13px] font-medium text-[#E7DCCC] transition hover:bg-[#E7DCCC]/20"
             >
               <span>Kelola Katalog</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -294,7 +314,7 @@ export function AdminOverviewView({
             <button
               type="button"
               onClick={() => (onGoCreateClient ? onGoCreateClient() : onGoTracking())}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-[#10241c] shadow-sm transition hover:bg-[#f0f4f1]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E7DCCC] px-4 text-[13px] font-semibold text-[#092119] shadow-sm transition hover:bg-white"
             >
               <span>Buat Link Klien</span>
               <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -313,22 +333,22 @@ export function AdminOverviewView({
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12.5px] font-medium text-[var(--adm-text-muted)]">
+                <span className="text-[12.5px] font-medium text-[#768772]">
                   Desain Tayang
                 </span>
-                <span className="rounded-full bg-[#e6f3ec] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                <span className="rounded-full bg-[#1C4D3C]/10 px-2 py-0.5 text-[10px] font-semibold text-[#1C4D3C]">
                   Publik
                 </span>
               </div>
-              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[var(--adm-text)] tabular-nums">
+              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[#092119] tabular-nums">
                 {publishedCount}
               </p>
             </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef3ef] text-[#1c4d3c]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C4D3C]/10 text-[#1C4D3C]">
               <LayoutGrid className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-[12px] text-[var(--adm-text-muted)]">
+          <p className="mt-3 text-[12px] text-[#768772]">
             Dari {products.length} total desain di katalog
           </p>
         </div>
@@ -338,25 +358,25 @@ export function AdminOverviewView({
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12.5px] font-medium text-[var(--adm-text-muted)]">
+                <span className="text-[12.5px] font-medium text-[#768772]">
                   Promo Aktif
                 </span>
-                <span className="rounded-full bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold text-[#9a5b13]">
+                <span className="rounded-full bg-[#A27A41]/15 px-2 py-0.5 text-[10px] font-semibold text-[#A27A41]">
                   {activePromoCount > 0 ? "Berjalan" : "Kosong"}
                 </span>
               </div>
-              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[var(--adm-text)] tabular-nums">
+              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[#092119] tabular-nums">
                 {activePromoCount}
               </p>
             </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fdf3df] text-[#a27a41]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#A27A41]/15 text-[#A27A41]">
               <Tag className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
           </div>
           <button
             type="button"
             onClick={onGoCatalog}
-            className="mt-3 inline-flex w-fit items-center gap-1 text-[12px] font-medium text-[var(--adm-primary)] hover:underline"
+            className="mt-3 inline-flex w-fit items-center gap-1 text-[12px] font-medium text-[#1C4D3C] hover:underline"
           >
             <span>Atur promo</span>
             <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -368,25 +388,25 @@ export function AdminOverviewView({
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12.5px] font-medium text-[var(--adm-text-muted)]">
+                <span className="text-[12.5px] font-medium text-[#768772]">
                   Tracking Klien
                 </span>
-                <span className="rounded-full bg-[#e6f3ec] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                <span className="rounded-full bg-[#768772]/15 px-2 py-0.5 text-[10px] font-semibold text-[#1C4D3C]">
                   Link Aktif
                 </span>
               </div>
-              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[var(--adm-text)] tabular-nums">
+              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[#092119] tabular-nums">
                 {clientSubmissions.length}
               </p>
             </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6f3ec] text-[#1c4d3c]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#768772]/15 text-[#1C4D3C]">
               <Link2 className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
           </div>
           <button
             type="button"
             onClick={() => onGoTracking()}
-            className="mt-3 inline-flex w-fit items-center gap-1 text-[12px] font-medium text-[var(--adm-primary)] hover:underline"
+            className="mt-3 inline-flex w-fit items-center gap-1 text-[12px] font-medium text-[#1C4D3C] hover:underline"
           >
             <span>Lihat semua klien</span>
             <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -398,22 +418,22 @@ export function AdminOverviewView({
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12.5px] font-medium text-[var(--adm-text-muted)]">
+                <span className="text-[12.5px] font-medium text-[#768772]">
                   Klik WhatsApp
                 </span>
-                <span className="rounded-full bg-[#e8f0fe] px-2 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
+                <span className="rounded-full bg-[#E7DCCC] px-2 py-0.5 text-[10px] font-semibold text-[#092119]">
                   Konversi
                 </span>
               </div>
-              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[var(--adm-text)] tabular-nums">
+              <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[#092119] tabular-nums">
                 {analytics.wa_clicks}
               </p>
             </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f0fe] text-[#1d4ed8]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7DCCC] text-[#092119]">
               <MessageCircle className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-[12px] text-[var(--adm-text-muted)] tabular-nums">
+          <p className="mt-3 text-[12px] text-[#768772] tabular-nums">
             {analytics.detail_clicks} detail · {analytics.demo_clicks} demo
           </p>
         </div>
@@ -429,31 +449,27 @@ export function AdminOverviewView({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#163e31] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-white">
+                <span className="rounded-full bg-[#092119] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#E7DCCC]">
                   Statistik Pengunjung
                 </span>
-                <span className="text-[12px] text-[var(--adm-text-muted)]">
-                  {analytics.top_products.length >= 3
-                    ? "Desain Terpopuler"
-                    : "Ringkasan Kanal"}
+                <span className="text-[12px] text-[#768772]">
+                  7 Hari Terakhir
                 </span>
               </div>
               <h2
                 id="sec-top-designs"
-                className="text-[18px] font-bold tracking-[-0.02em] text-[var(--adm-text)]"
+                className="text-[18px] font-bold tracking-[-0.02em] text-[#092119]"
               >
-                {analytics.top_products.length >= 3
-                  ? "Tren Performa Desain Katalog"
-                  : "Tren Volume Interaksi Website"}
+                Tren Harian Pengunjung Website
               </h2>
             </div>
 
-            <div className="rounded-xl bg-[#194738] px-4 py-2.5 text-right text-white">
-              <p className="text-[22px] font-bold leading-none tabular-nums">
-                {analytics.website_visits ?? 0}
+            <div className="rounded-xl bg-[#1C4D3C] px-4 py-2.5 text-right text-[#E7DCCC]">
+              <p className="text-[22px] font-bold leading-none text-white tabular-nums">
+                {total7DaysVisits}
               </p>
-              <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-white/75">
-                Total Kunjungan
+              <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#E7DCCC]/80">
+                Kunjungan 7 Hari
               </p>
             </div>
           </div>
@@ -516,13 +532,13 @@ export function AdminOverviewView({
                     width={38}
                     height={20}
                     rx={6}
-                    fill="#102921"
+                    fill="#092119"
                   />
                   <text
                     x={pt.x}
                     y={pt.y - 17}
                     textAnchor="middle"
-                    fill="#ffffff"
+                    fill="#E7DCCC"
                     fontSize="11"
                     fontWeight="700"
                   >
@@ -533,14 +549,14 @@ export function AdminOverviewView({
                     cy={pt.y}
                     r={5.5}
                     fill="#ffffff"
-                    stroke="#1c4d3c"
+                    stroke="#1C4D3C"
                     strokeWidth="3"
                   />
                   <text
                     x={pt.x}
                     y={chartLayout.height - 12}
                     textAnchor="middle"
-                    fill="#5a6a60"
+                    fill="#768772"
                     fontSize="11"
                     fontWeight="500"
                   >
@@ -555,14 +571,14 @@ export function AdminOverviewView({
             <span className="text-[var(--adm-text-muted)]">
               Rata-rata:{" "}
               <strong className="font-semibold text-[var(--adm-text)] tabular-nums">
-                {avgChartValue} Interaksi
+                {avgDailyVisits} Kunjungan / Hari
               </strong>{" "}
-              · Total klik:{" "}
+              · Total keseluruhan:{" "}
               <strong className="font-semibold text-[var(--adm-text)] tabular-nums">
-                {totalInteractions}
+                {analytics.website_visits ?? 0}
               </strong>
             </span>
-            <span className="inline-flex items-center gap-1 font-medium text-[#9a5b13]">
+            <span className="inline-flex items-center gap-1 font-medium text-[#A27A41]">
               <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Data Real-time</span>
             </span>
@@ -571,22 +587,22 @@ export function AdminOverviewView({
 
         {/* Right: 2 Stacked Dark Emerald Action Cards */}
         <div className="flex flex-col gap-5 lg:col-span-4">
-          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-gradient-to-br from-[#194738] to-[#113327] p-6 text-white shadow-[var(--adm-shadow-sm)]">
+          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-gradient-to-br from-[#1C4D3C] to-[#092119] p-6 text-[#E7DCCC] shadow-[var(--adm-shadow-sm)]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/65">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#E7DCCC]/70">
                   Perlu Ditindak
                 </p>
-                <p className="mt-1.5 text-[34px] font-bold leading-none tabular-nums">
+                <p className="mt-1.5 text-[34px] font-bold leading-none text-white tabular-nums">
                   {actionItems.length}
                 </p>
-                <p className="mt-2 text-[12.5px] text-white/70">
+                <p className="mt-2 text-[12.5px] text-[#E7DCCC]/75">
                   {actionItems.length > 0
                     ? "Klien menunggu proses atau konfirmasi"
                     : "Semua klien dalam kondisi aman"}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#e0b872]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7DCCC]/20 bg-[#E7DCCC]/10 text-[#A27A41]">
                 <Users className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
             </div>
@@ -594,29 +610,29 @@ export function AdminOverviewView({
             <button
               type="button"
               onClick={() => onGoTracking()}
-              className="mt-6 inline-flex w-fit items-center gap-1 text-[12.5px] font-semibold text-[#e0b872] transition hover:text-white"
+              className="mt-6 inline-flex w-fit items-center gap-1 text-[12.5px] font-semibold text-[#A27A41] transition hover:text-[#E7DCCC]"
             >
               <span>Kelola Tracking Klien</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-gradient-to-br from-[#153b2f] to-[#0f2c23] p-6 text-white shadow-[var(--adm-shadow-sm)]">
+          <div className="flex flex-1 flex-col justify-between rounded-[16px] bg-gradient-to-br from-[#143B2E] to-[#092119] p-6 text-[#E7DCCC] shadow-[var(--adm-shadow-sm)]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/65">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#E7DCCC]/70">
                   Status Katalog
                 </p>
-                <p className="mt-2 text-[20px] font-bold leading-snug text-[#e0b872]">
+                <p className="mt-2 text-[20px] font-bold leading-snug text-[#A27A41]">
                   {featured.hasActivePromo
                     ? "Promo & Best Seller"
                     : "Best Seller Aktif"}
                 </p>
-                <p className="mt-1.5 text-[12.5px] text-white/70">
+                <p className="mt-1.5 text-[12.5px] text-[#E7DCCC]/75">
                   {publishedCount} desain tayang siap dipilih pengunjung
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/90">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7DCCC]/20 bg-[#E7DCCC]/10 text-[#E7DCCC]">
                 <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
             </div>
@@ -624,7 +640,7 @@ export function AdminOverviewView({
             <button
               type="button"
               onClick={onGoCatalog}
-              className="mt-6 inline-flex w-fit items-center gap-1 text-[12.5px] font-semibold text-[#e0b872] transition hover:text-white"
+              className="mt-6 inline-flex w-fit items-center gap-1 text-[12.5px] font-semibold text-[#A27A41] transition hover:text-[#E7DCCC]"
             >
               <span>Kelola Katalog & Promo</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -651,57 +667,133 @@ export function AdminOverviewView({
 
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#1c4d3c]">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#1C4D3C]">
               Desain Aktif
             </p>
             <p className="mt-1 flex items-baseline gap-1 tabular-nums">
-              <span className="text-[22px] font-bold text-[var(--adm-text)]">
+              <span className="text-[22px] font-bold text-[#092119]">
                 {publishedCount}
               </span>
-              <span className="text-[12px] text-[var(--adm-text-muted)]">
+              <span className="text-[12px] text-[#768772]">
                 / {products.length} Desain
               </span>
             </p>
           </div>
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#166534]">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#768772]">
               Klik Detail
             </p>
             <p className="mt-1 flex items-baseline gap-1 tabular-nums">
-              <span className="text-[22px] font-bold text-[var(--adm-text)]">
+              <span className="text-[22px] font-bold text-[#092119]">
                 {analytics.detail_clicks}
               </span>
-              <span className="text-[12px] text-[var(--adm-text-muted)]">
+              <span className="text-[12px] text-[#768772]">
                 Interaksi
               </span>
             </p>
           </div>
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#a27a41]">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#A27A41]">
               Klik Demo
             </p>
             <p className="mt-1 flex items-baseline gap-1 tabular-nums">
-              <span className="text-[22px] font-bold text-[var(--adm-text)]">
+              <span className="text-[22px] font-bold text-[#092119]">
                 {analytics.demo_clicks}
               </span>
-              <span className="text-[12px] text-[var(--adm-text-muted)]">
+              <span className="text-[12px] text-[#768772]">
                 Pratinjau
               </span>
             </p>
           </div>
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#1d4ed8]">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#092119]">
               Klik WhatsApp
             </p>
             <p className="mt-1 flex items-baseline gap-1 tabular-nums">
-              <span className="text-[22px] font-bold text-[var(--adm-text)]">
+              <span className="text-[22px] font-bold text-[#092119]">
                 {analytics.wa_clicks}
               </span>
-              <span className="text-[12px] text-[var(--adm-text-muted)]">
+              <span className="text-[12px] text-[#768772]">
                 Pesan
               </span>
             </p>
           </div>
+        </div>
+
+        {/* Statistik Bulanan: Katalog Paling Sering Dilihat */}
+        <div className="mt-5 border-t border-[var(--adm-border)] pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[14.5px] font-bold tracking-[-0.01em] text-[#092119]">
+                Statistik Bulanan — Katalog Paling Sering Dilihat
+              </h3>
+              <p className="mt-0.5 text-[12px] text-[#768772]">
+                {isMonthlyScoped
+                  ? `Akumulasi klik detail, demo, & WhatsApp selama ${currentMonthLabel}`
+                  : "Akumulasi interaksi katalog (belum ada interaksi bulan ini)"}
+              </p>
+            </div>
+            <span className="rounded-full bg-[#E7DCCC] px-3 py-1 text-[11px] font-semibold text-[#092119]">
+              {isMonthlyScoped ? currentMonthLabel : "Semua Waktu"}
+            </span>
+          </div>
+
+          {monthlyTopProducts.length > 0 ? (
+            <div className="mt-4 space-y-3">
+              {monthlyTopProducts.map((tp, idx) => {
+                const pct = Math.max(
+                  8,
+                  Math.round((tp.count / maxMonthlyCount) * 100)
+                );
+                return (
+                  <div key={tp.product_id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10.5px] font-bold tabular-nums ${
+                            idx === 0
+                              ? "bg-[#1C4D3C] text-[#E7DCCC]"
+                              : idx === 1
+                                ? "bg-[#A27A41] text-[#092119]"
+                                : "bg-[#E7DCCC] text-[#092119]"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <span className="truncate font-medium text-[#092119]">
+                          {tp.product_name}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[12.5px] font-semibold text-[#092119] tabular-nums">
+                        {tp.count}{" "}
+                        <span className="font-normal text-[#768772]">
+                          kali dilihat
+                        </span>
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E7DCCC]/60">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            idx === 0
+                              ? "#1C4D3C"
+                              : idx === 1
+                                ? "#A27A41"
+                                : "#768772",
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-3 text-[13px] text-[var(--adm-text-muted)]">
+              Belum ada interaksi katalog tercatat.
+            </p>
+          )}
         </div>
       </section>
 

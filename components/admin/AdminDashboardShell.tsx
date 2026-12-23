@@ -398,7 +398,7 @@ export function AdminDashboardShell({
                       {showBadge ? (
                         <span
                           aria-label={`${readyCount} klien perlu diproses`}
-                          className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--adm-accent-gold)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#10241c] tabular-nums"
+                          className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#A27A41] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#E7DCCC] tabular-nums"
                         >
                           {readyCount}
                         </span>
@@ -466,7 +466,7 @@ export function AdminDashboardShell({
 
             <div className="flex items-center justify-between gap-2 rounded-[12px] border border-white/10 bg-white/5 px-2.5 py-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c89b54] text-[11px] font-bold uppercase text-[#10241c]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#A27A41] text-[11px] font-bold uppercase text-[#E7DCCC]">
                   {(session.email || "A").charAt(0)}
                 </span>
                 <div className="min-w-0">
