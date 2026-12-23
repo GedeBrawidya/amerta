@@ -3,8 +3,9 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  computeAutoCatalogBadges,
   getEffectivePrice,
   getStyleLabel,
   isProductPromoActive,
@@ -72,6 +73,10 @@ export function CatalogArcShowcase({
 
   const total = products.length;
   const normalizedIndex = total > 0 ? wrapIndex(virtualIndex, total) : 0;
+  const autoBadges = useMemo(
+    () => computeAutoCatalogBadges(products, referenceTime),
+    [products, referenceTime]
+  );
 
   useEffect(() => {
     const sync = () => {
@@ -260,11 +265,10 @@ export function CatalogArcShowcase({
             const primaryImage =
               product.media.find((m) => m.type === "image")?.url ??
               "/images/catalog-ivory-clean.jpg";
-            const badgeLabel = promoActive
-              ? product.label_promo || "Promo"
-              : product.override_best_seller
-              ? "Best Seller"
-              : null;
+            const autoBadge = autoBadges.get(product.id);
+            const badgeLabel =
+              autoBadge?.label ??
+              (product.override_best_seller ? "Best Seller" : null);
 
             return (
               <motion.article

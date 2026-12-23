@@ -84,7 +84,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "promo_selesai": null,
     "label_promo": "Edisi Perdana",
     "featured_promo": true,
-    "jumlah_terjual": 128,
+    "jumlah_terjual": 0,
     "override_best_seller": true,
     "media": [
       {
@@ -132,7 +132,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "promo_selesai": null,
     "label_promo": "Tema Jawa Baru",
     "featured_promo": true,
-    "jumlah_terjual": 18,
+    "jumlah_terjual": 0,
     "override_best_seller": true,
     "media": [
       {
@@ -180,7 +180,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "promo_selesai": null,
     "label_promo": "Tema Bali Eksklusif",
     "featured_promo": true,
-    "jumlah_terjual": 24,
+    "jumlah_terjual": 0,
     "override_best_seller": true,
     "media": [
       {

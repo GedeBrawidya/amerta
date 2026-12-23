@@ -172,3 +172,101 @@ export function slugifyDesignName(input: string): string {
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
 }
+
+export interface AutoCatalogBadge {
+  label: string;
+  kind: "promo" | "best-seller";
+}
+
+/**
+ * Computes automatic tagline badges for catalog cards:
+ * 1. Active promo ALWAYS wins (uses `label_promo || "Promo"`).
+ * 2. Top #1 seller within each package tier (`Elve Classic`, `Elve Premium`, `Elve Custom`)
+ *    gets `"Terlaris Classic"` / `"Terlaris Premium"` / `"Terlaris Custom"` (when `jumlah_terjual > 0`).
+ * 3. Overall all-time #1 seller (`jumlah_terjual > 0`):
+ *    - If it ALSO holds its package's #1 spot, the package badge wins (per product rule).
+ *    - Otherwise gets `"Terlaris All Time"`.
+ * 4. Top 2 sellers by monthly count (or overall runner-ups if no `monthlyCounts` provided)
+ *    that don't yet have a badge get `"Terlaris Bulan Ini"`.
+ */
+export function computeAutoCatalogBadges(
+  products: Product[],
+  now?: Date | string | number,
+  monthlyCounts?: Record<string, number>
+): Map<string, AutoCatalogBadge> {
+  const result = new Map<string, AutoCatalogBadge>();
+  const published = products.filter((p) => p.status === "published");
+  if (published.length === 0) return result;
+
+  // 1. Active promo always takes priority
+  for (const p of published) {
+    if (isProductPromoActive(p, now)) {
+      result.set(p.id, {
+        label: p.label_promo?.trim() || "Promo",
+        kind: "promo",
+      });
+    }
+  }
+
+  // 2. Per-package #1 seller (strictly jumlah_terjual > 0)
+  const tiers = [
+    { tier: "Elve Classic", label: "Terlaris Classic" },
+    { tier: "Elve Premium", label: "Terlaris Premium" },
+    { tier: "Elve Custom", label: "Terlaris Custom" },
+  ] as const;
+
+  const packageWinnerIds = new Set<string>();
+  for (const { tier, label } of tiers) {
+    const winner = published
+      .filter((p) => getPackageTierLabel(p.gaya) === tier && p.jumlah_terjual > 0)
+      .sort((a, b) => b.jumlah_terjual - a.jumlah_terjual || a.urutan - b.urutan)[0];
+    if (winner) {
+      packageWinnerIds.add(winner.id);
+      if (!result.has(winner.id)) {
+        result.set(winner.id, { label, kind: "best-seller" });
+      }
+    }
+  }
+
+  // 3. All-time #1 seller (package badge wins if same product)
+  const allTimeWinner = published
+    .filter((p) => p.jumlah_terjual > 0)
+    .sort((a, b) => b.jumlah_terjual - a.jumlah_terjual || a.urutan - b.urutan)[0];
+  if (
+    allTimeWinner &&
+    !packageWinnerIds.has(allTimeWinner.id) &&
+    !result.has(allTimeWinner.id)
+  ) {
+    result.set(allTimeWinner.id, {
+      label: "Terlaris All Time",
+      kind: "best-seller",
+    });
+  }
+
+  // 4. Monthly top 2 sellers (without overwriting promo or package/all-time badges)
+  if (monthlyCounts) {
+    const monthlyTop = published
+      .filter((p) => (monthlyCounts[p.id] ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (monthlyCounts[b.id] ?? 0) - (monthlyCounts[a.id] ?? 0) ||
+          b.jumlah_terjual - a.jumlah_terjual
+      )
+      .slice(0, 2);
+    for (const p of monthlyTop) {
+      if (!result.has(p.id)) {
+        result.set(p.id, { label: "Terlaris Bulan Ini", kind: "best-seller" });
+      }
+    }
+  } else {
+    const runnerUps = published
+      .filter((p) => p.jumlah_terjual > 0 && !result.has(p.id))
+      .sort((a, b) => b.jumlah_terjual - a.jumlah_terjual || a.urutan - b.urutan)
+      .slice(0, 2);
+    for (const p of runnerUps) {
+      result.set(p.id, { label: "Terlaris Bulan Ini", kind: "best-seller" });
+    }
+  }
+
+  return result;
+}

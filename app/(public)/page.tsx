@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AnimatedStatNumber } from "@/components/public/AnimatedStatNumber";
 import { CatalogShowcaseSection } from "@/components/public/CatalogShowcaseSection";
 import { FaqSection } from "@/components/public/FaqSection";
 import { HeroSection } from "@/components/public/HeroSection";
@@ -28,7 +29,7 @@ async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
       <div className="mx-auto grid max-w-5xl grid-cols-3 gap-4 px-4 text-center sm:gap-8 sm:px-6">
         <div>
           <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-            {templateCount}
+            <AnimatedStatNumber value={templateCount} />
           </p>
           <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
             Template Tersedia
@@ -36,7 +37,7 @@ async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
         </div>
         <div className="border-x border-hairline px-2">
           <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-            {createdCount}
+            <AnimatedStatNumber value={createdCount} />
           </p>
           <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
             Undangan Dibuat
@@ -44,7 +45,7 @@ async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
         </div>
         <div>
           <p className="font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-            {publishedCount}
+            <AnimatedStatNumber value={publishedCount} />
           </p>
           <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted sm:text-xs">
             Undangan Disebar

@@ -346,7 +346,10 @@ export function ProductDetailModal({
                 </div>
 
                 <p className="mt-3.5 font-mono text-[10px] uppercase tracking-[0.14em] text-sage">
-                  {product.jumlah_terjual}x Terjual · Jadi 10 Menit · Revisi Cepat
+                  {product.jumlah_terjual > 0
+                    ? `${product.jumlah_terjual}x Terjual · `
+                    : ""}
+                  Jadi 10 Menit · Revisi Cepat
                 </p>
               </div>
 
