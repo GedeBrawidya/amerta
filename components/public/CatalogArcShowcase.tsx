@@ -85,7 +85,7 @@ export function CatalogArcShowcase({
   }, []);
 
   const xStep =
-    viewportMode === "mobile" ? 220 : viewportMode === "tablet" ? 265 : 325;
+    viewportMode === "mobile" ? 210 : viewportMode === "tablet" ? 245 : 300;
 
   const goPrev = useCallback(() => {
     if (total <= 1) return;
