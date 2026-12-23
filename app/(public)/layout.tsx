@@ -12,8 +12,14 @@ export default async function PublicLayout({
 }) {
   const { settings } = await getPublicSiteBundle();
 
+  const transitionLogoUrl =
+    settings.footer_logo_url?.trim() || settings.logo_url?.trim() || null;
+
   return (
-    <PublicMotionRoot>
+    <PublicMotionRoot
+      logoUrl={transitionLogoUrl}
+      brandName={settings.brand_name?.trim() || "Elve"}
+    >
       <div className="flex min-h-screen flex-col">
         <SiteVisitTracker />
         <Navbar settings={settings} />

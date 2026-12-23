@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
+import { useBrandSettings } from "@/components/BrandSettingsContext";
 
 export interface AmertaWatermarkTheme {
   bg: string;
@@ -44,12 +45,20 @@ function InstagramIcon({ className }: { className?: string }) {
 export function AmertaWatermarkFooter({
   coupleTitle,
   theme,
-  instagramUrl = DEFAULT_INSTAGRAM,
-  whatsappUrl = DEFAULT_WHATSAPP,
+  instagramUrl,
+  whatsappUrl,
   message,
 }: AmertaWatermarkFooterProps) {
+  const brand = useBrandSettings();
   const isDark = theme.isDark ?? true;
-  const logoSrc = isDark ? "/images/amerta-white.png" : "/images/amerta-dark.webp";
+  const logoSrc = isDark
+    ? brand.footerLogoUrl || brand.logoUrl
+    : brand.logoUrl || brand.footerLogoUrl;
+  const brandLabel = brand.brandName || "Elve";
+  const resolvedInstagram =
+    instagramUrl || brand.instagramUrl || DEFAULT_INSTAGRAM;
+  const resolvedWhatsapp =
+    whatsappUrl || brand.whatsappUrl || DEFAULT_WHATSAPP;
   const wishText = message || `Selamat berbahagia, ${coupleTitle}.`;
 
   return (
@@ -62,20 +71,26 @@ export function AmertaWatermarkFooter({
       }}
     >
       <div className="mx-auto flex max-w-md items-center justify-between gap-3">
-        {/* Kiri: Logo Amerta */}
+        {/* Kiri: Logo Brand */}
         <a
-          href={instagramUrl}
+          href={resolvedInstagram}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="By Elve"
+          aria-label={`By ${brandLabel}`}
           className="flex shrink-0 items-center transition-opacity hover:opacity-90"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={logoSrc}
-            alt="By Elve"
-            className="h-6 w-auto max-w-[66px] object-contain"
-          />
+          {logoSrc ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={logoSrc}
+              alt={`By ${brandLabel}`}
+              className="h-6 w-auto max-w-[72px] object-contain"
+            />
+          ) : (
+            <span className="font-serif text-sm font-semibold tracking-wide">
+              {brandLabel}
+            </span>
+          )}
         </a>
 
         {/* Tengah: Ucapan singkat */}
@@ -90,17 +105,17 @@ export function AmertaWatermarkFooter({
             className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.2em]"
             style={{ color: theme.accent }}
           >
-            Made with love · By Elve
+            Made with love · By {brandLabel}
           </p>
         </div>
 
         {/* Kanan: Instagram & WhatsApp */}
         <div className="flex shrink-0 items-center gap-1.5">
           <a
-            href={instagramUrl}
+            href={resolvedInstagram}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Instagram By Elve"
+            aria-label={`Instagram By ${brandLabel}`}
             className="flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
             style={{
               border: `1px solid ${theme.border}`,
@@ -110,10 +125,10 @@ export function AmertaWatermarkFooter({
             <InstagramIcon className="h-3.5 w-3.5" />
           </a>
           <a
-            href={whatsappUrl}
+            href={resolvedWhatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="WhatsApp By Elve"
+            aria-label={`WhatsApp By ${brandLabel}`}
             className="flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
             style={{
               border: `1px solid ${theme.border}`,

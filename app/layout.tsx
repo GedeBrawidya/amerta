@@ -1,4 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
+import { BrandSettingsProvider } from "@/components/BrandSettingsContext";
 import type { Metadata, Viewport } from "next";
 import {
   Allura,
@@ -163,7 +164,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       style={styleVars}
     >
       <body className="min-h-screen flex flex-col bg-paper text-midnight selection:bg-ice selection:text-midnight">
-        {children}
+        <BrandSettingsProvider
+          value={{
+            brandName: settings.brand_name?.trim() || "Elve",
+            logoUrl: settings.logo_url?.trim() || null,
+            footerLogoUrl: settings.footer_logo_url?.trim() || null,
+            faviconUrl: settings.favicon_url?.trim() || null,
+            instagramUrl: settings.instagram_url?.trim() || null,
+            whatsappUrl: settings.whatsapp_number?.trim()
+              ? `https://wa.me/${settings.whatsapp_number.replace(/\D/g, "")}`
+              : null,
+          }}
+        >
+          {children}
+        </BrandSettingsProvider>
         <Analytics />
         {gaId ? (
           <>

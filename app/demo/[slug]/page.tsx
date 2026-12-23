@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import { Suspense } from "react";
+import { BrandLogoFallback } from "@/components/BrandSettingsContext";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
 import { TemplateUnavailableState } from "@/components/templates/core/TemplateUnavailableState";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
@@ -165,14 +165,7 @@ export default function DemoPage(props: PageProps<"/demo/[slug]">) {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-midnight">
-          <Image
-            src="/images/amerta-white.png"
-            alt="Elve"
-            width={180}
-            height={71}
-            priority
-            className="h-auto w-36 object-contain sm:w-44"
-          />
+          <BrandLogoFallback variant="dark" />
         </div>
       }
     >

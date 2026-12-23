@@ -5,7 +5,13 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function PageTransitionLoader() {
+export function PageTransitionLoader({
+  logoUrl,
+  brandName = "Elve",
+}: {
+  logoUrl?: string | null;
+  brandName?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const pathnameRef = useRef(pathname);
@@ -240,16 +246,23 @@ export function PageTransitionLoader() {
     >
       <div
         ref={logoRef}
-        className="relative h-9 w-28 opacity-0 sm:h-10 sm:w-32"
+        className="relative flex h-12 w-40 items-center justify-center opacity-0 sm:h-14 sm:w-44"
       >
-        <Image
-          src="/images/amerta-white.png"
-          alt="Elve"
-          fill
-          priority
-          sizes="128px"
-          className="object-contain"
-        />
+        {logoUrl ? (
+          <Image
+            src={logoUrl}
+            alt={brandName}
+            fill
+            priority
+            unoptimized
+            sizes="176px"
+            className="object-contain"
+          />
+        ) : (
+          <span className="font-serif text-3xl font-medium tracking-wide text-white">
+            {brandName}
+          </span>
+        )}
       </div>
     </div>
   );

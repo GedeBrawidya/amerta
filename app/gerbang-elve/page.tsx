@@ -30,7 +30,7 @@ async function LoginContent({
 
   return (
     <AdminLoginClient
-      brandName={bundle.settings.brand_name?.trim() || "Amerta"}
+      brandName={bundle.settings.brand_name?.trim() || "Elve"}
       tagline={bundle.settings.tagline?.trim() || ""}
       heroImageUrl={heroImageUrl}
       logoUrl={logoUrl}
