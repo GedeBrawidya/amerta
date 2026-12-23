@@ -341,14 +341,14 @@ function PayungPair({
   return (
     <div className={`pointer-events-none absolute inset-x-0 bottom-0 ${className}`}>
       <motion.div
-        className={`absolute ${inset ? "left-[17%]" : "-left-4"} bottom-0 h-44 w-24 origin-bottom ${color}`}
+        className={`absolute ${inset ? "left-[10%]" : "-left-4"} bottom-0 h-44 w-24 origin-bottom ${color}`}
         animate={prefersReduced ? undefined : { rotate: [-0.8, 0.8, -0.8] }}
         transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
       >
         <PayungSusunSketch className="h-full w-full opacity-80" />
       </motion.div>
       <motion.div
-        className={`absolute ${inset ? "right-[17%]" : "-right-4"} bottom-0 h-44 w-24 origin-bottom -scale-x-100 ${color}`}
+        className={`absolute ${inset ? "right-[10%]" : "-right-4"} bottom-0 h-44 w-24 origin-bottom -scale-x-100 ${color}`}
         animate={prefersReduced ? undefined : { rotate: [0.8, -0.8, 0.8] }}
         transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
       >
@@ -412,7 +412,7 @@ function GununganMark({
 function GebyokPortrait({
   photoUrl,
   alt,
-  maxWidth = "max-w-[250px]",
+  maxWidth = "max-w-[270px]",
 }: {
   photoUrl: string | null;
   alt: string;
@@ -420,15 +420,9 @@ function GebyokPortrait({
 }) {
   return (
     <div
-      className={`relative mx-auto aspect-[3/5] w-full overflow-hidden bg-[#F4EFE4] ${maxWidth}`}
+      className={`relative mx-auto aspect-[3/5] w-full ${maxWidth}`}
     >
-      <div
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
-        style={{
-          backgroundImage: `url(${NILA_PENDOPO_ASSETS.bgIvoryPaper})`,
-        }}
-      />
-      {/* Photo sits behind the gate, inside its arched opening */}
+      {/* Photo sits behind the transparent gate, clipped cleanly inside its arched opening */}
       <div className="absolute inset-x-[20%] bottom-[11%] top-[14%] overflow-hidden rounded-t-full bg-[#1B2638]">
         {photoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -443,12 +437,13 @@ function GebyokPortrait({
           </div>
         )}
       </div>
+      {/* Transparent Gebyok carving directly over dark indigo (no white box) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={NILA_PENDOPO_ASSETS.gebyokFrame}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill mix-blend-multiply"
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill brightness-110 contrast-105"
       />
     </div>
   );
@@ -1113,7 +1108,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               style={ivoryTexture}
             />
             {coverPhoto && (
-              <div className="pointer-events-none absolute inset-x-[20%] bottom-0 top-[13%] overflow-hidden rounded-t-full">
+              <div className="pointer-events-none absolute inset-x-[10%] bottom-0 top-[8%] overflow-hidden rounded-t-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={coverPhoto}
@@ -1158,17 +1153,17 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
             {/* Layer 3 — Payung Susun pair */}
             <PayungPair tone="light" inset />
 
-            {/* Layer 4 — Gebyok gate: the true frame of the stage */}
+            {/* Layer 4 — Gebyok gate: bleeds flush to viewport edges */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={NILA_PENDOPO_ASSETS.gebyokFrame}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill opacity-95 mix-blend-multiply"
+              className="pointer-events-none absolute -left-[10%] -top-[6%] h-[112%] w-[120%] max-w-none select-none object-fill opacity-95 mix-blend-multiply"
             />
 
             {/* Typography sits inside the gate's arched opening */}
-            <div className="relative z-10 flex flex-col items-center px-14 pt-[25dvh]">
+            <div className="relative z-10 flex flex-col items-center px-10 pt-[22dvh]">
               <motion.p
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
