@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { InvitationQrPassFloating } from "@/components/public/InvitationQrPassFloating";
 import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
 import {
   formatBankAccountLegacyText,
@@ -165,13 +166,24 @@ async function ClientInvitationContent({
     ...(submission.invitation_data as Partial<InvitationData> | undefined),
   };
 
+  const guestTier = submission.guest_system_tier ?? "default";
+
   return (
-    <InvitationRenderer
-      templateSlug={product?.slug}
-      productId={submission.product_id}
-      productName={product?.nama ?? submission.product_name}
-      data={invitationData}
-    />
+    <>
+      <InvitationRenderer
+        templateSlug={product?.slug}
+        productId={submission.product_id}
+        productName={product?.nama ?? submission.product_name}
+        data={invitationData}
+      />
+      {guestTier !== "default" && (
+        <InvitationQrPassFloating
+          coupleLabel={submission.client_label}
+          tier={guestTier}
+          guests={submission.guests ?? []}
+        />
+      )}
+    </>
   );
 }
 
