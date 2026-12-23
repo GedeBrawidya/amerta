@@ -32,6 +32,7 @@ import {
   setClientPublishedUrlRecord,
   toggleClientUnlockRecord,
   toggleClientUrlPausedRecord,
+  updateClientGuestSystemRecord,
   updateSiteSettings,
 } from "@/lib/db/repository";
 import {
@@ -39,7 +40,7 @@ import {
   deleteCloudinaryUrls,
   deleteRemovedCloudinaryUrls,
 } from "@/lib/storage/cloudinary";
-import type { ClientSubmission } from "@/lib/types";
+import type { ClientSubmission, GuestSystemTier } from "@/lib/types";
 import {
   brandSettingsSchema,
   ctaSettingsSchema,
@@ -584,6 +585,7 @@ export async function createClientLinkAction(input: {
   product_name: string;
   package_id?: string;
   package_name?: string;
+  guest_system_tier?: GuestSystemTier;
   whatsapp_number?: string;
 }): Promise<ActionResult & { token?: string; submission?: ClientSubmission }> {
   const session = await requireAdminSession();
@@ -640,6 +642,7 @@ export async function createClientLinkAction(input: {
     }
   }
 
+  const guestSystemTier: GuestSystemTier = input.guest_system_tier ?? "default";
   const created = await createClientSubmissionLink(
     {
       client_label: label,
@@ -647,6 +650,7 @@ export async function createClientLinkAction(input: {
       product_name: product?.nama ?? input.product_name,
       package_id: input.package_id ?? "classic-photo",
       package_name: input.package_name ?? "Paket Standar",
+      guest_system_tier: guestSystemTier,
       max_photos,
       revisions_allowed,
       active_months,
@@ -656,11 +660,47 @@ export async function createClientLinkAction(input: {
   );
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
+  const guestTierSuffix =
+    guestSystemTier === "dashboard-pro"
+      ? " + Dashboard Tamu Pro"
+      : guestSystemTier === "qr-checkin"
+      ? " + QR Check-In"
+      : "";
   return {
     ok: true,
     token: created.token,
     submission: created,
-    message: `Link pengisian untuk ${created.client_label} (${created.package_name}) berhasil dibuat (aktif ${active_months} bulan, maks. ${max_photos} foto, ${revisions_allowed}x revisi).`,
+    message: `Link pengisian untuk ${created.client_label} (${created.package_name}${guestTierSuffix}) berhasil dibuat (aktif ${active_months} bulan, maks. ${max_photos} foto, ${revisions_allowed}x revisi).`,
+  };
+}
+
+export async function updateClientGuestSystemAction(
+  id: string,
+  tier: GuestSystemTier
+): Promise<ActionResult & { submission?: ClientSubmission }> {
+  const session = await requireAdminSession();
+  const updated = await updateClientGuestSystemRecord(id, tier, session.email);
+  if (!updated) {
+    return { ok: false, message: "Data klien tidak ditemukan." };
+  }
+  revalidatePath("/gerbang-elve/panel");
+  revalidatePath(`/client/${updated.token}`);
+  revalidatePath(`/client/${updated.token}/tamu`);
+  revalidatePath(`/checkin/${updated.token}`);
+  revalidatePath(`/checkin/${updated.token}/layar`);
+  if (updated.client_slug) {
+    revalidatePath(`/${updated.client_slug}`);
+  }
+  const tierName =
+    tier === "dashboard-pro"
+      ? "Dashboard Tamu Pro"
+      : tier === "qr-checkin"
+      ? "QR Check-In"
+      : "Daftar Tamu Standar";
+  return {
+    ok: true,
+    submission: updated,
+    message: `Sistem daftar tamu untuk ${updated.client_label} diubah ke ${tierName}.`,
   };
 }
 

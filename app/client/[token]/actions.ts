@@ -2,15 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  addWalkInClientGuestByToken,
+  checkInClientGuestByToken,
   getClientSubmissionByToken,
+  resetClientGuestCheckInByToken,
   saveClientGuestsByToken,
   submitClientDataByToken,
+  toggleClientGuestSouvenirByToken,
 } from "@/lib/db/repository";
 import {
   collectCloudinaryUrls,
   deleteRemovedCloudinaryUrls,
 } from "@/lib/storage/cloudinary";
-import type { ClientGuestItem, ClientPhotoItem } from "@/lib/types";
+import type {
+  ClientGuestItem,
+  ClientPhotoItem,
+  GuestCategory,
+} from "@/lib/types";
 
 export async function submitClientPortalAction(
   token: string,
@@ -102,6 +110,104 @@ export async function saveClientGuestsAction(
     return { ok: false, message: "Link klien tidak ditemukan." };
   }
   revalidatePath(`/client/${token}/tamu`);
+  revalidatePath(`/checkin/${token}`);
+  revalidatePath(`/checkin/${token}/layar`);
+  if (updated.client_slug) {
+    revalidatePath(`/${updated.client_slug}`);
+  }
   revalidatePath("/");
   return { ok: true, message: "Daftar tamu berhasil disimpan." };
+}
+
+export async function checkInGuestAction(
+  token: string,
+  input: {
+    query: string;
+    paxCheckedIn?: number;
+    operatorName?: string;
+    claimSouvenir?: boolean;
+  }
+): Promise<{
+  ok: boolean;
+  status: "ok" | "already_checked_in" | "not_found";
+  message: string;
+  guest: ClientGuestItem | null;
+}> {
+  const res = await checkInClientGuestByToken(token, input);
+  if (res.status === "not_found" || !res.guest) {
+    return {
+      ok: false,
+      status: "not_found",
+      message: "Kode QR atau data tamu tidak ditemukan dalam daftar.",
+      guest: null,
+    };
+  }
+  revalidatePath(`/client/${token}/tamu`);
+  revalidatePath(`/checkin/${token}`);
+  revalidatePath(`/checkin/${token}/layar`);
+  return {
+    ok: true,
+    status: res.status,
+    message:
+      res.status === "already_checked_in"
+        ? `${res.guest.name} sudah tercatat check-in sebelumnya (data diperbarui).`
+        : `Selamat datang, ${res.guest.name}! Check-in berhasil dicatat.`,
+    guest: res.guest,
+  };
+}
+
+export async function toggleGuestSouvenirAction(
+  token: string,
+  guestId: string,
+  claimed: boolean
+): Promise<{ ok: boolean; message: string }> {
+  const updated = await toggleClientGuestSouvenirByToken(token, guestId, claimed);
+  if (!updated) {
+    return { ok: false, message: "Link acara tidak ditemukan." };
+  }
+  revalidatePath(`/client/${token}/tamu`);
+  revalidatePath(`/checkin/${token}`);
+  return {
+    ok: true,
+    message: claimed ? "Pengambilan suvenir tercatat." : "Status suvenir dibatalkan.",
+  };
+}
+
+export async function resetGuestCheckInAction(
+  token: string,
+  guestId: string
+): Promise<{ ok: boolean; message: string }> {
+  const updated = await resetClientGuestCheckInByToken(token, guestId);
+  if (!updated) {
+    return { ok: false, message: "Link acara tidak ditemukan." };
+  }
+  revalidatePath(`/client/${token}/tamu`);
+  revalidatePath(`/checkin/${token}`);
+  revalidatePath(`/checkin/${token}/layar`);
+  return { ok: true, message: "Status check-in tamu dikembalikan ke Belum Hadir." };
+}
+
+export async function addWalkInGuestAction(
+  token: string,
+  input: {
+    name: string;
+    phone?: string;
+    category?: GuestCategory;
+    tableNumber?: string;
+    pax?: number;
+    operatorName?: string;
+  }
+): Promise<{ ok: boolean; message: string; guest: ClientGuestItem | null }> {
+  const { guest } = await addWalkInClientGuestByToken(token, input);
+  if (!guest) {
+    return { ok: false, message: "Gagal menambahkan tamu walk-in.", guest: null };
+  }
+  revalidatePath(`/client/${token}/tamu`);
+  revalidatePath(`/checkin/${token}`);
+  revalidatePath(`/checkin/${token}/layar`);
+  return {
+    ok: true,
+    message: `Tamu walk-in "${guest.name}" berhasil ditambahkan & langsung check-in.`,
+    guest,
+  };
 }
