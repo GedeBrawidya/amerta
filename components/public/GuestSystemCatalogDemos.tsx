@@ -33,6 +33,9 @@ export function GuestSystemCatalogDemos({
     "Halo Elve, saya tertarik memesan *Paket Dashboard Tamu Pro* (Rp550rb/acara). Boleh konsultasi detailnya?"
   );
 
+  const lightLogoUrl = settings.logo_url || settings.footer_logo_url || null;
+  const darkLogoUrl = settings.footer_logo_url || settings.logo_url || null;
+
   return (
     <div className="space-y-8">
       {!compactHeader && (
@@ -66,8 +69,17 @@ export function GuestSystemCatalogDemos({
           <div className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-deep text-white">
-                  <QrCode className="h-6 w-6" />
+                <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-hairline bg-paper p-2 text-deep">
+                  {lightLogoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={lightLogoUrl}
+                      alt={settings.brand_name || "Logo"}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <QrCode className="h-6 w-6" />
+                  )}
                 </span>
                 <div>
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
@@ -156,21 +168,21 @@ export function GuestSystemCatalogDemos({
         </article>
 
         {/* CARD 2: DASHBOARD TAMU PRO */}
-        <article className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#A27A41]/45 bg-[#092119] p-6 text-[#E7DCCC] shadow-md sm:p-7">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(circle at 85% 15%, rgba(162,122,65,0.22), transparent 55%)",
-            }}
-          />
-
+        <article className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#A27A41]/40 bg-[#092119] p-6 text-[#E7DCCC] shadow-md sm:p-7">
           <div className="relative z-10 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#A27A41]/45 bg-[#A27A41]/20 text-[#A27A41]">
-                  <Crown className="h-6 w-6" />
+                <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-[#A27A41]/40 bg-white/5 p-2 text-[#A27A41]">
+                  {darkLogoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={darkLogoUrl}
+                      alt={settings.brand_name || "Logo"}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <Crown className="h-6 w-6" />
+                  )}
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
