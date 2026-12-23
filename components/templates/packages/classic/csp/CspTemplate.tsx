@@ -16,7 +16,6 @@ import {
   ChevronRight,
   Copy,
   Gift,
-  Heart,
   MapPin,
   Menu,
   MessageCircle,
@@ -1195,9 +1194,23 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                       href={ig.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
+                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/80 px-3 py-1 text-[11px] font-medium text-[#E6CA82] transition-colors hover:border-[#D4AF37] hover:bg-[#291011]"
                     >
-                      {ig.label}
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                      </svg>
+                      <span>Instagram</span>
                     </a>
                   );
                 })()}
@@ -1264,9 +1277,23 @@ export function CspTemplate({ data }: { data: InvitationData }) {
                       href={ig.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex text-xs font-medium text-[#E6CA82] underline-offset-4 hover:underline"
+                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/80 px-3 py-1 text-[11px] font-medium text-[#E6CA82] transition-colors hover:border-[#D4AF37] hover:bg-[#291011]"
                     >
-                      {ig.label}
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                      </svg>
+                      <span>Instagram</span>
                     </a>
                   );
                 })()}
@@ -2225,39 +2252,75 @@ export function CspTemplate({ data }: { data: InvitationData }) {
               onClick={() => setMenuOpen(false)}
             >
               <motion.nav
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.94 }}
-                transition={{ duration: 0.25, ease: EASE_INK }}
+                initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                transition={{ duration: 0.28, ease: EASE_INK }}
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-[300px] rounded-2xl border border-[#D4AF37]/35 bg-[#1A1515] p-6 text-center"
+                className="relative w-full max-w-[320px] overflow-hidden rounded-2xl border border-[#D4AF37]/40 bg-[#141413] px-7 py-8 text-center shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85)]"
               >
+                <div
+                  className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25"
+                  style={{
+                    backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+                  }}
+                  aria-hidden="true"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(122,27,30,0.34),transparent_62%)]"
+                  aria-hidden="true"
+                />
+                <CornerFrames subtle />
+
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Tutup menu"
-                  className="absolute top-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D4AF37]/30 text-[#E6CA82]"
+                  className="absolute top-3.5 right-3.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D4AF37]/35 bg-[#1A1515]/80 text-[#E6CA82] transition-colors hover:bg-[#7A1B1E] hover:text-[#F5ECD7]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <Heart
-                  className="mx-auto h-4 w-4 text-[#E6CA82]"
-                  aria-hidden="true"
-                />
-                <p className="mt-2 font-cinzel text-sm font-semibold tracking-wider text-[#F5ECD7]">
-                  {inv.coupleTitle}
-                </p>
-                <div className="mt-5 flex flex-col gap-2">
-                  {NAV_ITEMS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => scrollToSection(item.id)}
-                      className="rounded-lg border border-transparent py-2 text-xs font-medium uppercase tracking-[0.2em] text-[#C7B9A3] transition-colors hover:border-[#D4AF37]/30 hover:bg-[#291011] hover:text-[#F5ECD7]"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+
+                <div className="relative z-10">
+                  <img
+                    src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+                    alt="Shuang Xi"
+                    className="mx-auto h-12 w-12 object-contain opacity-95"
+                  />
+                  <p className="mt-2 font-cinzel text-base font-semibold tracking-[0.08em] text-[#F5ECD7]">
+                    {inv.coupleTitle}
+                  </p>
+                  <p className="mt-0.5 font-serif text-xs italic text-[#C7B9A3]">
+                    {inv.eventDateLabel}
+                  </p>
+
+                  <img
+                    src={CHINESE_SKETCH_ASSETS.dividerPlumKnot}
+                    alt=""
+                    className="mx-auto my-4 h-5 w-40 object-contain opacity-75"
+                    aria-hidden="true"
+                  />
+
+                  <div className="flex flex-col divide-y divide-[#D4AF37]/15">
+                    {NAV_ITEMS.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => scrollToSection(item.id)}
+                        className="group flex items-center justify-between px-3 py-2.5 text-left transition-colors hover:bg-[#291011]/70"
+                      >
+                        <span className="font-mono text-[10px] tracking-[0.2em] text-[#E6CA82]/60 group-hover:text-[#E6CA82]">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="flex-1 text-center text-xs font-medium uppercase tracking-[0.24em] text-[#F5ECD7]/85 transition-colors group-hover:text-[#E6CA82]">
+                          {item.label}
+                        </span>
+                        <span className="w-4 text-right text-[10px] text-[#E6CA82]/0 transition-colors group-hover:text-[#E6CA82]/80">
+                          ✦
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </motion.nav>
             </motion.div>
