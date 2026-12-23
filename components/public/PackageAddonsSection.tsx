@@ -586,7 +586,7 @@ export function PackageAddonsSection({
           <div
             role="tablist"
             aria-label="Pilih kategori layanan dan paket"
-            className="pkg-header-reveal flex flex-wrap items-center gap-2"
+            className="pkg-header-reveal grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
           >
             {SERVICE_TABS.map((tab) => {
               const isSelected = activeTab === tab.id;
@@ -597,7 +597,7 @@ export function PackageAddonsSection({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[40px] rounded-full border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] transition-colors ${
+                  className={`flex min-h-[42px] w-full items-center justify-center rounded-full border px-2.5 py-2 text-center font-mono text-[10px] font-medium uppercase leading-tight tracking-[0.06em] transition-colors sm:min-h-[40px] sm:w-auto sm:px-4 sm:text-[11px] sm:tracking-[0.08em] ${
                     isSelected
                       ? "border-deep bg-deep text-white shadow-sm"
                       : "border-hairline bg-paper/60 text-ink-muted hover:border-deep/40 hover:text-deep"
@@ -625,7 +625,7 @@ export function PackageAddonsSection({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                   {ADDON_CATEGORIES.map((cat) => {
                     const active = addonCategory === cat.id;
                     return (
@@ -633,7 +633,7 @@ export function PackageAddonsSection({
                         key={cat.id}
                         type="button"
                         onClick={() => setAddonCategory(cat.id)}
-                        className={`rounded-full border px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-wider transition-all ${
+                        className={`flex min-h-[38px] w-full items-center justify-center rounded-full border px-2.5 py-1.5 text-center font-mono text-[10px] font-medium uppercase leading-tight tracking-wider transition-all sm:min-h-0 sm:w-auto sm:px-4 sm:text-[11px] ${
                           active
                             ? "border-deep bg-deep text-white"
                             : "border-hairline bg-white text-deep hover:border-accent/60 hover:text-accent"
