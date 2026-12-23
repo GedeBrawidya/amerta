@@ -550,3 +550,110 @@ export const ADDONS_LIST: AddonItem[] = [
     category: "galeri",
   },
 ];
+
+export type InvitationPackageId =
+  | "classic-text"
+  | "classic-photo"
+  | "premium"
+  | "custom";
+
+export interface InvitationPackagePreset {
+  id: InvitationPackageId;
+  label: string;
+  shortLabel: string;
+  hint: string;
+  price: number;
+  features: string[];
+}
+
+function dedupeFeatures(items: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of items) {
+    const item = raw.trim();
+    if (!item) continue;
+    const key = item.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
+const classicTextHighlights = CLASSIC_VARIANTS["text-only"].highlights;
+const classicPhotoHighlights = CLASSIC_VARIANTS["with-photo"].highlights;
+const premiumTierHighlights =
+  INVITATION_TIERS.find((t) => t.id === "amerta-premium")?.highlights ?? [];
+const customTierHighlights =
+  INVITATION_TIERS.find((t) => t.id === "amerta-custom")?.highlights ?? [];
+
+export const INVITATION_PACKAGE_PRESETS: readonly InvitationPackagePreset[] = [
+  {
+    id: "classic-text",
+    label: "Elve Classic — Teks Saja",
+    shortLabel: "Classic Teks",
+    hint: "0 foto · 4 bln",
+    price: 69000,
+    features: dedupeFeatures([...BASE_FEATURES, ...classicTextHighlights]),
+  },
+  {
+    id: "classic-photo",
+    label: "Elve Classic — Dengan Foto",
+    shortLabel: "Classic Foto",
+    hint: "9 foto · 4 bln",
+    price: 129000,
+    features: dedupeFeatures([
+      ...BASE_FEATURES,
+      "Tema clean & minimalis",
+      ...classicPhotoHighlights,
+      "1x perbaikan data mandiri",
+      "Masa aktif link 4 bulan",
+    ]),
+  },
+  {
+    id: "premium",
+    label: "Elve Premium",
+    shortLabel: "Premium",
+    hint: "20 foto · 6 bln",
+    price: 159000,
+    features: dedupeFeatures([
+      ...BASE_FEATURES,
+      "Foto cover",
+      "Foto profil mempelai",
+      "Video highlight (YouTube / MP4)",
+      ...premiumTierHighlights,
+    ]),
+  },
+  {
+    id: "custom",
+    label: "Elve Custom",
+    shortLabel: "Custom",
+    hint: "Eksklusif · 1 thn",
+    price: 350000,
+    features: dedupeFeatures([
+      ...BASE_FEATURES,
+      "Foto cover",
+      "Foto profil mempelai",
+      "Video highlight (YouTube / MP4)",
+      ...premiumTierHighlights.filter(
+        (f) => !f.toLowerCase().startsWith("masa aktif link")
+      ),
+      ...customTierHighlights,
+    ]),
+  },
+] as const;
+
+export function getInvitationPackagePreset(
+  id: InvitationPackageId
+): InvitationPackagePreset {
+  return (
+    INVITATION_PACKAGE_PRESETS.find((pkg) => pkg.id === id) ??
+    INVITATION_PACKAGE_PRESETS[1]
+  );
+}
+
+export function getInvitationPackageFeatures(
+  id: InvitationPackageId
+): string[] {
+  return [...getInvitationPackagePreset(id).features];
+}

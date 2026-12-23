@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Check, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
@@ -18,6 +18,12 @@ import {
   isProductPromoActive,
   slugifyDesignName,
 } from "@/lib/catalog-logic";
+import {
+  INVITATION_PACKAGE_PRESETS,
+  getInvitationPackageFeatures,
+  getInvitationPackagePreset,
+  type InvitationPackageId,
+} from "@/lib/packages-data";
 import {
   PRODUCT_STYLES,
   type Product,
@@ -56,6 +62,7 @@ interface ProductDraftForm {
   id?: string;
   nama: string;
   slug: string;
+  packageId: InvitationPackageId;
   gaya: ProductStyle[];
   harga: string;
   promo_aktif: boolean;
@@ -89,11 +96,25 @@ function dateInputToIso(date: string, endOfDay = false): string | null {
   return Number.isNaN(value.getTime()) ? null : value.toISOString();
 }
 
+function inferPackageId(p: Product): InvitationPackageId {
+  const tier = getPackageTierLabel(p.gaya);
+  if (tier === "Elve Custom") return "custom";
+  if (tier === "Elve Premium") return "premium";
+  const fiturJoined = p.fitur.join(" ").toLowerCase();
+  const isTextOnly =
+    fiturJoined.includes("teks saja") ||
+    fiturJoined.includes("tanpa foto") ||
+    !/(foto|galeri)/i.test(fiturJoined);
+  return isTextOnly ? "classic-text" : "classic-photo";
+}
+
 function productToDraft(p: Product): ProductDraftForm {
+  const packageId = inferPackageId(p);
   return {
     id: p.id,
     nama: p.nama,
     slug: p.slug,
+    packageId,
     gaya: p.gaya,
     harga: String(p.harga),
     promo_aktif: p.promo_aktif,
@@ -108,7 +129,7 @@ function productToDraft(p: Product): ProductDraftForm {
       ? p.media
       : [{ type: "image", url: "/images/catalog-ivory-clean.jpg" }],
     deskripsi: p.deskripsi,
-    fitur: p.fitur.length ? p.fitur : [""],
+    fitur: p.fitur.length ? p.fitur : getInvitationPackageFeatures(packageId),
     link_demo: p.link_demo === "/demo/" ? `/demo/${p.slug}` : p.link_demo,
     status: p.status,
     urutan: p.urutan,
@@ -116,11 +137,13 @@ function productToDraft(p: Product): ProductDraftForm {
 }
 
 function createEmptyDraft(nextOrder: number): ProductDraftForm {
+  const defaultPkg = getInvitationPackagePreset("classic-photo");
   return {
     nama: "",
     slug: "",
-    gaya: ["jawa"],
-    harga: "149000",
+    packageId: defaultPkg.id,
+    gaya: ["clean"],
+    harga: String(defaultPkg.price),
     promo_aktif: false,
     harga_promo: "",
     promo_mulai: "",
@@ -131,9 +154,9 @@ function createEmptyDraft(nextOrder: number): ProductDraftForm {
     override_best_seller: false,
     media: [{ type: "image", url: "" }],
     deskripsi: "",
-    fitur: [""],
+    fitur: [...defaultPkg.features],
     link_demo: "",
-    status: "draft",
+    status: "published",
     urutan: nextOrder,
   };
 }
@@ -285,6 +308,7 @@ export function CatalogManagerPanel({
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [previewMode, setPreviewMode] = useState<"card" | "modal">("card");
   const [mobilePane, setMobilePane] = useState<"form" | "preview">("form");
+  const [editFiturManual, setEditFiturManual] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const isDraftDirty =
@@ -303,6 +327,7 @@ export function CatalogManagerPanel({
   const closeDraft = () => {
     setDraft(null);
     setInitialDraft(null);
+    setEditFiturManual(false);
     setMobilePane("form");
   };
 
@@ -505,60 +530,67 @@ export function CatalogManagerPanel({
                 </Field>
               </div>
 
-              <Field label="Paket undangan">
+              <Field
+                label="Paket undangan"
+                helper="Daftar fitur otomatis mengikuti paket yang dipilih."
+              >
                 <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { id: "Elve Classic", hint: "Clean" },
-                      { id: "Elve Premium", hint: "Luxury / Adat" },
-                      { id: "Elve Custom", hint: "Eksklusif" },
-                    ] as const
-                  ).map((pkg) => {
-                    const currentTier = getPackageTierLabel(draft.gaya);
-                    const active = currentTier === pkg.id;
+                  {INVITATION_PACKAGE_PRESETS.map((pkg) => {
+                    const active = draft.packageId === pkg.id;
                     return (
                       <button
                         key={pkg.id}
                         type="button"
                         aria-pressed={active}
-                        onClick={() =>
+                        onClick={() => {
+                          setEditFiturManual(false);
                           setDraft((d) => {
                             if (!d) return d;
-                            if (pkg.id === "Elve Classic") {
-                              return { ...d, gaya: ["clean"] };
-                            }
-                            if (pkg.id === "Elve Custom") {
-                              const next: ProductStyle[] = d.gaya.includes("custom")
+                            let nextGaya: ProductStyle[];
+                            if (
+                              pkg.id === "classic-text" ||
+                              pkg.id === "classic-photo"
+                            ) {
+                              nextGaya = ["clean"];
+                            } else if (pkg.id === "custom") {
+                              nextGaya = d.gaya.includes("custom")
                                 ? d.gaya
                                 : [...d.gaya, "custom"];
-                              return { ...d, gaya: next };
+                            } else {
+                              const withoutCustom = d.gaya.filter(
+                                (g) => g !== "custom"
+                              );
+                              const hasPremiumStyle = withoutCustom.some(
+                                (g) =>
+                                  g === "luxury" ||
+                                  g === "jawa" ||
+                                  g === "bali"
+                              );
+                              nextGaya = hasPremiumStyle
+                                ? withoutCustom
+                                : ["luxury", ...withoutCustom];
                             }
-                            const withoutCustom = d.gaya.filter(
-                              (g) => g !== "custom"
-                            );
-                            const hasPremiumStyle = withoutCustom.some(
-                              (g) =>
-                                g === "luxury" || g === "jawa" || g === "bali"
-                            );
-                            const nextPremium: ProductStyle[] = hasPremiumStyle
-                              ? withoutCustom
-                              : ["luxury", ...withoutCustom];
                             return {
                               ...d,
-                              gaya: nextPremium,
+                              packageId: pkg.id,
+                              gaya: nextGaya,
+                              harga: d.id ? d.harga : String(pkg.price),
+                              fitur: [...pkg.features],
                             };
-                          })
-                        }
+                          });
+                        }}
                         className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
                           active
                             ? "border-[var(--adm-primary)] bg-[var(--adm-primary)] text-white"
                             : "border-[var(--adm-border-strong)] bg-[var(--adm-surface)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
                         }`}
                       >
-                        <span>{pkg.id}</span>
+                        <span>{pkg.shortLabel}</span>
                         <span
                           className={`text-[11px] ${
-                            active ? "text-white/75" : "text-[var(--adm-text-muted)]"
+                            active
+                              ? "text-white/75"
+                              : "text-[var(--adm-text-muted)]"
                           }`}
                         >
                           ({pkg.hint})
@@ -601,7 +633,7 @@ export function CatalogManagerPanel({
                 </div>
               </Field>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Harga normal (Rp)" required>
                   <Input
                     type="number"
@@ -613,49 +645,23 @@ export function CatalogManagerPanel({
                     }
                   />
                 </Field>
-                <Field label="Jumlah terjual">
-                  <Input
-                    type="number"
-                    min={0}
-                    value={draft.jumlah_terjual}
+                <Field label="Status">
+                  <Select
+                    value={draft.status}
                     onChange={(e) =>
                       setDraft((d) =>
-                        d ? { ...d, jumlah_terjual: e.target.value } : d
+                        d
+                          ? {
+                              ...d,
+                              status: e.target.value as "draft" | "published",
+                            }
+                          : d
                       )
                     }
-                  />
-                </Field>
-                <Field label="Status & urutan">
-                  <div className="flex gap-2">
-                    <Select
-                      value={draft.status}
-                      onChange={(e) =>
-                        setDraft((d) =>
-                          d
-                            ? {
-                                ...d,
-                                status: e.target.value as "draft" | "published",
-                              }
-                            : d
-                        )
-                      }
-                    >
-                      <option value="published">Published</option>
-                      <option value="draft">Draft</option>
-                    </Select>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={draft.urutan}
-                      onChange={(e) =>
-                        setDraft((d) =>
-                          d ? { ...d, urutan: Number(e.target.value) } : d
-                        )
-                      }
-                      className="w-20 text-center"
-                      aria-label="Urutan tampil"
-                    />
-                  </div>
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                  </Select>
                 </Field>
               </div>
 
@@ -884,24 +890,95 @@ export function CatalogManagerPanel({
                 />
               </Field>
 
-              <div className="space-y-4">
-                <Field
-                  label="Daftar fitur"
-                  required
-                  helper="1 baris = 1 fitur. Paste banyak baris sekaligus di baris pertama (mis. dari WhatsApp/Notion) untuk otomatis pecah jadi beberapa baris."
-                >
-                  <FeatureListInput
-                    items={draft.fitur}
-                    required
-                    onChange={(next) =>
-                      setDraft((d) => (d ? { ...d, fitur: next } : d))
-                    }
-                  />
-                </Field>
-                <Field label="Link demo">
-                  <Input type="text" readOnly disabled value={draft.link_demo} />
-                </Field>
-              </div>
+              {(() => {
+                const activePreset = getInvitationPackagePreset(draft.packageId);
+                const cleanCurrent = draft.fitur
+                  .map((f) => f.trim())
+                  .filter(Boolean);
+                const isCustomFitur =
+                  JSON.stringify(cleanCurrent) !==
+                  JSON.stringify(activePreset.features);
+
+                return (
+                  <div className="space-y-4">
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="text-[13px] font-medium text-[var(--adm-text)]">
+                            Daftar fitur
+                          </label>
+                          <Badge tone={isCustomFitur ? "gold" : "success"}>
+                            {isCustomFitur
+                              ? `Custom · ${cleanCurrent.length} fitur`
+                              : `Otomatis: ${activePreset.shortLabel} · ${cleanCurrent.length} fitur`}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {isCustomFitur ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraft((d) =>
+                                  d
+                                    ? { ...d, fitur: [...activePreset.features] }
+                                    : d
+                                );
+                                setEditFiturManual(false);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--adm-text-muted)] transition-colors hover:bg-[var(--adm-surface-subtle)] hover:text-[var(--adm-text)]"
+                            >
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                              <span>Reset ke paket</span>
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => setEditFiturManual((v) => !v)}
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--adm-text)] transition-colors hover:bg-[var(--adm-surface-subtle)]"
+                          >
+                            {editFiturManual ? "Selesai ubah" : "Ubah manual"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {editFiturManual ? (
+                        <div className="space-y-2 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-3.5">
+                          <FeatureListInput
+                            items={draft.fitur}
+                            required
+                            onChange={(next) =>
+                              setDraft((d) => (d ? { ...d, fitur: next } : d))
+                            }
+                          />
+                          <p className="text-[12px] text-[var(--adm-text-muted)]">
+                            1 baris = 1 fitur. Paste banyak baris sekaligus di
+                            baris pertama untuk memecah otomatis.
+                          </p>
+                        </div>
+                      ) : (
+                        <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] p-3.5 sm:grid-cols-2">
+                          {cleanCurrent.map((feat, idx) => (
+                            <li
+                              key={`${feat}-${idx}`}
+                              className="flex items-start gap-2 text-[13px] text-[var(--adm-text)]"
+                            >
+                              <Check
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--adm-primary)]"
+                                aria-hidden="true"
+                              />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <Field label="Link demo">
+                      <Input type="text" readOnly disabled value={draft.link_demo} />
+                    </Field>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Right: Preview */}
@@ -1295,8 +1372,8 @@ export function CatalogManagerPanel({
                           {
                             label:
                               item.status === "published"
-                                ? "Sembunyikan"
-                                : "Tampilkan",
+                                ? "Jadikan Draft"
+                                : "Publish",
                             onClick: () =>
                               startTransition(async () => {
                                 const res = await toggleProductStatusAction(

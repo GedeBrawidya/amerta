@@ -1292,13 +1292,14 @@ export function ProductShowcasePage({
                           className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
                         >
                           {porto.cover_url && (
-                            <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
+                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-paper-alt">
                               <Image
                                 src={porto.cover_url}
                                 alt={porto.title}
                                 fill
+                                unoptimized
                                 sizes="(max-width: 768px) 100vw, 33vw"
-                                className="object-cover"
+                                className="object-cover object-top"
                               />
                             </div>
                           )}
@@ -1328,13 +1329,14 @@ export function ProductShowcasePage({
                         key={porto.title}
                         className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
                       >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-paper-alt">
                           <Image
                             src={porto.image}
                             alt={porto.title}
                             fill
+                            unoptimized
                             sizes="(max-width: 768px) 100vw, 33vw"
-                            className="object-cover"
+                            className="object-cover object-top"
                           />
                         </div>
                         <div className="p-4">

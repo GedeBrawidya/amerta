@@ -248,15 +248,15 @@ export function PortfolioManagerPanel({
                       className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-start gap-3">
-                        <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-[4px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
+                        <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-[4px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
                           {item.cover_url ? (
                             <Image
                               src={item.cover_url}
                               alt={item.title}
                               fill
                               unoptimized
-                              sizes="64px"
-                              className="object-cover"
+                              sizes="80px"
+                              className="object-cover object-top"
                             />
                           ) : null}
                         </div>
@@ -334,7 +334,7 @@ export function PortfolioManagerPanel({
                 Preview kartu portofolio
               </p>
               <div className="overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)]">
-                <div className="relative aspect-[4/3] w-full bg-[var(--adm-bg)]">
+                <div className="relative aspect-[16/10] w-full bg-[var(--adm-bg)]">
                   {coverUrl ? (
                     <Image
                       src={coverUrl}
@@ -342,7 +342,7 @@ export function PortfolioManagerPanel({
                       fill
                       unoptimized
                       sizes="360px"
-                      className="object-cover"
+                      className="object-cover object-top"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-[13px] text-[var(--adm-text-muted)]">

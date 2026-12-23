@@ -157,6 +157,18 @@ function buildSeedDataBundle() {
   };
 }
 
+function countClientsByProductId(
+  submissions: ClientSubmission[]
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const sub of submissions) {
+    const key = sub.product_id?.trim();
+    if (!key) continue;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export async function getRawDataBundle() {
   if (process.env.NEXT_PHASE === "phase-production-build") {
     return buildSeedDataBundle();
@@ -165,44 +177,54 @@ export async function getRawDataBundle() {
   const pg = getPgClient();
   if (!pg) {
     const store = await readLocalStore();
+    const clientCounts = countClientsByProductId(store.client_submissions);
     return {
       settings: store.settings,
-      products: [...store.products].sort((a, b) => a.urutan - b.urutan),
+      products: [...store.products]
+        .sort((a, b) => a.urutan - b.urutan)
+        .map((p) => ({
+          ...p,
+          jumlah_terjual: clientCounts.get(p.id) ?? 0,
+        })),
       reviews: [...store.reviews].sort((a, b) => a.urutan - b.urutan),
       faqs: [...store.faqs].sort((a, b) => a.urutan - b.urutan),
     };
   }
 
-  const settingsRows = await pg<SiteSettings[]>`
-    SELECT id, brand_name, logo_url, footer_logo_url, favicon_url, accent_color,
-           tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
-           hero_subheadline, hero_scroll_label, whatsapp_number, cta_navbar_text,
-           cta_footer_text, cta_modal_text, wa_template_general, wa_template_product,
-           keunggulan_items, footer_cta_title, instagram_url, email, service_hours,
-           copyright_text, updated_at, updated_by
-    FROM site_settings
-    WHERE id = 'default'
-    LIMIT 1
-  `;
-  const productRows = await pg<Product[]>`
-    SELECT id, nama, slug, gaya, harga, harga_promo, promo_aktif, promo_mulai,
-           promo_selesai, label_promo, featured_promo, jumlah_terjual,
-           override_best_seller, media, deskripsi, fitur, link_demo, status,
-           urutan, created_at, updated_at
-    FROM products
-    ORDER BY urutan ASC
-  `;
-  const reviewRows = await pg<ReviewItem[]>`
-    SELECT id, nama_pasangan, kota, tanggal_acara, rating, teks, foto_url,
-           urutan, is_published, created_at
-    FROM reviews
-    ORDER BY urutan ASC
-  `;
-  const faqRows = await pg<FaqItem[]>`
-    SELECT id, urutan, pertanyaan, jawaban, is_published, created_at
-    FROM faqs
-    ORDER BY urutan ASC
-  `;
+  const [store, settingsRows, productRows, reviewRows, faqRows] = await Promise.all([
+    readLocalStore(),
+    pg<SiteSettings[]>`
+      SELECT id, brand_name, logo_url, footer_logo_url, favicon_url, accent_color,
+             tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
+             hero_subheadline, hero_scroll_label, whatsapp_number, cta_navbar_text,
+             cta_footer_text, cta_modal_text, wa_template_general, wa_template_product,
+             keunggulan_items, footer_cta_title, instagram_url, email, service_hours,
+             copyright_text, updated_at, updated_by
+      FROM site_settings
+      WHERE id = 'default'
+      LIMIT 1
+    `,
+    pg<Product[]>`
+      SELECT id, nama, slug, gaya, harga, harga_promo, promo_aktif, promo_mulai,
+             promo_selesai, label_promo, featured_promo, jumlah_terjual,
+             override_best_seller, media, deskripsi, fitur, link_demo, status,
+             urutan, created_at, updated_at
+      FROM products
+      ORDER BY urutan ASC
+    `,
+    pg<ReviewItem[]>`
+      SELECT id, nama_pasangan, kota, tanggal_acara, rating, teks, foto_url,
+             urutan, is_published, created_at
+      FROM reviews
+      ORDER BY urutan ASC
+    `,
+    pg<FaqItem[]>`
+      SELECT id, urutan, pertanyaan, jawaban, is_published, created_at
+      FROM faqs
+      ORDER BY urutan ASC
+    `,
+  ]);
+  const clientCounts = countClientsByProductId(store.client_submissions);
 
   const rawSettings = settingsRows[0];
   const settings: SiteSettings = rawSettings
@@ -217,6 +239,7 @@ export async function getRawDataBundle() {
     productRows.length > 0
       ? productRows.map((row) => ({
           ...row,
+          jumlah_terjual: clientCounts.get(row.id) ?? 0,
           promo_mulai: row.promo_mulai
             ? new Date(row.promo_mulai).toISOString()
             : null,
@@ -227,7 +250,10 @@ export async function getRawDataBundle() {
           created_at: new Date(row.created_at).toISOString(),
           updated_at: new Date(row.updated_at).toISOString(),
         }))
-      : structuredClone(DEFAULT_PRODUCTS);
+      : structuredClone(DEFAULT_PRODUCTS).map((p) => ({
+          ...p,
+          jumlah_terjual: clientCounts.get(p.id) ?? 0,
+        }));
 
   const mappedReviews: ReviewItem[] =
     reviewRows.length > 0

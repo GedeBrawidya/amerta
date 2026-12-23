@@ -654,6 +654,7 @@ export async function createClientLinkAction(input: {
     },
     session.email
   );
+  invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return {
     ok: true,
@@ -854,6 +855,7 @@ export async function deleteClientLinkAction(id: string): Promise<ActionResult> 
       collectCloudinaryUrls([target.photos, target.invitation_data])
     );
   }
+  invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Link klien berhasil dihapus." };
 }
