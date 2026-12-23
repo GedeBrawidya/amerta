@@ -201,11 +201,11 @@ export function CatalogArcShowcase({
       className="relative focus:outline-none"
     >
       {/* Top Bar */}
-      <div className="relative z-30 flex flex-col items-start gap-4 sm:block sm:min-h-[88px]">
+      <div className="relative z-30 flex flex-col items-center gap-4 sm:block sm:min-h-[88px]">
         <button
           type="button"
           onClick={() => onOpenClassicView()}
-          className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-deep px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-white shadow-sm transition hover:bg-accent sm:absolute sm:top-2 sm:left-0"
+          className="hidden min-h-[40px] items-center justify-center rounded-full bg-deep px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-white shadow-sm transition hover:bg-accent sm:absolute sm:top-2 sm:left-0 sm:inline-flex"
         >
           Lihat Semua Katalog ({totalCatalogCount})
         </button>
@@ -401,53 +401,67 @@ export function CatalogArcShowcase({
       </div>
 
       {/* Bottom Controls */}
-      <div className="relative z-30 -mt-3 flex items-center justify-center gap-4 sm:-mt-4">
-        <button
-          type="button"
-          onClick={goPrev}
-          disabled={total <= 1}
-          aria-label="Tema sebelumnya"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-white text-deep shadow-xs transition hover:border-deep hover:bg-deep hover:text-white disabled:opacity-40"
-        >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-        </button>
+      <div className="relative z-30 -mt-3 flex flex-col items-center gap-3 sm:-mt-4">
+        <div className="flex items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={goPrev}
+            disabled={total <= 1}
+            aria-label="Tema sebelumnya"
+            className="hidden h-11 w-11 items-center justify-center rounded-full border border-hairline bg-white text-deep shadow-xs transition hover:border-deep hover:bg-deep hover:text-white disabled:opacity-40 sm:flex"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-        <div className="flex flex-col items-center gap-2">
-          <span className="font-mono text-xs font-semibold tracking-[0.16em] text-midnight tabular-nums">
-            {String(normalizedIndex + 1).padStart(2, "0")}{" "}
-            <span className="text-sage">/</span>{" "}
-            {String(total).padStart(2, "0")}
-          </span>
+          <div className="flex flex-col items-center gap-2">
+            <span className="font-mono text-xs font-semibold tracking-[0.16em] text-midnight tabular-nums">
+              {String(normalizedIndex + 1).padStart(2, "0")}{" "}
+              <span className="text-sage">/</span>{" "}
+              {String(total).padStart(2, "0")}
+            </span>
 
-          <div className="flex items-center gap-1.5">
-            {products.map((p, i) => {
-              const active = i === normalizedIndex;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-label={`Pilih tema ${p.nama}`}
-                  aria-current={active ? "true" : undefined}
-                  onClick={() => goToProductIndex(i)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    active
-                      ? "w-6 bg-accent"
-                      : "w-1.5 bg-sage/40 hover:bg-deep/60"
-                  }`}
-                />
-              );
-            })}
+            <div className="flex items-center gap-1.5">
+              {products.map((p, i) => {
+                const active = i === normalizedIndex;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-label={`Pilih tema ${p.nama}`}
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => goToProductIndex(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      active
+                        ? "w-6 bg-accent"
+                        : "w-1.5 bg-sage/40 hover:bg-deep/60"
+                    }`}
+                  />
+                );
+              })}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={total <= 1}
+            aria-label="Tema berikutnya"
+            className="hidden h-11 w-11 items-center justify-center rounded-full border border-hairline bg-white text-deep shadow-xs transition hover:border-deep hover:bg-deep hover:text-white disabled:opacity-40 sm:flex"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
 
+        {/* Mobile hint + CTA replacing prev/next arrows */}
+        <p className="text-[11px] text-ink-muted sm:hidden">
+          Geser kiri/kanan untuk melihat lainnya
+        </p>
         <button
           type="button"
-          onClick={goNext}
-          disabled={total <= 1}
-          aria-label="Tema berikutnya"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-white text-deep shadow-xs transition hover:border-deep hover:bg-deep hover:text-white disabled:opacity-40"
+          onClick={() => onOpenClassicView()}
+          className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-deep px-6 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-white shadow-sm transition hover:bg-accent sm:hidden"
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          Lihat Semua Katalog ({totalCatalogCount})
         </button>
       </div>
     </div>
