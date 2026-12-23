@@ -631,7 +631,7 @@ export function CsTemplate({ data }: { data: InvitationData }) {
 
       {/* Layer 2: Auspicious Clouds with silky CSS drift */}
       <div
-        className="pointer-events-none absolute top-[14%] left-1/2 w-[112%] max-w-[520px] -translate-x-1/2"
+        className="pointer-events-none absolute top-[14%] left-1/2 w-[132%] max-w-[620px] -translate-x-1/2"
         aria-hidden="true"
       >
         <motion.div
@@ -1498,7 +1498,7 @@ export function CsTemplate({ data }: { data: InvitationData }) {
             <img
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
-              className={`pointer-events-none absolute top-10 left-1/2 w-[112%] object-contain opacity-25 ${
+              className={`pointer-events-none absolute top-10 left-1/2 w-[132%] max-w-none object-contain opacity-25 ${
                 prefersReduced ? "-translate-x-1/2" : "cs-cloud-drift-centered"
               }`}
               aria-hidden="true"
@@ -1818,7 +1818,7 @@ export function CsTemplate({ data }: { data: InvitationData }) {
             <img
               src={CHINESE_SKETCH_ASSETS.clouds}
               alt=""
-              className={`pointer-events-none absolute top-24 left-1/2 z-[2] w-[112%] object-contain opacity-26 ${
+              className={`pointer-events-none absolute top-14 left-1/2 z-[2] w-[132%] max-w-none object-contain opacity-26 ${
                 prefersReduced ? "-translate-x-1/2" : "cs-cloud-drift-centered"
               }`}
               aria-hidden="true"
