@@ -7,6 +7,7 @@ import {
   parseLegacyBankText,
 } from "@/components/templates/core/gift-utils";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
+import { resolveTemplateKey } from "@/components/templates/core/template-registry";
 import {
   getClientSubmissionByToken,
   getRawDataBundle,
@@ -53,8 +54,13 @@ async function ClientPortalContent({
     .slice(0, 2)
     .join(" & ");
 
-  const slugLower = (product?.slug ?? "").toLowerCase();
-  const isBalinese = slugLower.includes("balinese") || slugLower.includes("bali");
+  const resolvedKey = resolveTemplateKey(product?.slug, product?.id);
+  const isBalinese = resolvedKey === "puri-udayana";
+  const isVillaOliva = resolvedKey === "villa-oliva";
+  const isCasaBellini = resolvedKey === "casa-bellini";
+  const isChateauSolis = resolvedKey === "chateau-solis";
+  const isChinese =
+    resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
   const akadParts = (submission.akad_info || "").split("·").map((s) => s.trim());
   const resepsiParts = (submission.resepsi_info || "").split("·").map((s) => s.trim());
 
@@ -87,14 +93,32 @@ async function ClientPortalContent({
           },
         ]
       : [],
-    akadTitle: isBalinese ? "Upacara Pawiwahan" : "Akad Nikah",
+    akadTitle: isBalinese
+      ? "Upacara Pawiwahan"
+      : isChinese
+      ? "Upacara Tea Pai & Pemberkatan"
+      : isChateauSolis
+      ? "Ceremony & Vows"
+      : isVillaOliva
+      ? "Upacara Pemberkatan & Janji Suci"
+      : isCasaBellini
+      ? "Pemberkatan & Janji Suci"
+      : "Akad Nikah",
     akadInfo: submission.akad_info || "",
     event1Enabled: true,
     event1Date: akadParts[0] || "",
     event1Time: akadParts[1] || "",
     event1Venue: akadParts[2] || "",
     event1Address: akadParts[3] || "",
-    resepsiTitle: isBalinese ? "Resepsi" : "Resepsi Pernikahan",
+    resepsiTitle: isBalinese
+      ? "Resepsi"
+      : isChateauSolis
+      ? "Sunset Reception"
+      : isVillaOliva || isCasaBellini
+      ? "Jamuan Malam & Resepsi"
+      : isChinese
+      ? "Jamuan Resepsi"
+      : "Resepsi Pernikahan",
     resepsiInfo: submission.resepsi_info || "",
     event2Enabled: true,
     event2Date: resepsiParts[0] || "",
@@ -110,6 +134,30 @@ async function ClientPortalContent({
           { hex: "#C2954E", name: "Emas Bali" },
           { hex: "#9C4A33", name: "Terakota" },
           { hex: "#E6C586", name: "Krem Emas" },
+        ]
+      : isVillaOliva
+      ? [
+          { hex: "#1B332A", name: "Forest Pine" },
+          { hex: "#2B2C2A", name: "Charcoal Noir" },
+          { hex: "#D8C7A8", name: "Champagne Silk" },
+          { hex: "#C9BEA9", name: "Warm Limestone" },
+          { hex: "#6B7E72", name: "Muted Sage" },
+        ]
+      : isCasaBellini
+      ? [
+          { hex: "#1F1916", name: "Espresso Noir" },
+          { hex: "#B56B45", name: "Terracotta Clay" },
+          { hex: "#D9C9B6", name: "Warm Sand" },
+          { hex: "#EFE7DC", name: "Porcelain Cream" },
+          { hex: "#6B6251", name: "Olive Umber" },
+        ]
+      : isChateauSolis
+      ? [
+          { hex: "#1B2A3D", name: "Coastal Navy" },
+          { hex: "#C79B52", name: "Riviera Ochre" },
+          { hex: "#EDE4D5", name: "Sunlit Linen" },
+          { hex: "#7B8D9E", name: "Slate Mist" },
+          { hex: "#B87355", name: "Warm Terracotta" },
         ]
       : [
           { hex: "#092119", name: "Obsidian Green" },

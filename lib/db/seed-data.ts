@@ -257,6 +257,83 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "urutan": 4,
     "created_at": "2026-12-24T00:00:00.000Z",
     "updated_at": "2026-12-24T00:00:00.000Z"
+  },
+  {
+    "id": "prod-casa-bellini",
+    "nama": "Casa Bellini",
+    "slug": "casa-bellini",
+    "gaya": [
+      "clean"
+    ],
+    "harga": 99000,
+    "harga_promo": 69000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Classic Teks Eropa",
+    "featured_promo": false,
+    "jumlah_terjual": 0,
+    "override_best_seller": false,
+    "media": [
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046525/03-mv-conservatory-arch.webp",
+        "alt": "Preview undangan teks Casa Bellini — European Print Zine"
+      }
+    ],
+    "deskripsi": "Undangan pernikahan digital teks saja bergaya Milanese Print Zine & Letterpress Atelier. Tipografi presisi tanpa foto, palet espresso–terracotta hangat, pembuka stempel edisi kinetik, kisah cinta empat bab, dan panduan busana palet warna interaktif.",
+    "fitur": [
+      "Teks Saja Tanpa Foto (Ringan & Cepat)",
+      "Opening Stempel Letterpress Kinetik (Issue 01–04)",
+      "Split-Screen Editorial Desktop & Mobile Viewport",
+      "Ornamen Garis SVG Eropa Minimalis",
+      "Kisah Cinta 4 Bab & Countdown Sinematik",
+      "Dress Code Bullet Warna Interaktif & RSVP Underline"
+    ],
+    "link_demo": "/demo/casa-bellini",
+    "status": "published",
+    "urutan": 5,
+    "created_at": "2026-12-24T00:00:00.000Z",
+    "updated_at": "2026-12-24T00:00:00.000Z"
+  },
+  {
+    "id": "prod-chateau-solis",
+    "nama": "Chateau Solis",
+    "slug": "chateau-solis",
+    "gaya": [
+      "clean",
+      "luxury"
+    ],
+    "harga": 149000,
+    "harga_promo": 119000,
+    "promo_aktif": true,
+    "promo_mulai": null,
+    "promo_selesai": null,
+    "label_promo": "Classic Photo Riviera",
+    "featured_promo": false,
+    "jumlah_terjual": 0,
+    "override_best_seller": false,
+    "media": [
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046527/09-mv-bg-forest-paper.webp",
+        "alt": "Preview undangan foto Chateau Solis — French Riviera 35mm Editorial"
+      }
+    ],
+    "deskripsi": "Undangan pernikahan digital Classic Photo (hingga 9 foto) bergaya French Riviera 35mm Film Editorial. Kontras navy pesisir dan alabaster hangat, preloader roll film 35mm, galeri editorial bernomor dengan Lightbox, dan dress code bullet warna.",
+    "fitur": [
+      "Classic Photo (Maksimal 9 Foto Galeri)",
+      "Opening Film-Strip 35mm Interaktif (EXP 01–06)",
+      "Split-Screen Editorial Desktop & Mobile Viewport",
+      "Galeri Bernomor 35mm + Lightbox Swipe",
+      "Dress Code Bullet Warna Interaktif & Countdown",
+      "RSVP Underline-Only & Amplop Digital"
+    ],
+    "link_demo": "/demo/chateau-solis",
+    "status": "published",
+    "urutan": 6,
+    "created_at": "2026-12-24T00:00:00.000Z",
+    "updated_at": "2026-12-24T00:00:00.000Z"
   }
 ];
 

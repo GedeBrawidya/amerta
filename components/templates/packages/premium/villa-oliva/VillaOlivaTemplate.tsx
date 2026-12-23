@@ -45,6 +45,19 @@ import {
 
 const EASE_ATELIER = [0.22, 1, 0.36, 1] as const;
 
+const PRELOADER_FRAME_SHAPES = [
+  "h-36 w-28 rounded-none",
+  "h-36 w-28 rounded-t-full",
+  "h-32 w-32 rounded-none",
+  "h-36 w-28 rounded-full",
+  "h-28 w-40 rounded-sm",
+  "h-36 w-28 rounded-b-full",
+  "h-36 w-24 rounded-full",
+  "h-32 w-32 rounded-2xl",
+  "h-32 w-32 rounded-tl-full rounded-br-full",
+  "h-32 w-32 rounded-full",
+] as const;
+
 const STAGGER_CONTAINER = {
   hidden: {},
   visible: {
@@ -454,6 +467,7 @@ export function VillaOlivaTemplate({ data }: { data: InvitationData }) {
   const [isDesktop, setIsDesktop] = useState(false);
 
   const [preloaderDone, setPreloaderDone] = useState(false);
+  const [preloaderFrameIdx, setPreloaderFrameIdx] = useState(0);
   const [opened, setOpened] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [autoScroll, setAutoScroll] = useState(false);
@@ -486,14 +500,31 @@ export function VillaOlivaTemplate({ data }: { data: InvitationData }) {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Short poetic preloader (~1.35s, skipped for reduced motion)
+  // Poetic preloader cycling through 10 distinct frame shapes (~2.6s, skipped for reduced motion)
   useEffect(() => {
     if (prefersReduced) {
       queueMicrotask(() => setPreloaderDone(true));
       return;
     }
-    const id = window.setTimeout(() => setPreloaderDone(true), 1350);
-    return () => window.clearTimeout(id);
+    const stepMs = 220;
+    const totalFrames = PRELOADER_FRAME_SHAPES.length;
+    let current = 0;
+    const intervalId = window.setInterval(() => {
+      current += 1;
+      if (current < totalFrames) {
+        setPreloaderFrameIdx(current);
+      } else {
+        window.clearInterval(intervalId);
+      }
+    }, stepMs);
+    const doneId = window.setTimeout(
+      () => setPreloaderDone(true),
+      stepMs * totalFrames + 420
+    );
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(doneId);
+    };
   }, [prefersReduced]);
 
   // Body scroll lock for mobile cover / lightbox
@@ -597,6 +628,18 @@ export function VillaOlivaTemplate({ data }: { data: InvitationData }) {
         .filter((u): u is string => Boolean(u)),
     [data.galleryPhotos]
   );
+
+  const preloaderPhotos = useMemo(() => {
+    const pool = [...galleryPhotos, coverPhoto, groomPhoto, bridePhoto].filter(
+      (u): u is string => Boolean(u)
+    );
+    return Array.from(new Set(pool));
+  }, [galleryPhotos, coverPhoto, groomPhoto, bridePhoto]);
+
+  const activePreloaderPhoto =
+    preloaderPhotos.length > 0
+      ? preloaderPhotos[preloaderFrameIdx % preloaderPhotos.length]
+      : null;
 
   const storyLeadPhoto = galleryPhotos[0] || coverPhoto;
 
@@ -997,28 +1040,31 @@ export function VillaOlivaTemplate({ data }: { data: InvitationData }) {
                       <p className="font-serif text-lg italic tracking-wide text-[#525B56]">
                         Sebuah babak baru
                       </p>
-                      <motion.div
-                        initial={{ scale: 0.85, opacity: 0.4 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ duration: 1.1, ease: EASE_ATELIER }}
-                        className="h-36 w-28 overflow-hidden border border-[#B89B6A]/50 bg-[#13221D] p-1"
-                      >
-                        {coverPhoto ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={coverPhoto}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={VILLA_OLIVA_ASSETS.conservatoryArch}
-                            alt=""
-                            className="h-full w-full object-contain object-bottom p-2"
-                          />
-                        )}
-                      </motion.div>
+                      <div className="flex h-40 w-44 items-center justify-center">
+                        <div
+                          className={`overflow-hidden border border-[#B89B6A]/55 bg-[#13221D] p-1 shadow-sm transition-all duration-200 ${PRELOADER_FRAME_SHAPES[preloaderFrameIdx]}`}
+                        >
+                          {activePreloaderPhoto ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              key={`${activePreloaderPhoto}-${preloaderFrameIdx}`}
+                              src={activePreloaderPhoto}
+                              alt=""
+                              className="h-full w-full object-cover transition-opacity duration-200"
+                              style={{
+                                borderRadius: "inherit",
+                              }}
+                            />
+                          ) : (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={VILLA_OLIVA_ASSETS.conservatoryArch}
+                              alt=""
+                              className="h-full w-full object-contain object-bottom p-2"
+                            />
+                          )}
+                        </div>
+                      </div>
                       <p className="font-serif text-lg italic tracking-wide text-[#525B56]">
                         segera dimulai
                       </p>

@@ -6,9 +6,18 @@ export type TemplateKey =
   | "puri-udayana"
   | "villa-oliva"
   | "yunshan-noir"
-  | "yunshan-pavilion";
+  | "yunshan-pavilion"
+  | "casa-bellini"
+  | "chateau-solis";
 
-export interface RegisteredTemplate {
+export interface TemplateCapabilities {
+  defaultMaxPhotos: number;
+  supportsCoverVideo: boolean;
+  supportsDressCode: boolean;
+  supportsStoryPhotos: boolean;
+}
+
+export interface RegisteredTemplate extends TemplateCapabilities {
   key: TemplateKey;
   label: string;
   packageTier: TemplatePackageTier;
@@ -29,6 +38,10 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["aruna-atelier", "svara-editorial", "svara"],
     productIds: ["prod-svara-editorial"],
+    defaultMaxPhotos: 20,
+    supportsCoverVideo: true,
+    supportsDressCode: true,
+    supportsStoryPhotos: true,
   },
   {
     key: "sekar-kedaton",
@@ -36,6 +49,10 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["sekar-kedaton", "kraton-storybook", "royal-javanese"],
     productIds: ["prod-kraton-storybook"],
+    defaultMaxPhotos: 20,
+    supportsCoverVideo: true,
+    supportsDressCode: true,
+    supportsStoryPhotos: true,
   },
   {
     key: "puri-udayana",
@@ -43,6 +60,10 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["puri-udayana", "balinese-heritage", "royal-balinese-heritage"],
     productIds: ["prod-royal-balinese-heritage"],
+    defaultMaxPhotos: 20,
+    supportsCoverVideo: false,
+    supportsDressCode: true,
+    supportsStoryPhotos: true,
   },
   {
     key: "villa-oliva",
@@ -50,6 +71,10 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "premium",
     slugs: ["villa-oliva", "maison-verre"],
     productIds: ["prod-villa-oliva"],
+    defaultMaxPhotos: 20,
+    supportsCoverVideo: false,
+    supportsDressCode: true,
+    supportsStoryPhotos: false,
   },
   {
     key: "yunshan-noir",
@@ -57,6 +82,10 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "classic",
     slugs: ["yunshan-noir", "cs", "chinese-classic"],
     productIds: ["prod-cs", "prod-chinese-classic"],
+    defaultMaxPhotos: 0,
+    supportsCoverVideo: false,
+    supportsDressCode: false,
+    supportsStoryPhotos: false,
   },
   {
     key: "yunshan-pavilion",
@@ -64,6 +93,32 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     packageTier: "classic",
     slugs: ["yunshan-pavilion", "csp", "chinese-classic-photo"],
     productIds: ["prod-csp", "prod-chinese-classic-photo"],
+    defaultMaxPhotos: 9,
+    supportsCoverVideo: false,
+    supportsDressCode: false,
+    supportsStoryPhotos: false,
+  },
+  {
+    key: "casa-bellini",
+    label: "Casa Bellini",
+    packageTier: "classic",
+    slugs: ["casa-bellini"],
+    productIds: ["prod-casa-bellini"],
+    defaultMaxPhotos: 0,
+    supportsCoverVideo: false,
+    supportsDressCode: true,
+    supportsStoryPhotos: false,
+  },
+  {
+    key: "chateau-solis",
+    label: "Chateau Solis",
+    packageTier: "classic",
+    slugs: ["chateau-solis"],
+    productIds: ["prod-chateau-solis"],
+    defaultMaxPhotos: 9,
+    supportsCoverVideo: false,
+    supportsDressCode: true,
+    supportsStoryPhotos: false,
   },
 ] as const;
 
@@ -86,6 +141,34 @@ export function resolveTemplateKey(
   }
 
   return null;
+}
+
+export function getTemplateCapabilities(
+  key: TemplateKey | null
+): TemplateCapabilities {
+  if (!key) {
+    return {
+      defaultMaxPhotos: 20,
+      supportsCoverVideo: false,
+      supportsDressCode: true,
+      supportsStoryPhotos: false,
+    };
+  }
+  const found = ACTIVE_TEMPLATES.find((tpl) => tpl.key === key);
+  if (!found) {
+    return {
+      defaultMaxPhotos: 20,
+      supportsCoverVideo: false,
+      supportsDressCode: true,
+      supportsStoryPhotos: false,
+    };
+  }
+  return {
+    defaultMaxPhotos: found.defaultMaxPhotos,
+    supportsCoverVideo: found.supportsCoverVideo,
+    supportsDressCode: found.supportsDressCode,
+    supportsStoryPhotos: found.supportsStoryPhotos,
+  };
 }
 
 export function hasTemplateInCode(

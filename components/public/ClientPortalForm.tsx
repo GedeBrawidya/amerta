@@ -37,7 +37,7 @@ export function ClientPortalForm({
   );
   const [photos, setPhotos] = useState<ClientPhotoItem[]>(submission.photos);
 
-  const maxPhotos = submission.max_photos || 20;
+  const maxPhotos = submission.max_photos ?? 20;
   const revisionsAllowed = submission.revisions_allowed || 1;
   const revisionsUsed = submission.revisions_used || 0;
   const isSubmitted = submission.status === "submitted";

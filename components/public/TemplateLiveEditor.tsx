@@ -27,7 +27,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
-import { resolveTemplateKey } from "@/components/templates/core/template-registry";
+import {
+  getTemplateCapabilities,
+  resolveTemplateKey,
+} from "@/components/templates/core/template-registry";
 import {
   formatBankAccountLegacyText,
   parseLegacyBankText,
@@ -332,16 +335,16 @@ export function TemplateLiveEditor({
   } | null>(null);
 
   const resolvedTemplateKey = resolveTemplateKey(templateSlug);
-  const isChineseNoPhoto = resolvedTemplateKey === "yunshan-noir";
-  const isChinesePhoto = resolvedTemplateKey === "yunshan-pavilion";
-  const maxPhotos =
-    submission?.max_photos ??
-    (isChineseNoPhoto ? 0 : isChinesePhoto ? 9 : 20);
-  const coverUsed = coverMediaType === "photo" && uploadedCoverUrl ? 1 : 0;
+  const capabilities = getTemplateCapabilities(resolvedTemplateKey);
+  const maxPhotos = submission?.max_photos ?? capabilities.defaultMaxPhotos;
+  const effectiveCoverMediaType = capabilities.supportsCoverVideo
+    ? coverMediaType
+    : "photo";
+  const coverUsed = effectiveCoverMediaType === "photo" && uploadedCoverUrl ? 1 : 0;
   const coupleUsed = (uploadedGroomUrl ? 1 : 0) + (uploadedBrideUrl ? 1 : 0);
-  const storyUsed = data.loveStories.filter((s) =>
-    Boolean(s.photo?.trim())
-  ).length;
+  const storyUsed = capabilities.supportsStoryPhotos
+    ? data.loveStories.filter((s) => Boolean(s.photo?.trim())).length
+    : 0;
   const totalPhotosUsed = coverUsed + coupleUsed + storyUsed + photos.length;
   const remainingPhotoQuota = Math.max(0, maxPhotos - totalPhotosUsed);
   const photoQuotaPct =
@@ -684,6 +687,7 @@ export function TemplateLiveEditor({
   const handleSave = async () => {
     if (mode === "demo" || isLocked || !submission) return;
     if (
+      capabilities.supportsCoverVideo &&
       coverMediaType === "video" &&
       !/youtu\.be|youtube\.com/i.test(data.videoUrl ?? "")
     ) {
@@ -1385,7 +1389,7 @@ export function TemplateLiveEditor({
                         theme={theme}
                       />
 
-                      {mode === "client" && maxPhotos > 0 && (
+                      {mode === "client" && maxPhotos > 0 && capabilities.supportsStoryPhotos && (
                         <div className="pt-1">
                           {story.photo ? (
                             <div className="flex items-center gap-3">
@@ -1433,6 +1437,7 @@ export function TemplateLiveEditor({
                   ))}
                 </div>
 
+                {capabilities.supportsDressCode && (
                 <FormSection title="Dress Code / Palet Warna" theme={theme}>
                   <FieldInput
                     label="Judul Bagian Warna"
@@ -1528,6 +1533,7 @@ export function TemplateLiveEditor({
                     theme={theme}
                   />
                 </FormSection>
+                )}
 
                 <FormSection title="Hadiah & Amplop Digital" theme={theme}>
                   {(() => {
@@ -1899,40 +1905,42 @@ export function TemplateLiveEditor({
 
                     {/* 1. Cover / Hero */}
                     <FormSection title="1. Cover / Hero (Kiri Desktop)" theme={theme}>
-                      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-black/5 p-1 text-xs">
-                        <button
-                          type="button"
-                          disabled={isLocked}
-                          onClick={() => setCoverMediaType("photo")}
-                          className={`min-h-[36px] rounded-lg font-semibold transition ${
-                            coverMediaType === "photo"
-                              ? theme.tabActive
-                              : theme.tabInactive
-                          }`}
-                        >
-                          Foto (1 slot)
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isLocked}
-                          onClick={() => {
-                            setCoverMediaType("video");
-                            if (uploadedCoverUrl) {
-                              setUploadedCoverUrl("");
-                              updateField("coverPhoto", initialData.coverPhoto);
-                            }
-                          }}
-                          className={`min-h-[36px] rounded-lg font-semibold transition ${
-                            coverMediaType === "video"
-                              ? theme.tabActive
-                              : theme.tabInactive
-                          }`}
-                        >
-                          Video YT (0 slot)
-                        </button>
-                      </div>
+                      {capabilities.supportsCoverVideo && (
+                        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-black/5 p-1 text-xs">
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => setCoverMediaType("photo")}
+                            className={`min-h-[36px] rounded-lg font-semibold transition ${
+                              coverMediaType === "photo"
+                                ? theme.tabActive
+                                : theme.tabInactive
+                            }`}
+                          >
+                            Foto (1 slot)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => {
+                              setCoverMediaType("video");
+                              if (uploadedCoverUrl) {
+                                setUploadedCoverUrl("");
+                                updateField("coverPhoto", initialData.coverPhoto);
+                              }
+                            }}
+                            className={`min-h-[36px] rounded-lg font-semibold transition ${
+                              coverMediaType === "video"
+                                ? theme.tabActive
+                                : theme.tabInactive
+                            }`}
+                          >
+                            Video YT (0 slot)
+                          </button>
+                        </div>
+                      )}
 
-                      {coverMediaType === "video" ? (
+                      {capabilities.supportsCoverVideo && coverMediaType === "video" ? (
                         <FieldInput
                           label="Link YouTube Wajib (hemat 1 kuota foto)"
                           value={data.videoUrl ?? ""}

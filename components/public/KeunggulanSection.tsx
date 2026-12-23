@@ -49,12 +49,15 @@ function resolveKeunggulanPreviews(products: Product[]): string[] {
 
   // Card 1 ("Mulai Rp69rb"): latest no-photo / classic-text catalog item (fallback lowest price)
   const noPhotoCandidate =
-    byNewest.find(
-      (p) =>
-        resolveTemplateKey(p.slug, p.id) === "yunshan-noir" ||
+    byNewest.find((p) => {
+      const key = resolveTemplateKey(p.slug, p.id);
+      return (
+        key === "yunshan-noir" ||
+        key === "casa-bellini" ||
         p.fitur.join(" ").toLowerCase().includes("teks saja") ||
         p.fitur.join(" ").toLowerCase().includes("tanpa foto")
-    ) ?? [...byNewest].sort((a, b) => a.harga - b.harga)[0];
+      );
+    }) ?? [...byNewest].sort((a, b) => a.harga - b.harga)[0];
 
   // Card 2 ("Jadi 10 Menit"): most sold catalog item (excluding Card 1 if possible)
   const bestSellerCandidate =
