@@ -5,9 +5,9 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-function isCatalogFlowPath(path: string): boolean {
+function isDemoFlowPath(path: string): boolean {
   const clean = path.split("?")[0]?.split("#")[0] ?? "";
-  return clean === "/catalog" || clean.startsWith("/catalog/") || clean === "/demo" || clean.startsWith("/demo/");
+  return clean === "/demo" || clean.startsWith("/demo/");
 }
 
 export function PageTransitionLoader({
@@ -20,7 +20,7 @@ export function PageTransitionLoader({
   const pathname = usePathname();
   const router = useRouter();
   const pathnameRef = useRef(pathname);
-  const [visible, setVisible] = useState(() => !isCatalogFlowPath(pathname));
+  const [visible, setVisible] = useState(() => !isDemoFlowPath(pathname));
 
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<HTMLDivElement | null>(null);
@@ -122,9 +122,9 @@ export function PageTransitionLoader({
     });
   }, []);
 
-  // Run once on initial page load / refresh (skip on catalog / demo flow)
+  // Run once on initial page load / refresh (skip on demo flow)
   useEffect(() => {
-    if (isCatalogFlowPath(pathnameRef.current)) {
+    if (isDemoFlowPath(pathnameRef.current)) {
       setVisible(false);
       return;
     }
@@ -177,10 +177,10 @@ export function PageTransitionLoader({
       if (resolved.origin !== window.location.origin) return;
       if (resolved.pathname === window.location.pathname) return;
 
-      // Skip green curtain completely for catalog / demo navigation
+      // Skip green curtain completely for demo navigation (keep it for catalog menu)
       if (
-        isCatalogFlowPath(window.location.pathname) ||
-        isCatalogFlowPath(resolved.pathname)
+        isDemoFlowPath(window.location.pathname) ||
+        isDemoFlowPath(resolved.pathname)
       ) {
         return;
       }
@@ -215,8 +215,8 @@ export function PageTransitionLoader({
       if (!href) return;
 
       if (
-        isCatalogFlowPath(pathnameRef.current) ||
-        isCatalogFlowPath(href)
+        isDemoFlowPath(pathnameRef.current) ||
+        isDemoFlowPath(href)
       ) {
         router.push(href);
         if (!href.includes("#")) {
@@ -261,7 +261,7 @@ export function PageTransitionLoader({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [visible, skipCurtain]);
 
-  if (!visible || isCatalogFlowPath(pathname)) {
+  if (!visible || isDemoFlowPath(pathname)) {
     return null;
   }
 
