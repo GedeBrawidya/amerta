@@ -24,7 +24,14 @@ import {
   Play,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
 import {
   buildGiftConfirmWaUrl,
@@ -45,18 +52,10 @@ import {
 
 const EASE_KRATON = [0.22, 1, 0.36, 1] as const;
 
-const STAGGER_CONTAINER = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.09 } },
-};
-
-const FADE_UP_ITEM = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.75, ease: EASE_KRATON },
-  },
+type ViewportOption = {
+  root?: RefObject<Element | null>;
+  once: true;
+  amount: number;
 };
 
 const NAV_ITEMS = [
@@ -177,7 +176,6 @@ function useGamelanSlendro(audioUrl?: string) {
       const ctx = new AudioCtx();
       ctxRef.current = ctx;
 
-      // Approximate slendro: 5 near-equal divisions of the octave
       const base = 220;
       const scale = [0, 1, 2, 3, 4].map((k) => base * Math.pow(2, k / 5));
       const pattern = [2, 4, 3, 1, 2, 0, 1, 3, 4, 2, 3, 1];
@@ -302,7 +300,14 @@ function PayungSusunSketch({ className = "" }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <line x1="60" y1="18" x2="60" y2="218" stroke="currentColor" strokeWidth="1.4" />
+      <line
+        x1="60"
+        y1="18"
+        x2="60"
+        y2="218"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
       {[0, 1, 2].map((tier) => {
         const y = 34 + tier * 26;
         const half = 22 + tier * 12;
@@ -330,29 +335,93 @@ function PayungSusunSketch({ className = "" }: { className?: string }) {
 function PayungPair({
   className = "",
   tone = "light",
-  inset = false,
+  mode = "inview",
+  opened = false,
+  viewport,
+  delay = 0.5,
+  targetOpacity = 0.9,
 }: {
   className?: string;
   tone?: "light" | "dark";
-  inset?: boolean;
+  mode?: "hero" | "inview";
+  opened?: boolean;
+  viewport?: ViewportOption;
+  delay?: number;
+  targetOpacity?: number;
 }) {
   const prefersReduced = useReducedMotion();
   const color = tone === "light" ? "text-[#9E7D3F]" : "text-[#C5A059]";
+
+  const leftEnterProps =
+    mode === "hero"
+      ? {
+          initial: prefersReduced ? false : { opacity: 0, x: -24 },
+          animate:
+            prefersReduced || opened
+              ? { opacity: targetOpacity, x: 0 }
+              : { opacity: 0, x: -24 },
+          transition: { duration: 0.95, delay, ease: EASE_KRATON },
+        }
+      : {
+          initial: prefersReduced ? false : { opacity: 0, x: -24 },
+          whileInView: { opacity: targetOpacity, x: 0 },
+          viewport,
+          transition: { duration: 0.95, delay, ease: EASE_KRATON },
+        };
+
+  const rightEnterProps =
+    mode === "hero"
+      ? {
+          initial: prefersReduced ? false : { opacity: 0, x: 24 },
+          animate:
+            prefersReduced || opened
+              ? { opacity: targetOpacity, x: 0 }
+              : { opacity: 0, x: 24 },
+          transition: { duration: 0.95, delay, ease: EASE_KRATON },
+        }
+      : {
+          initial: prefersReduced ? false : { opacity: 0, x: 24 },
+          whileInView: { opacity: targetOpacity, x: 0 },
+          viewport,
+          transition: { duration: 0.95, delay, ease: EASE_KRATON },
+        };
+
   return (
-    <div className={`pointer-events-none absolute inset-x-0 bottom-0 ${className}`}>
+    <div
+      className={`pointer-events-none absolute inset-x-0 bottom-0 ${className}`}
+    >
       <motion.div
-        className={`absolute ${inset ? "left-[10%]" : "-left-4"} bottom-0 h-44 w-24 origin-bottom ${color}`}
-        animate={prefersReduced ? undefined : { rotate: [-0.8, 0.8, -0.8] }}
-        transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+        {...leftEnterProps}
+        className={`absolute -left-6 bottom-0 h-44 w-24 ${color}`}
       >
-        <PayungSusunSketch className="h-full w-full opacity-80" />
+        <motion.div
+          className="h-full w-full origin-bottom"
+          animate={prefersReduced ? undefined : { rotate: [-0.8, 0.8, -0.8] }}
+          transition={{
+            duration: 8,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: "easeInOut",
+          }}
+        >
+          <PayungSusunSketch className="h-full w-full" />
+        </motion.div>
       </motion.div>
+
       <motion.div
-        className={`absolute ${inset ? "right-[10%]" : "-right-4"} bottom-0 h-44 w-24 origin-bottom -scale-x-100 ${color}`}
-        animate={prefersReduced ? undefined : { rotate: [0.8, -0.8, 0.8] }}
-        transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+        {...rightEnterProps}
+        className={`absolute -right-6 bottom-0 h-44 w-24 ${color}`}
       >
-        <PayungSusunSketch className="h-full w-full opacity-80" />
+        <motion.div
+          className="h-full w-full origin-bottom -scale-x-100"
+          animate={prefersReduced ? undefined : { rotate: [0.8, -0.8, 0.8] }}
+          transition={{
+            duration: 8,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: "easeInOut",
+          }}
+        >
+          <PayungSusunSketch className="h-full w-full" />
+        </motion.div>
       </motion.div>
     </div>
   );
@@ -361,17 +430,33 @@ function PayungPair({
 function MelatiDivider({
   dark = false,
   className = "",
+  viewport,
+  heroTrigger,
+  delay = 0,
 }: {
   dark?: boolean;
   className?: string;
+  viewport?: ViewportOption;
+  heroTrigger?: boolean;
+  delay?: number;
 }) {
   const prefersReduced = useReducedMotion();
+  const isHero = heroTrigger !== undefined;
   return (
     <motion.div
       initial={prefersReduced ? false : { opacity: 0, scaleX: 0 }}
-      whileInView={{ opacity: 1, scaleX: 1 }}
-      viewport={{ once: true, amount: 0.4 }}
-      transition={{ duration: 0.9, ease: EASE_KRATON }}
+      {...(isHero
+        ? {
+            animate:
+              prefersReduced || heroTrigger
+                ? { opacity: 1, scaleX: 1 }
+                : { opacity: 0, scaleX: 0 },
+          }
+        : {
+            whileInView: { opacity: 1, scaleX: 1 },
+            viewport: viewport ?? { once: true, amount: 0.16 },
+          })}
+      transition={{ duration: 0.75, delay, ease: EASE_KRATON }}
       className={`mx-auto flex origin-center items-center justify-center ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -379,8 +464,10 @@ function MelatiDivider({
         src={NILA_PENDOPO_ASSETS.melatiDivider}
         alt=""
         aria-hidden="true"
-        className={`pointer-events-none h-6 w-auto max-w-[200px] select-none object-contain ${
-          dark ? "brightness-0 invert opacity-45" : "opacity-75 mix-blend-multiply"
+        className={`pointer-events-none h-4 w-36 select-none object-contain ${
+          dark
+            ? "brightness-0 invert opacity-50"
+            : "opacity-80 mix-blend-multiply"
         }`}
       />
     </motion.div>
@@ -413,37 +500,61 @@ function GebyokPortrait({
   photoUrl,
   alt,
   maxWidth = "max-w-[270px]",
+  viewport,
+  variant = "dark",
 }: {
   photoUrl: string | null;
   alt: string;
   maxWidth?: string;
+  viewport?: ViewportOption;
+  variant?: "dark" | "light";
 }) {
+  const prefersReduced = useReducedMotion();
   return (
-    <div
-      className={`relative mx-auto aspect-[3/5] w-full ${maxWidth}`}
-    >
-      {/* Photo sits behind the transparent gate, clipped cleanly inside its arched opening */}
-      <div className="absolute inset-x-[20%] bottom-[11%] top-[14%] overflow-hidden rounded-t-full bg-[#1B2638]">
+    <div className={`relative mx-auto aspect-[3/4] w-full ${maxWidth}`}>
+      {/* Photo sits sharply inside the Gebyok arched opening */}
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, scale: 1.05 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={viewport ?? { once: true, amount: 0.16 }}
+        transition={{ duration: 0.95, ease: EASE_KRATON }}
+        className={`absolute inset-x-[17.5%] bottom-[1%] top-[16.5%] overflow-hidden rounded-t-[110px] ${
+          variant === "dark" ? "bg-[#1B2638]" : "bg-[#E7DEC8]"
+        }`}
+      >
         {photoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={photoUrl}
             alt={alt}
-            className="h-full w-full object-cover object-center"
+            className="h-full w-full object-cover object-top opacity-100"
           />
         ) : (
-          <div className="flex h-full w-full items-end justify-center pb-6">
-            <GununganMark className="h-20" dark opacity="opacity-70" />
-          </div>
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={viewport ?? { once: true, amount: 0.16 }}
+            transition={{ duration: 0.85, ease: EASE_KRATON }}
+            className="flex h-full w-full items-center justify-center pb-4"
+          >
+            <GununganMark
+              className="h-20"
+              dark={variant === "dark"}
+              opacity="opacity-75"
+            />
+          </motion.div>
         )}
-      </div>
-      {/* Transparent Gebyok carving directly over dark indigo (no white box) */}
+      </motion.div>
+
+      {/* Gebyok carving with exact aspect ratio (never stretched) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={NILA_PENDOPO_ASSETS.gebyokFrame}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill brightness-110 contrast-105"
+        className={`pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-contain ${
+          variant === "dark" ? "brightness-110 contrast-105" : ""
+        }`}
       />
     </div>
   );
@@ -500,6 +611,16 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
   const [activeDressIdx, setActiveDressIdx] = useState(0);
 
   const audio = useGamelanSlendro(data.audioUrl);
+
+  // Desktop-safe viewport for inner scroll container
+  const viewport: ViewportOption = useMemo(
+    () => ({
+      root: isDesktop ? scrollContainerRef : undefined,
+      once: true,
+      amount: 0.16,
+    }),
+    [isDesktop]
+  );
 
   const [queryGuest, setQueryGuest] = useState<string | null>(null);
   useEffect(() => {
@@ -572,7 +693,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
     container: isDesktop ? scrollContainerRef : undefined,
     offset: ["start start", "end start"],
   });
-  const mountainsY = useTransform(
+  const mountainsParallaxY = useTransform(
     heroProgress,
     [0, 1],
     [0, prefersReduced ? 0 : 28]
@@ -600,12 +721,15 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
 
   const eventYear = useMemo(() => {
     const d = new Date(targetDateIso);
-    const y = Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
+    const y = Number.isNaN(d.getTime())
+      ? new Date().getFullYear()
+      : d.getFullYear();
     const s = String(y).padStart(4, "0");
     return { left: s.slice(0, 2), right: s.slice(2, 4) };
   }, [targetDateIso]);
 
   const coverPhoto = sanitizePhotoUrl(data.coverPhoto);
+  const hasCoverPhoto = Boolean(coverPhoto);
   const groomPhoto = sanitizePhotoUrl(data.groomPhoto);
   const bridePhoto = sanitizePhotoUrl(data.bridePhoto);
   const hasDistinctPortraits = Boolean(
@@ -753,7 +877,8 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
     emptyBlank ? [] : [...INITIAL_NILA_PENDOPO_GUESTBOOK]
   );
   const [formName, setFormName] = useState(
-    queryGuest || (data.guestName !== "Bapak/Ibu/Saudara/i" ? data.guestName : "")
+    queryGuest ||
+      (data.guestName !== "Bapak/Ibu/Saudara/i" ? data.guestName : "")
   );
   const [formAttendance, setFormAttendance] = useState<"Hadir" | "Berhalangan">(
     "Hadir"
@@ -816,7 +941,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
       return;
     }
     setPhase("opening");
-    window.setTimeout(() => setPhase("opened"), 1250);
+    window.setTimeout(() => setPhase("opened"), 1200);
   };
 
   const handleCopy = async (text: string, key: string, label: string) => {
@@ -905,6 +1030,18 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
     backgroundImage: `url(${NILA_PENDOPO_ASSETS.bgIndigoPaper})`,
   };
 
+  // Helper props for hero stagger (waits until opened === true)
+  const heroAnim = (
+    initial: Record<string, number>,
+    target: Record<string, number>,
+    duration: number,
+    delay: number
+  ) => ({
+    initial: prefersReduced ? false : initial,
+    animate: prefersReduced || opened ? target : initial,
+    transition: { duration, delay, ease: EASE_KRATON },
+  });
+
   return (
     <div className="min-h-screen w-full bg-[#141D2B] font-dm-sans text-[#182334] lg:flex lg:h-screen lg:overflow-hidden">
       {/* Desktop Left Showcase Panel */}
@@ -939,7 +1076,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
           src={NILA_PENDOPO_ASSETS.gebyokFrame}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill brightness-0 invert opacity-25"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain brightness-0 invert opacity-20"
         />
 
         <div className="relative z-10 max-w-xl px-14 text-center">
@@ -975,14 +1112,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
           />
         )}
 
-        {/* Scene 0 — Theatrical Curtain Cover */}
+        {/* Scene 0 — Theatrical Curtain Cover (on-mount entrance, then parts on click) */}
         {phase !== "opened" && (
           <div
             className={`fixed inset-0 z-50 overflow-hidden lg:absolute ${
               phase === "opening" ? "pointer-events-none" : ""
             }`}
           >
-            {/* Cover paper (fades to reveal Hero behind) */}
+            {/* Cover paper */}
             <motion.div
               className="absolute inset-0 bg-[#F4EFE4]"
               initial={{ opacity: 1 }}
@@ -995,12 +1132,19 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               />
             </motion.div>
 
-            {/* Curtains — anchored top-0 bottom-0 on both edges */}
+            {/* Left Curtain Drape */}
             <motion.div
               className="absolute bottom-0 left-0 top-0 z-10 w-[44%]"
-              initial={{ x: 0 }}
-              animate={{ x: phase === "opening" ? "-105%" : 0 }}
-              transition={{ duration: 1.15, ease: EASE_KRATON }}
+              initial={prefersReduced ? false : { opacity: 0, x: -18 }}
+              animate={
+                phase === "opening"
+                  ? { opacity: 1, x: "-105%" }
+                  : { opacity: 1, x: 0 }
+              }
+              transition={{
+                duration: phase === "opening" ? 1.1 : 0.85,
+                ease: EASE_KRATON,
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -1010,11 +1154,20 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 className="h-full w-full select-none object-cover object-right"
               />
             </motion.div>
+
+            {/* Right Curtain Drape */}
             <motion.div
               className="absolute bottom-0 right-0 top-0 z-10 w-[44%]"
-              initial={{ x: 0 }}
-              animate={{ x: phase === "opening" ? "105%" : 0 }}
-              transition={{ duration: 1.15, ease: EASE_KRATON }}
+              initial={prefersReduced ? false : { opacity: 0, x: 18 }}
+              animate={
+                phase === "opening"
+                  ? { opacity: 1, x: "105%" }
+                  : { opacity: 1, x: 0 }
+              }
+              transition={{
+                duration: phase === "opening" ? 1.1 : 0.85,
+                ease: EASE_KRATON,
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -1038,16 +1191,33 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#9E7D3F]">
                   Ngunduh Mantu · The Wedding Of
                 </p>
-                <div className="mt-4">
-                  <GununganMark className="h-14" dark={false} opacity="opacity-90" />
-                </div>
+                <motion.div
+                  initial={
+                    prefersReduced ? false : { opacity: 0, y: 16, scale: 0.94 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.85, delay: 0.1, ease: EASE_KRATON }}
+                  className="mt-4"
+                >
+                  <GununganMark
+                    className="h-14"
+                    dark={false}
+                    opacity="opacity-90"
+                  />
+                </motion.div>
               </div>
 
               <div className="flex flex-col items-center">
                 <motion.div
-                  initial={prefersReduced ? false : { opacity: 0, x: 10 }}
-                  animate={{ opacity: 0.92, x: 0 }}
-                  transition={{ duration: 1.2, ease: EASE_KRATON }}
+                  initial={
+                    prefersReduced ? false : { opacity: 0, y: 16, scale: 0.94 }
+                  }
+                  animate={{ opacity: 0.92, y: 0, scale: 1 }}
+                  transition={{
+                    duration: 0.85,
+                    delay: 0.18,
+                    ease: EASE_KRATON,
+                  }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -1058,14 +1228,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                   />
                 </motion.div>
                 <motion.h1
-                  initial={
-                    prefersReduced
-                      ? false
-                      : { opacity: 0, letterSpacing: "0.18em" }
-                  }
-                  animate={{ opacity: 1, letterSpacing: "0.06em" }}
-                  transition={{ duration: 1.4, ease: EASE_KRATON }}
-                  className="mt-5 font-cinzel text-[2rem] leading-tight text-[#182334]"
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.95,
+                    delay: 0.25,
+                    ease: EASE_KRATON,
+                  }}
+                  className="mt-5 font-cinzel text-[2rem] leading-tight tracking-[0.06em] text-[#182334]"
                 >
                   {coupleTitle}
                 </motion.h1>
@@ -1097,113 +1267,242 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
         )}
 
         <main className="relative w-full">
-          {/* Scene 1 — 4-Layer Keraton Hero */}
+          {/* Scene 1 — Clean Non-Overlapping Flex-Column Hero (triggers on opened === true) */}
           <section
             id="np-hero"
             ref={heroSectionRef}
-            className="relative h-[100dvh] w-full overflow-hidden bg-[#F4EFE4] text-center text-[#182334]"
+            className="relative flex min-h-[100dvh] w-full flex-col items-center justify-between overflow-hidden bg-[#F4EFE4] px-6 pb-24 pt-16 text-center text-[#182334]"
           >
             <div
               className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
               style={ivoryTexture}
             />
-            {/* Back Layer A — Soft cover photo (behind mountains, joglo, and gate) */}
-            {coverPhoto && (
-              <div className="pointer-events-none absolute inset-x-[10%] bottom-0 top-[8%] z-0 overflow-hidden rounded-t-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={coverPhoto}
-                  alt=""
+
+            {hasCoverPhoto ? (
+              /* MODE A: GEBYOK + SHARP PHOTO ONLY (NO mountains, NO joglo, NO fog) */
+              <>
+                {/* Zone 1 — Header Typography */}
+                <div className="relative z-10 flex flex-col items-center">
+                  <motion.p
+                    {...heroAnim({ opacity: 0, y: 12 }, { opacity: 1, y: 0 }, 0.65, 0.08)}
+                    className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]"
+                  >
+                    The Wedding of
+                  </motion.p>
+                  <motion.h1
+                    {...heroAnim({ opacity: 0, y: 16 }, { opacity: 1, y: 0 }, 0.8, 0.16)}
+                    className="mt-2 font-cinzel text-[1.95rem] leading-[1.12] tracking-[0.06em] text-[#182334]"
+                  >
+                    {coupleTitle}
+                  </motion.h1>
+                  <MelatiDivider
+                    className="mt-3"
+                    heroTrigger={opened}
+                    delay={0.24}
+                  />
+                </div>
+
+                {/* Zone 2 — Gebyok Arch Frame + Sharp Couple Photo */}
+                <div className="relative z-10 my-5 flex flex-col items-center">
+                  <div className="relative aspect-[3/4] w-[250px] sm:w-[270px]">
+                    {/* Sharp Couple Photo inside Gebyok cavity (no white fog) */}
+                    <motion.div
+                      {...heroAnim(
+                        { opacity: 0, scale: 1.07 },
+                        { opacity: 1, scale: 1 },
+                        1.05,
+                        0.32
+                      )}
+                      className="absolute inset-x-[17.5%] bottom-[1%] top-[16.5%] overflow-hidden rounded-t-[110px] bg-[#1B2638]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={coverPhoto!}
+                        alt={coupleTitle}
+                        className="h-full w-full object-cover object-top opacity-100"
+                      />
+                    </motion.div>
+
+                    {/* Gebyok Arch Frame (exact 3:4 aspect, object-contain) */}
+                    <motion.img
+                      src={NILA_PENDOPO_ASSETS.gebyokFrame}
+                      alt=""
+                      aria-hidden="true"
+                      {...heroAnim(
+                        { opacity: 0, y: 22, scale: 0.96 },
+                        { opacity: 1, y: 0, scale: 1 },
+                        0.95,
+                        0.22
+                      )}
+                      className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-contain"
+                    />
+                  </div>
+
+                  {/* Subtle hairline base beneath Gebyok */}
+                  <motion.div
+                    {...heroAnim(
+                      { opacity: 0, scaleX: 0 },
+                      { opacity: 1, scaleX: 1 },
+                      0.75,
+                      0.48
+                    )}
+                    className="mt-1 h-px w-[82%] origin-center bg-[#C5A059]/45"
+                  />
+                </div>
+
+                {/* Zone 3 — Date & Venue (never overlaps photo) */}
+                <motion.div
+                  {...heroAnim(
+                    { opacity: 0, y: 12 },
+                    { opacity: 1, y: 0 },
+                    0.7,
+                    0.48
+                  )}
+                  className="relative z-10 flex flex-col items-center"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#182334]">
+                    {eventDateLabel}
+                  </p>
+                  <p className="mt-1.5 font-serif text-base italic text-[#4E5866]">
+                    {eventLocationLabel}
+                  </p>
+                </motion.div>
+              </>
+            ) : (
+              /* MODE B: SCENIC KERATON HERO (NO Gebyok frame) */
+              <>
+                {/* Hairline outer frame */}
+                <motion.div
                   aria-hidden="true"
-                  className="h-full w-full object-cover opacity-28"
+                  {...heroAnim({ opacity: 0 }, { opacity: 1 }, 0.8, 0.05)}
+                  className="pointer-events-none absolute inset-3 z-0 border border-[#C5A059]/30"
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#F4EFE4]/40 via-[#F4EFE4]/50 to-[#F4EFE4]/90" />
-              </div>
+
+                {/* Top Zone — Clean Sky + Crest + Typography */}
+                <div className="relative z-10 flex flex-col items-center pt-4">
+                  <motion.div
+                    {...heroAnim(
+                      { opacity: 0, y: 14, scale: 0.9 },
+                      { opacity: 0.92, y: 0, scale: 1 },
+                      0.8,
+                      0.12
+                    )}
+                  >
+                    <GununganMark
+                      className="h-14 w-14"
+                      dark={false}
+                      opacity="opacity-100"
+                    />
+                  </motion.div>
+                  <motion.p
+                    {...heroAnim(
+                      { opacity: 0, y: 12 },
+                      { opacity: 1, y: 0 },
+                      0.7,
+                      0.2
+                    )}
+                    className="mt-4 font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]"
+                  >
+                    The Wedding of
+                  </motion.p>
+                  <motion.h1
+                    {...heroAnim(
+                      { opacity: 0, y: 16 },
+                      { opacity: 1, y: 0 },
+                      0.85,
+                      0.28
+                    )}
+                    className="mt-2 font-cinzel text-[2.05rem] leading-[1.12] tracking-[0.06em] text-[#182334]"
+                  >
+                    {coupleTitle}
+                  </motion.h1>
+                  <MelatiDivider
+                    className="mt-3"
+                    heroTrigger={opened}
+                    delay={0.36}
+                  />
+                  <motion.p
+                    {...heroAnim(
+                      { opacity: 0, y: 12 },
+                      { opacity: 1, y: 0 },
+                      0.7,
+                      0.44
+                    )}
+                    className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-[#182334]"
+                  >
+                    {eventDateLabel}
+                  </motion.p>
+                  <motion.p
+                    {...heroAnim(
+                      { opacity: 0, y: 12 },
+                      { opacity: 1, y: 0 },
+                      0.7,
+                      0.52
+                    )}
+                    className="mt-1.5 font-serif text-base italic text-[#4E5866]"
+                  >
+                    {eventLocationLabel}
+                  </motion.p>
+                </div>
+
+                {/* Bottom Zone — Grounded Scenic Landscape above safe pb-24 */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-20 z-[2] h-[44%]">
+                  {/* Mountains with top fade mask + gentle scroll parallax */}
+                  <motion.div
+                    style={{ y: mountainsParallaxY }}
+                    className="absolute inset-0 flex items-end"
+                  >
+                    <motion.img
+                      src={NILA_PENDOPO_ASSETS.javaMountains}
+                      alt=""
+                      aria-hidden="true"
+                      {...heroAnim(
+                        { opacity: 0, y: 32 },
+                        { opacity: 0.3, y: 0 },
+                        1.05,
+                        0.26
+                      )}
+                      style={{
+                        WebkitMaskImage:
+                          "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
+                        maskImage:
+                          "linear-gradient(to bottom, transparent 0%, black 42%, black 100%)",
+                      }}
+                      className="h-full w-full select-none object-cover object-bottom mix-blend-multiply"
+                    />
+                  </motion.div>
+
+                  {/* Joglo Pendopo centered */}
+                  <motion.div
+                    {...heroAnim(
+                      { opacity: 0, y: 28 },
+                      { opacity: 1, y: 0 },
+                      1.0,
+                      0.38
+                    )}
+                    className="absolute inset-x-0 bottom-0 flex flex-col items-center"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={NILA_PENDOPO_ASSETS.jogloPendopo}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-auto w-[92%] max-w-[360px] select-none object-contain object-bottom mix-blend-multiply"
+                    />
+                    <div className="h-px w-[86%] bg-[#C5A059]/40" />
+                  </motion.div>
+
+                  {/* Pair of Payung Susun framing left & right */}
+                  <PayungPair
+                    mode="hero"
+                    opened={opened}
+                    tone="light"
+                    delay={0.5}
+                    targetOpacity={0.9}
+                  />
+                </div>
+              </>
             )}
-
-            {/* Back Layer B — Gebyok gate behind mountains & joglo with soft opacity */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={NILA_PENDOPO_ASSETS.gebyokFrame}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-[10%] -top-[6%] z-[1] h-[112%] w-[120%] max-w-none select-none object-fill opacity-35 mix-blend-multiply"
-            />
-
-            {/* Mid Layer 1 — Mountains (parallax, grounded at bottom, in front of gate & photo) */}
-            <motion.div
-              style={{ y: mountainsY }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex h-[58%] items-end"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={NILA_PENDOPO_ASSETS.javaMountains}
-                alt=""
-                aria-hidden="true"
-                className="h-full w-full select-none object-cover object-bottom opacity-65 mix-blend-multiply"
-              />
-            </motion.div>
-
-            {/* Mid Layer 2 — Joglo Pendopo (crisp foreground centerpiece at bottom) */}
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-              animate={{ opacity: 0.95, y: 0 }}
-              transition={{ duration: 1.1, delay: 0.3, ease: EASE_KRATON }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] flex justify-center"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={NILA_PENDOPO_ASSETS.jogloPendopo}
-                alt=""
-                aria-hidden="true"
-                className="h-auto w-full max-w-[440px] select-none object-contain object-bottom mix-blend-multiply"
-              />
-            </motion.div>
-
-            {/* Mid Layer 3 — Payung Susun pair */}
-            <PayungPair tone="light" inset className="z-[4]" />
-
-            {/* Typography sits inside the gate's arched opening */}
-            <div className="relative z-10 flex flex-col items-center px-10 pt-[22dvh]">
-              <motion.p
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.2, ease: EASE_KRATON }}
-                className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]"
-              >
-                The Wedding of
-              </motion.p>
-              <motion.h1
-                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.95, delay: 0.35, ease: EASE_KRATON }}
-                className="mt-3 font-serif text-[2.4rem] italic leading-[1.05] tracking-[-0.01em] text-[#182334]"
-              >
-                {coupleTitle}
-              </motion.h1>
-              <MelatiDivider className="mt-4" />
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.26em] text-[#182334]">
-                {eventDateLabel}
-              </p>
-              <p className="mt-2 font-serif text-base italic text-[#4E5866]">
-                {eventLocationLabel}
-              </p>
-              <div className="mt-6 flex flex-col items-center gap-2">
-                <motion.span
-                  className="h-9 w-px origin-top bg-[#9E7D3F]/70"
-                  animate={
-                    prefersReduced
-                      ? undefined
-                      : { scaleY: [0.3, 1, 0.3], opacity: [0.4, 1, 0.4] }
-                  }
-                  transition={{
-                    duration: 2.2,
-                    repeat: Number.POSITIVE_INFINITY,
-                    ease: "easeInOut",
-                  }}
-                />
-              </div>
-            </div>
           </section>
 
           {/* Scene 2 — Opening Quote */}
@@ -1216,39 +1515,54 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
                 style={ivoryTexture}
               />
-              <motion.div
-                variants={STAGGER_CONTAINER}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.25 }}
-                className="relative z-10 mx-auto max-w-[330px]"
-              >
-                <motion.div variants={FADE_UP_ITEM}>
+              <div className="relative z-10 mx-auto max-w-[330px]">
+                <motion.div
+                  initial={
+                    prefersReduced ? false : { opacity: 0, y: 20, scale: 0.95 }
+                  }
+                  whileInView={{ opacity: 0.92, y: 0, scale: 1 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.9, ease: EASE_KRATON }}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={NILA_PENDOPO_ASSETS.wayangCouple}
                     alt="Sketsa wayang pasangan"
-                    className="mx-auto h-32 w-auto select-none object-contain opacity-90 mix-blend-multiply"
+                    className="mx-auto h-32 w-auto select-none object-contain mix-blend-multiply"
                   />
                 </motion.div>
                 <motion.blockquote
-                  variants={FADE_UP_ITEM}
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{
+                    duration: 0.8,
+                    delay: 0.1,
+                    ease: EASE_KRATON,
+                  }}
                   className="mt-8 font-serif text-[19px] leading-[1.68] text-[#4E5866]"
                 >
                   “{renderQuoteWithHighlight()}”
                 </motion.blockquote>
                 {quoteSource && (
                   <motion.p
-                    variants={FADE_UP_ITEM}
+                    initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={viewport}
+                    transition={{
+                      duration: 0.7,
+                      delay: 0.18,
+                      ease: EASE_KRATON,
+                    }}
                     className="mt-6 font-serif text-sm italic text-[#9E7D3F]"
                   >
                     — {quoteSource}
                   </motion.p>
                 )}
                 <div className="mt-10">
-                  <MelatiDivider />
+                  <MelatiDivider viewport={viewport} delay={0.15} />
                 </div>
-              </motion.div>
+              </div>
             </section>
           )}
 
@@ -1261,14 +1575,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-80"
               style={indigoTexture}
             />
-            <motion.div
-              variants={STAGGER_CONTAINER}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.15 }}
-              className="relative z-10 space-y-12"
-            >
-              <motion.div variants={FADE_UP_ITEM} className="space-y-3">
+            <div className="relative z-10 space-y-12">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.85, ease: EASE_KRATON }}
+                className="space-y-3"
+              >
                 <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#C5A059]">
                   The Groom
                 </p>
@@ -1292,36 +1606,59 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
 
               {hasDistinctPortraits ? (
                 <div className="space-y-8">
-                  <motion.div variants={FADE_UP_ITEM} className="flex justify-start pl-1">
+                  <motion.div
+                    initial={prefersReduced ? false : { opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={viewport}
+                    transition={{ duration: 0.85, ease: EASE_KRATON }}
+                    className="flex justify-start pl-1"
+                  >
                     <GebyokPortrait
                       photoUrl={groomPhoto}
                       alt={groomName}
-                      maxWidth="max-w-[205px]"
+                      maxWidth="max-w-[225px]"
+                      viewport={viewport}
                     />
                   </motion.div>
-                  <motion.div variants={FADE_UP_ITEM} className="flex justify-end pr-1">
+                  <motion.div
+                    initial={prefersReduced ? false : { opacity: 0, x: 20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={viewport}
+                    transition={{ duration: 0.85, ease: EASE_KRATON }}
+                    className="flex justify-end pr-1"
+                  >
                     <GebyokPortrait
                       photoUrl={bridePhoto}
                       alt={brideName}
-                      maxWidth="max-w-[205px]"
+                      maxWidth="max-w-[225px]"
+                      viewport={viewport}
                     />
                   </motion.div>
                 </div>
               ) : (
                 <motion.div
-                  initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.9, ease: EASE_KRATON }}
+                  initial={
+                    prefersReduced ? false : { opacity: 0, y: 18, scale: 0.96 }
+                  }
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.85, ease: EASE_KRATON }}
                 >
                   <GebyokPortrait
                     photoUrl={coverPhoto || groomPhoto || bridePhoto}
                     alt={coupleTitle}
+                    viewport={viewport}
                   />
                 </motion.div>
               )}
 
-              <motion.div variants={FADE_UP_ITEM} className="space-y-3">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.85, ease: EASE_KRATON }}
+                className="space-y-3"
+              >
                 <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#C5A059]">
                   The Bride
                 </p>
@@ -1342,7 +1679,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                   </a>
                 )}
               </motion.div>
-            </motion.div>
+            </div>
           </section>
 
           {/* Scene 4 — Love Story Essay */}
@@ -1356,14 +1693,20 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 style={ivoryTexture}
               />
               <div className="relative z-10">
-                <div className="mb-12 text-center">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.75, ease: EASE_KRATON }}
+                  className="mb-12 text-center"
+                >
                   <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#9E7D3F]">
                     Our Story
                   </p>
                   <h2 className="mt-2 font-serif text-[2rem] italic leading-[1.18] text-[#4E5866]">
                     Perjalanan dua hati dalam satu cerita
                   </h2>
-                </div>
+                </motion.div>
 
                 <div className="space-y-12">
                   {loveStories.map((chapter, idx) => (
@@ -1371,10 +1714,12 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       key={`${chapter.title}-${idx}`}
                       initial={prefersReduced ? false : { opacity: 0, y: 18 }}
                       whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.25 }}
-                      transition={{ duration: 0.8, ease: EASE_KRATON }}
+                      viewport={viewport}
+                      transition={{ duration: 0.75, ease: EASE_KRATON }}
                     >
-                      {idx > 0 && <MelatiDivider className="mb-10" />}
+                      {idx > 0 && (
+                        <MelatiDivider className="mb-10" viewport={viewport} />
+                      )}
                       <div className="flex items-end justify-between gap-4">
                         <span className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]">
                           {chapter.index}
@@ -1408,10 +1753,25 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               style={indigoTexture}
             />
             <div className="relative z-10 mx-auto max-w-[340px]">
-              <GununganMark className="h-16" dark opacity="opacity-60" />
-              <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.28em] text-[#C5A059]">
+              <motion.div
+                initial={
+                  prefersReduced ? false : { opacity: 0, y: 16, scale: 0.92 }
+                }
+                whileInView={{ opacity: 0.85, y: 0, scale: 1 }}
+                viewport={viewport}
+                transition={{ duration: 0.85, ease: EASE_KRATON }}
+              >
+                <GununganMark className="h-16" dark opacity="opacity-100" />
+              </motion.div>
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.7, delay: 0.08, ease: EASE_KRATON }}
+                className="mt-5 font-mono text-[9px] uppercase tracking-[0.28em] text-[#C5A059]"
+              >
                 Menuju Hari Bahagia
-              </p>
+              </motion.p>
 
               <div className="mt-9 flex items-center justify-center gap-4">
                 {[
@@ -1420,7 +1780,18 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                   { value: countdown.minutes, label: "Menit" },
                   { value: countdown.seconds, label: "Detik" },
                 ].map((unit, idx) => (
-                  <div key={unit.label} className="flex items-center gap-4">
+                  <motion.div
+                    key={unit.label}
+                    initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={viewport}
+                    transition={{
+                      duration: 0.65,
+                      delay: idx * 0.08,
+                      ease: EASE_KRATON,
+                    }}
+                    className="flex items-center gap-4"
+                  >
                     {idx > 0 && (
                       <span
                         aria-hidden="true"
@@ -1435,14 +1806,20 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                         {unit.label}
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
 
-              <p className="mt-9 text-[12px] leading-6 text-[#B8C1CE]">
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.7, delay: 0.2, ease: EASE_KRATON }}
+                className="mt-9 text-[12px] leading-6 text-[#B8C1CE]"
+              >
                 Dengan penuh hormat, kami menanti kehadiran Anda untuk
                 menyaksikan dan mendoakan awal perjalanan kami.
-              </p>
+              </motion.p>
               <div className="mt-6">
                 <a
                   href={calendarUrl}
@@ -1468,29 +1845,64 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
             />
             <div className="relative z-10 mx-auto max-w-[330px]">
               <div className="flex items-center justify-center gap-5">
-                <span className="font-serif text-lg tabular-nums text-[#9E7D3F]">
+                <motion.span
+                  initial={prefersReduced ? false : { opacity: 0, x: -14 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={viewport}
+                  transition={{
+                    duration: 0.75,
+                    delay: 0.15,
+                    ease: EASE_KRATON,
+                  }}
+                  className="font-serif text-lg tabular-nums text-[#9E7D3F]"
+                >
                   ({eventYear.left})
-                </span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                </motion.span>
+                <motion.img
                   src={NILA_PENDOPO_ASSETS.jogloPendopo}
                   alt="Sketsa joglo pendopo"
-                  className="h-24 w-auto select-none object-contain object-bottom opacity-80 mix-blend-multiply"
+                  initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 0.85, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.9, ease: EASE_KRATON }}
+                  className="h-24 w-auto select-none object-contain object-bottom mix-blend-multiply"
                 />
-                <span className="font-serif text-lg tabular-nums text-[#9E7D3F]">
+                <motion.span
+                  initial={prefersReduced ? false : { opacity: 0, x: 14 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={viewport}
+                  transition={{
+                    duration: 0.75,
+                    delay: 0.15,
+                    ease: EASE_KRATON,
+                  }}
+                  className="font-serif text-lg tabular-nums text-[#9E7D3F]"
+                >
                   ({eventYear.right})
-                </span>
+                </motion.span>
               </div>
 
-              <h2 className="mt-7 font-serif text-[2rem] italic text-[#182334]">
+              <motion.h2
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.75, ease: EASE_KRATON }}
+                className="mt-7 font-serif text-[2rem] italic text-[#182334]"
+              >
                 Rangkaian Hari Bahagia
-              </h2>
+              </motion.h2>
               <p className="mt-2 font-mono text-[9.5px] uppercase tracking-[0.24em] text-[#9E7D3F]">
                 {eventDateLabel}
               </p>
 
               {showEvent1 && (
-                <div className="mt-12 space-y-2">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.75, ease: EASE_KRATON }}
+                  className="mt-12 space-y-2"
+                >
                   <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]">
                     01 / Acara Pertama
                   </p>
@@ -1517,13 +1929,21 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       <span>Lihat Lokasi</span>
                     </a>
                   </div>
-                </div>
+                </motion.div>
               )}
 
-              {showEvent1 && showEvent2 && <MelatiDivider className="my-10" />}
+              {showEvent1 && showEvent2 && (
+                <MelatiDivider className="my-10" viewport={viewport} />
+              )}
 
               {showEvent2 && (
-                <div className={showEvent1 ? "space-y-2" : "mt-12 space-y-2"}>
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.75, ease: EASE_KRATON }}
+                  className={showEvent1 ? "space-y-2" : "mt-12 space-y-2"}
+                >
                   <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#9E7D3F]">
                     {showEvent1 ? "02 / Acara Kedua" : "01 / Acara Utama"}
                   </p>
@@ -1550,12 +1970,12 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       <span>Lihat Lokasi</span>
                     </a>
                   </div>
-                </div>
+                </motion.div>
               )}
             </div>
           </section>
 
-          {/* Scene 7 — Dress Code (color bullets) */}
+          {/* Scene 7 — Dress Code (color swatches) */}
           <section
             id="np-dresscode"
             className="bg-[#EBE4D5] px-7 py-20 text-center text-[#182334]"
@@ -1565,7 +1985,18 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 <span className="flex-1 text-left font-cinzel text-[11px] uppercase tracking-[0.14em]">
                   {groomFirst}
                 </span>
-                <GununganMark className="h-9" dark={false} opacity="opacity-85" />
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, scale: 0.88 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.7, ease: EASE_KRATON }}
+                >
+                  <GununganMark
+                    className="h-9"
+                    dark={false}
+                    opacity="opacity-85"
+                  />
+                </motion.div>
                 <span className="flex-1 text-right font-cinzel text-[11px] uppercase tracking-[0.14em]">
                   {brideFirst}
                 </span>
@@ -1590,12 +2021,20 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 {dressColors.map((swatch, idx) => {
                   const isActive = idx === activeDressIdx;
                   return (
-                    <button
+                    <motion.button
                       key={`${swatch.hex}-${swatch.name}`}
                       type="button"
                       role="radio"
                       aria-checked={isActive}
                       aria-label={`${swatch.name} (${swatch.hex})`}
+                      initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={viewport}
+                      transition={{
+                        duration: 0.55,
+                        delay: idx * 0.07,
+                        ease: EASE_KRATON,
+                      }}
                       onClick={() => setActiveDressIdx(idx)}
                       onMouseEnter={() => setActiveDressIdx(idx)}
                       className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-300 ${
@@ -1608,7 +2047,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                         className="h-8 w-8 rounded-full border border-[#182334]/15 shadow-inner"
                         style={{ backgroundColor: swatch.hex }}
                       />
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -1646,17 +2085,28 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               style={ivoryTexture}
             />
             <div className="relative z-10 mx-auto max-w-[330px]">
-              <div className="text-center">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.7, ease: EASE_KRATON }}
+                className="text-center"
+              >
                 <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#9E7D3F]">
                   RSVP &amp; Wishes
                 </p>
                 <h2 className="mt-2 font-serif text-[2rem] italic">
                   Konfirmasi Kehadiran
                 </h2>
-              </div>
+              </motion.div>
 
               <form onSubmit={handleSubmitRsvp} className="mt-10 space-y-7">
-                <div>
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.6, delay: 0.0, ease: EASE_KRATON }}
+                >
                   <label
                     htmlFor="np-name"
                     className="block font-mono text-[9px] uppercase tracking-[0.24em] text-[#9E7D3F]"
@@ -1671,9 +2121,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                     placeholder="Nama lengkap Anda"
                     className="mt-2 w-full border-b border-[#182334]/30 bg-transparent pb-2 text-[13px] placeholder:text-[#4E5866]/60 focus:border-[#141D2B] focus:outline-none"
                   />
-                </div>
+                </motion.div>
 
-                <div>
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.6, delay: 0.06, ease: EASE_KRATON }}
+                >
                   <span className="block font-mono text-[9px] uppercase tracking-[0.24em] text-[#9E7D3F]">
                     02 / Status Kehadiran
                   </span>
@@ -1701,9 +2156,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       );
                     })}
                   </div>
-                </div>
+                </motion.div>
 
-                <div>
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.6, delay: 0.12, ease: EASE_KRATON }}
+                >
                   <label
                     htmlFor="np-event"
                     className="block font-mono text-[9px] uppercase tracking-[0.24em] text-[#9E7D3F]"
@@ -1726,10 +2186,19 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       <option value={event2.title}>{event2.title}</option>
                     )}
                   </select>
-                </div>
+                </motion.div>
 
                 {formAttendance === "Hadir" && (
-                  <div>
+                  <motion.div
+                    initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={viewport}
+                    transition={{
+                      duration: 0.6,
+                      delay: 0.18,
+                      ease: EASE_KRATON,
+                    }}
+                  >
                     <label
                       htmlFor="np-guests"
                       className="block font-mono text-[9px] uppercase tracking-[0.24em] text-[#9E7D3F]"
@@ -1748,10 +2217,15 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                         </option>
                       ))}
                     </select>
-                  </div>
+                  </motion.div>
                 )}
 
-                <div>
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.6, delay: 0.24, ease: EASE_KRATON }}
+                >
                   <div className="flex items-baseline justify-between">
                     <label
                       htmlFor="np-message"
@@ -1772,7 +2246,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                     placeholder="Tuliskan doa dan ucapan hangat..."
                     className="mt-2 w-full resize-none border-b border-[#182334]/30 bg-transparent pb-2 text-[13px] leading-6 placeholder:text-[#4E5866]/60 focus:border-[#141D2B] focus:outline-none"
                   />
-                </div>
+                </motion.div>
 
                 <button
                   type="submit"
@@ -1820,10 +2294,16 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               style={indigoTexture}
             />
             <div className="relative z-10 mx-auto max-w-[330px]">
-              <MelatiDivider dark />
-              <h2 className="mt-6 font-serif text-[2rem] italic leading-tight">
+              <MelatiDivider dark viewport={viewport} />
+              <motion.h2
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.75, ease: EASE_KRATON }}
+                className="mt-6 font-serif text-[2rem] italic leading-tight"
+              >
                 Tanda Kasih &amp; Kehadiran Anda
-              </h2>
+              </motion.h2>
               <p className="mt-4 text-[12px] leading-6 text-[#B8C1CE]">
                 Doa restu Anda adalah anugerah terindah bagi kami. Apabila
                 berkenan memberikan tanda kasih, dapat disalurkan melalui
@@ -1836,8 +2316,16 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                     const key = `acc-${idx}`;
                     const isCopied = copiedKey === key;
                     return (
-                      <div
+                      <motion.div
                         key={key}
+                        initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={viewport}
+                        transition={{
+                          duration: 0.6,
+                          delay: idx * 0.06,
+                          ease: EASE_KRATON,
+                        }}
                         className="flex items-center justify-between gap-4 border-b border-[#F4EFE4]/15 py-5"
                       >
                         <div className="min-w-0">
@@ -1869,14 +2357,20 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                           )}
                           <span>{isCopied ? "Tersalin" : "Salin"}</span>
                         </button>
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>
               )}
 
               {giftShipping && (
-                <div className="border-b border-[#F4EFE4]/15 py-5 text-left">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.6, delay: 0.12, ease: EASE_KRATON }}
+                  className="border-b border-[#F4EFE4]/15 py-5 text-left"
+                >
                   <p className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-[#C5A059]">
                     Alamat Pengiriman Kado
                   </p>
@@ -1891,7 +2385,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                   <p className="mt-1 text-[12px] leading-6 text-[#B8C1CE]">
                     {giftShipping.address}
                   </p>
-                </div>
+                </motion.div>
               )}
 
               {giftConfirmWaUrl && (
@@ -1921,7 +2415,13 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 style={ivoryTexture}
               />
               <div className="relative z-10">
-                <div className="mb-12 text-center">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={viewport}
+                  transition={{ duration: 0.75, ease: EASE_KRATON }}
+                  className="mb-12 text-center"
+                >
                   <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#9E7D3F]">
                     The Gallery
                   </p>
@@ -1931,7 +2431,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                   <p className="mx-auto mt-2 max-w-[260px] text-[12px] leading-6 text-[#4E5866]">
                     Potret tenang sebelum dua perjalanan menyatu di pendopo.
                   </p>
-                </div>
+                </motion.div>
 
                 <div className="grid grid-cols-2 gap-x-3.5 gap-y-6">
                   {galleryPhotos.map((src, idx) => {
@@ -1940,10 +2440,18 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                       <motion.button
                         key={`${src}-${idx}`}
                         type="button"
-                        initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.7, ease: EASE_KRATON }}
+                        initial={
+                          prefersReduced
+                            ? false
+                            : { opacity: 0, y: 16, scale: 0.98 }
+                        }
+                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                        viewport={viewport}
+                        transition={{
+                          duration: 0.7,
+                          delay: (idx % 3) * 0.06,
+                          ease: EASE_KRATON,
+                        }}
                         onClick={() => setLightboxIdx(idx)}
                         className={`group text-left ${isWide ? "col-span-2" : "col-span-1"}`}
                       >
@@ -1975,23 +2483,49 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-80"
               style={indigoTexture}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 26 }}
+              whileInView={{ opacity: 0.25, y: 0 }}
+              viewport={viewport}
+              transition={{ duration: 1.0, ease: EASE_KRATON }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={NILA_PENDOPO_ASSETS.jogloPendopo}
                 alt=""
                 aria-hidden="true"
-                className="h-auto w-full max-w-[420px] select-none object-contain object-bottom brightness-0 invert opacity-[0.14]"
+                className="h-auto w-full max-w-[420px] select-none object-contain object-bottom brightness-0 invert"
               />
-            </div>
-            <PayungPair tone="dark" className="opacity-60" />
+            </motion.div>
+            <PayungPair
+              tone="dark"
+              viewport={viewport}
+              targetOpacity={0.85}
+              delay={0.2}
+            />
 
             <div className="relative z-10 mx-auto max-w-[310px]">
-              <GununganMark className="h-16" dark opacity="opacity-80" />
-              <p className="mt-8 text-[12.5px] leading-7 text-[#B8C1CE]">
+              <motion.div
+                initial={
+                  prefersReduced ? false : { opacity: 0, y: 14, scale: 0.9 }
+                }
+                whileInView={{ opacity: 0.85, y: 0, scale: 1 }}
+                viewport={viewport}
+                transition={{ duration: 0.85, ease: EASE_KRATON }}
+              >
+                <GununganMark className="h-16" dark opacity="opacity-100" />
+              </motion.div>
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.75, delay: 0.1, ease: EASE_KRATON }}
+                className="mt-8 text-[12.5px] leading-7 text-[#B8C1CE]"
+              >
                 {data.closingQuote?.trim() ||
                   NILA_PENDOPO_DEMO_DEFAULTS.closingQuote}
-              </p>
+              </motion.p>
               <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.26em] text-[#C5A059]">
                 {data.closingQuoteSource?.trim() ||
                   NILA_PENDOPO_DEMO_DEFAULTS.closingQuoteSource}
@@ -2034,7 +2568,9 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
             <button
               type="button"
               onClick={() => setAutoScroll((p) => !p)}
-              aria-label={autoScroll ? "Hentikan gulir otomatis" : "Gulir otomatis"}
+              aria-label={
+                autoScroll ? "Hentikan gulir otomatis" : "Gulir otomatis"
+              }
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C5A059]/45 bg-[#141D2B]/90 px-3.5 font-mono text-[9px] uppercase tracking-[0.22em] text-[#F4EFE4] shadow-lg backdrop-blur-md"
             >
               {autoScroll ? (
