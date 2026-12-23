@@ -545,32 +545,54 @@ export function ClientLinksPanel({
 
   // ==================== VIEW: CREATE DASHBOARD ONLY ====================
   if (view === "create-dashboard") {
+    const isSelectedPro = dashboardTier === "dashboard-pro";
+    const isFormReady = clientLabel.trim().length >= 2;
+    const activeTierMeta = isSelectedPro
+      ? {
+          name: "Dashboard Tamu Pro",
+          price: "Rp550.000",
+          quota: "Maks. 1.000 Tamu",
+          features: [
+            "E-Ticket QR unik & download PNG",
+            "Kategori VIP, Keluarga, Sahabat & Nomor Meja",
+            "Import CSV / Excel & checklist suvenir",
+            "Multi-Operator WO (2–5 HP scan real-time)",
+            "Layar Sapaan TV fullscreen + Mode Idle",
+          ],
+        }
+      : {
+          name: "QR Check-In",
+          price: "Rp250.000",
+          quota: "Maks. 300 Tamu",
+          features: [
+            "E-Ticket QR unik & download PNG",
+            "Scanner kamera HP (semua browser)",
+            "Buku tamu hadir real-time",
+            "1-klik Export laporan ke Excel (.CSV)",
+          ],
+        };
+
     return (
       <div className="space-y-6">
         {createdResult ? (
           <div
             role="status"
-            className="space-y-3 rounded-[8px] border border-[var(--adm-success-border)] bg-[var(--adm-success-bg)] p-5"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#1C4D3C]/25 bg-[#F2F6F4] p-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[var(--adm-success)]">
-                Link dashboard khusus untuk {createdResult.client_label} berhasil dibuat.
+            <div className="space-y-1">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#1C4D3C]">
+                Berhasil Dibuat
               </p>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setCreatedResult(null)}
-              >
-                Tutup
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 py-1.5 text-xs text-[var(--adm-ink)]">
+              <p className="text-sm font-semibold text-[#092119]">
+                Link dashboard untuk {createdResult.client_label} siap dibagikan.
+              </p>
+              <code className="inline-block rounded-lg border border-[#D4CBB9] bg-white px-3 py-1 font-mono text-xs text-[#092119]">
                 {getFullClientGuestUrl(createdResult.token)}
               </code>
-              <Button
-                size="sm"
-                variant="primary"
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
                 onClick={() =>
                   void copyText(
                     `dash-${createdResult.id}`,
@@ -578,135 +600,325 @@ export function ClientLinksPanel({
                     "Link Dashboard Tamu disalin."
                   )
                 }
+                className="rounded-xl bg-[#092119] px-4 py-2 text-xs font-semibold text-[#F7F3EC] transition hover:bg-[#1C4D3C]"
               >
                 {copiedKey === `dash-${createdResult.id}`
                   ? "Tersalin"
-                  : "Salin Link Dashboard"}
-              </Button>
+                  : "Salin Link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedResult(null)}
+                className="rounded-xl border border-[#D4CBB9] bg-white px-3.5 py-2 text-xs font-medium text-[#092119] hover:border-[#092119]"
+              >
+                Tutup
+              </button>
             </div>
           </div>
         ) : null}
 
         <form
           onSubmit={handleCreateDashboardOnly}
-          className="max-w-3xl space-y-6 rounded-[10px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6"
+          className="grid grid-cols-1 gap-6 xl:grid-cols-12"
         >
-          <div className="space-y-1 border-b border-[var(--adm-border)] pb-4">
-            <h2 className="text-base font-semibold text-[var(--adm-ink)]">
-              Buat Link Klien Khusus Dashboard Tamu
-            </h2>
-            <p className="text-xs leading-relaxed text-[var(--adm-ink-muted)]">
-              Untuk klien atau Wedding Organizer yang hanya memesan sistem QR
-              Check-In / Dashboard Tamu Pro tanpa undangan digital. Langsung
-              mendapat link Dashboard Tamu, Scanner Operator WO, dan Layar
-              Sapaan TV.
-            </p>
-          </div>
+          {/* Left Column — Form Inputs */}
+          <div className="space-y-6 xl:col-span-8">
+            {/* Step 01: Data Klien / Acara */}
+            <section className="rounded-2xl border border-[#DFD8CC] bg-white p-6 shadow-2xs">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#092119] font-mono text-[11px] font-semibold text-[#D4B483]">
+                  01
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-[#092119]">
+                    Identitas Acara / Klien
+                  </h2>
+                  <p className="text-xs text-[#5B6B58]">
+                    Nama pasangan, event korporat, atau klien Wedding Organizer.
+                  </p>
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Nama Acara / Pasangan / Klien WO" required>
-              <Input
-                required
-                value={clientLabel}
-                onChange={(e) => setClientLabel(e.target.value)}
-                placeholder="Contoh: Adrian & Clarissa / Gathering PT Artha"
-              />
-            </Field>
-            <Field label="Nomor WhatsApp Klien (Opsional)">
-              <Input
-                value={clientWhatsapp}
-                onChange={(e) => setClientWhatsapp(e.target.value)}
-                placeholder="0812xxxxxxxx"
-              />
-            </Field>
-          </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Nama Acara / Pasangan / WO" required>
+                  <Input
+                    required
+                    value={clientLabel}
+                    onChange={(e) => setClientLabel(e.target.value)}
+                    placeholder="Contoh: Adrian & Clarissa / Gathering PT Artha"
+                    className="!bg-[#FAF8F4] !border-[#D4CBB9] focus:!border-[#092119] focus:!bg-white"
+                  />
+                </Field>
+                <Field label="Nomor WhatsApp Klien (Opsional)">
+                  <Input
+                    value={clientWhatsapp}
+                    onChange={(e) => setClientWhatsapp(e.target.value)}
+                    placeholder="0812xxxxxxxx"
+                    className="!bg-[#FAF8F4] !border-[#D4CBB9] focus:!border-[#092119] focus:!bg-white"
+                  />
+                </Field>
+              </div>
+            </section>
 
-          <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-[var(--adm-ink)]">
-              Pilih Paket Sistem Tamu
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(
-                [
-                  {
-                    id: "qr-checkin" as const,
-                    title: "QR Check-In",
-                    price: "Rp250rb · Maks. 300 Tamu",
-                    desc: "E-Ticket QR unik, scanner kamera HP, buku tamu hadir, & export Excel (.CSV).",
-                  },
-                  {
-                    id: "dashboard-pro" as const,
-                    title: "Dashboard Tamu Pro",
-                    price: "Rp550rb · Maks. 1.000 Tamu",
-                    desc: "Semua fitur QR + VIP & nomor meja, suvenir, Import CSV, Multi-Operator WO, & Layar Sapaan TV.",
-                  },
-                ] as const
-              ).map((opt) => {
-                const active = dashboardTier === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setDashboardTier(opt.id)}
-                    className={`rounded-[8px] border p-4 text-left transition ${
-                      active
-                        ? "border-[var(--adm-accent)] bg-[var(--adm-accent-soft)]"
-                        : "border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] hover:border-[var(--adm-ink-muted)]"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-[var(--adm-ink)]">
-                        {opt.title}
-                      </p>
-                      <span
-                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                          active
-                            ? "border-[var(--adm-accent)] bg-[var(--adm-accent)] text-white"
-                            : "border-[var(--adm-border)] bg-white"
+            {/* Step 02: Pilih Paket Sistem Tamu */}
+            <section className="rounded-2xl border border-[#DFD8CC] bg-white p-6 shadow-2xs">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#092119] font-mono text-[11px] font-semibold text-[#D4B483]">
+                  02
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-[#092119]">
+                    Pilih Paket Sistem Tamu
+                  </h2>
+                  <p className="text-xs text-[#5B6B58]">
+                    Khusus dashboard manajemen tamu tanpa undangan digital.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {(
+                  [
+                    {
+                      id: "qr-checkin" as const,
+                      badge: "Starter Event",
+                      title: "QR Check-In",
+                      price: "Rp250rb",
+                      quota: "Maks. 300 Tamu",
+                      points: [
+                        "E-Ticket QR unik per tamu",
+                        "Scanner kamera HP (tanpa aplikasi)",
+                        "Buku tamu hadir real-time",
+                        "Export laporan Excel (.CSV)",
+                      ],
+                    },
+                    {
+                      id: "dashboard-pro" as const,
+                      badge: "Rekomendasi WO",
+                      title: "Dashboard Tamu Pro",
+                      price: "Rp550rb",
+                      quota: "Maks. 1.000 Tamu",
+                      points: [
+                        "Semua fitur QR Check-In",
+                        "VIP, nomor meja & checklist suvenir",
+                        "Import CSV/Excel & Multi-Operator WO",
+                        "Layar Sapaan TV fullscreen + Mode Idle",
+                      ],
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const active = dashboardTier === opt.id;
+                  const isProCard = opt.id === "dashboard-pro";
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDashboardTier(opt.id)}
+                      className={`group flex flex-col justify-between rounded-2xl border p-5 text-left transition-all duration-200 ${
+                        active
+                          ? isProCard
+                            ? "border-[#092119] bg-[#092119] text-[#F7F3EC] shadow-md"
+                            : "border-[#1C4D3C] bg-[#1C4D3C] text-white shadow-md"
+                          : "border-[#D4CBB9] bg-[#FAF8F4] text-[#092119] hover:border-[#092119]/60 hover:bg-[#F3EDE2]"
+                      }`}
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p
+                              className={`font-mono text-[10px] font-semibold uppercase tracking-widest ${
+                                active ? "text-[#D4B483]" : "text-[#8E6932]"
+                              }`}
+                            >
+                              {opt.badge}
+                            </p>
+                            <h3 className="mt-1 font-serif text-xl font-semibold">
+                              {opt.title}
+                            </h3>
+                          </div>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                              active
+                                ? "border-[#D4B483] bg-[#D4B483] text-[#092119]"
+                                : "border-[#B8AEA0] bg-white group-hover:border-[#092119]"
+                            }`}
+                          >
+                            {active ? (
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            ) : null}
+                          </span>
+                        </div>
+
+                        <div
+                          className={`flex items-baseline justify-between border-y py-2.5 ${
+                            active ? "border-white/15" : "border-[#DFD8CC]"
+                          }`}
+                        >
+                          <span className="font-serif text-2xl font-bold">
+                            {opt.price}
+                          </span>
+                          <span
+                            className={`font-mono text-[10px] uppercase tracking-wider ${
+                              active ? "text-[#E7DCCC]/80" : "text-[#5B6B58]"
+                            }`}
+                          >
+                            {opt.quota}
+                          </span>
+                        </div>
+
+                        <ul className="space-y-2 text-xs">
+                          {opt.points.map((pt) => (
+                            <li key={pt} className="flex items-start gap-2">
+                              <Check
+                                className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                                  active ? "text-[#D4B483]" : "text-[#1C4D3C]"
+                                }`}
+                              />
+                              <span
+                                className={
+                                  active ? "text-[#F7F3EC]/90" : "text-[#3F4A42]"
+                                }
+                              >
+                                {pt}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Step 03: Masa Aktif Link */}
+            <section className="rounded-2xl border border-[#DFD8CC] bg-white p-6 shadow-2xs">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#092119] font-mono text-[11px] font-semibold text-[#D4B483]">
+                  03
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-[#092119]">
+                    Masa Aktif Link
+                  </h2>
+                  <p className="text-xs text-[#5B6B58]">
+                    Durasi link dashboard dan scanner dapat diakses klien.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {[
+                  { months: 3, label: "3 Bulan", note: "Event singkat" },
+                  { months: 6, label: "6 Bulan", note: "Rekomendasi" },
+                  { months: 12, label: "12 Bulan", note: "Jangka panjang" },
+                ].map((opt) => {
+                  const active = dashboardActiveMonths === opt.months;
+                  return (
+                    <button
+                      key={opt.months}
+                      type="button"
+                      onClick={() => setDashboardActiveMonths(opt.months)}
+                      className={`rounded-xl border px-4 py-3 text-left transition ${
+                        active
+                          ? "border-[#092119] bg-[#092119] text-[#F7F3EC]"
+                          : "border-[#D4CBB9] bg-[#FAF8F4] text-[#092119] hover:border-[#092119]/60 hover:bg-[#F3EDE2]"
+                      }`}
+                    >
+                      <p className="text-sm font-semibold">{opt.label}</p>
+                      <p
+                        className={`text-[11px] ${
+                          active ? "text-[#D4B483]" : "text-[#5B6B58]"
                         }`}
                       >
-                        {active ? <Check className="h-2.5 w-2.5" /> : null}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] font-medium text-[var(--adm-accent)]">
-                      {opt.price}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--adm-ink-muted)]">
-                      {opt.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
+                        {opt.note}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           </div>
 
-          <div className="max-w-xs">
-            <Field label="Masa Aktif Link">
-              <Select
-                value={String(dashboardActiveMonths)}
-                onChange={(e) =>
-                  setDashboardActiveMonths(Number(e.target.value))
-                }
+          {/* Right Column — Live Dark Summary Card */}
+          <aside className="xl:col-span-4">
+            <div className="sticky top-6 space-y-5 rounded-2xl border border-[#A27A41]/35 bg-[#092119] p-6 text-[#F7F3EC] shadow-md">
+              <div className="space-y-1 border-b border-white/15 pb-4">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4B483]">
+                  Ringkasan Link
+                </p>
+                <h3 className="font-serif text-2xl font-medium text-white">
+                  {clientLabel.trim() || "Nama Acara / Klien"}
+                </h3>
+                <p className="text-xs text-[#E7DCCC]/75">
+                  {clientWhatsapp.trim() || "Tanpa nomor WhatsApp"}
+                </p>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                  <span className="text-[#E7DCCC]/70">Paket</span>
+                  <span className="font-semibold text-white">
+                    {activeTierMeta.name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                  <span className="text-[#E7DCCC]/70">Kuota Tamu</span>
+                  <span className="font-medium text-white">
+                    {activeTierMeta.quota}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                  <span className="text-[#E7DCCC]/70">Masa Aktif</span>
+                  <span className="font-medium text-white">
+                    {dashboardActiveMonths} Bulan
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[#E7DCCC]/70">Estimasi Harga</span>
+                  <span className="font-serif text-xl font-bold text-[#D4B483]">
+                    {activeTierMeta.price}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3.5 text-[11px]">
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-widest text-[#D4B483]">
+                  Link Otomatis yang Dibuat
+                </p>
+                <ul className="space-y-1.5 text-[#E7DCCC]/90">
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3 w-3 shrink-0 text-[#D4B483]" />
+                    <span>Dashboard Tamu &amp; QR</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3 w-3 shrink-0 text-[#D4B483]" />
+                    <span>Scanner Operator Meja</span>
+                  </li>
+                  {isSelectedPro && (
+                    <li className="flex items-center gap-2">
+                      <Check className="h-3 w-3 shrink-0 text-[#D4B483]" />
+                      <span>Layar Sapaan Fullscreen TV</span>
+                    </li>
+                  )}
+                </ul>
+              </div>
+
+              <button
+                type="submit"
+                disabled={pending || !isFormReady}
+                className="w-full rounded-xl bg-[#A27A41] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#b58a4d] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/45"
               >
-                <option value="3">3 Bulan</option>
-                <option value="6">6 Bulan (Rekomendasi)</option>
-                <option value="12">12 Bulan</option>
-              </Select>
-            </Field>
-          </div>
+                {pending ? "Membuat Link..." : "Buat Link Dashboard"}
+              </button>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--adm-border)] pt-4">
-            <p className="text-xs text-[var(--adm-ink-muted)]">
-              Setelah dibuat, link otomatis siap disalin di menu Tracking Klien.
-            </p>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={pending || clientLabel.trim().length < 2}
-            >
-              {pending ? "Membuat..." : "Buat Link Dashboard"}
-            </Button>
-          </div>
+              {!isFormReady && (
+                <p className="text-center text-[11px] text-[#E7DCCC]/60">
+                  Isi nama acara minimal 2 karakter untuk melanjutkan.
+                </p>
+              )}
+            </div>
+          </aside>
         </form>
       </div>
     );
