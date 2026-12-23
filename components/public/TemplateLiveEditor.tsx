@@ -72,6 +72,40 @@ interface ThemeTokens {
 
 function getTemplateFormConfig(slug: string) {
   const s = slug.toLowerCase();
+  if (s.includes("chinese") || s === "cs" || s === "csp") {
+    const theme: ThemeTokens = {
+      panelBg: "bg-[#FAF6EE] text-[#1A1515] border-[#DFD2BA]",
+      headerBorder: "border-[#DFD2BA]",
+      surfaceMuted: "bg-[#F1E9DC]",
+      sectionCard: "bg-white/95 border-[#E2D6C0]",
+      tabActive: "bg-[#7A1B1E] text-[#F5ECD7] shadow-xs",
+      tabInactive: "text-[#6E5648] hover:bg-[#EAE0CE] hover:text-[#1A1515]",
+      titleText: "text-[#7A1B1E]",
+      mutedText: "text-[#725F50]",
+      accentText: "text-[#8A6A28]",
+      primaryBtn: "bg-[#7A1B1E] hover:bg-[#912226] text-[#F5ECD7]",
+      secondaryBtn:
+        "border-[#D8C5A0] bg-[#F4ECE0] text-[#7A1B1E] hover:bg-[#EAE0CE]",
+      inputBorder: "border-[#D9CBB2]",
+      inputFocus: "focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25",
+      ring: "ring-[#D4AF37]",
+      badgeBg: "bg-[#F2E6D0] text-[#7A1B1E] border-[#DFC99B]",
+      progressFill: "bg-[#7A1B1E]",
+    };
+    return {
+      coupleTitleLabel: "Nama Pasangan (Cover)",
+      coupleTitlePlaceholder: "Contoh: Kevin & Mei",
+      locationPlaceholder: "Contoh: The Imperial Pavilion · Jakarta",
+      quoteLabel: "Kutipan / Ucapan (Bǎi Nián Hǎo Hé)",
+      event1Label: "Judul Acara 1 (Tea Pai & Pemberkatan)",
+      event1DetailLabel: "Detail Waktu & Tempat Tea Pai",
+      event2Label: "Judul Acara 2 (Jamuan Resepsi)",
+      event2DetailLabel: "Detail Waktu & Tempat Resepsi",
+      hasLiveStream: false,
+      theme,
+    };
+  }
+
   if (s.includes("balinese") || s.includes("bali")) {
     const theme: ThemeTokens = {
       panelBg: "bg-[#FAF7F2] text-[#2C241E] border-[#E3D8C6]",
@@ -298,7 +332,14 @@ export function TemplateLiveEditor({
     text: string;
   } | null>(null);
 
-  const maxPhotos = submission?.max_photos ?? 20;
+  const slugLower = templateSlug.toLowerCase();
+  const isChineseNoPhoto =
+    slugLower === "cs" || slugLower === "chinese-classic";
+  const isChinesePhoto =
+    slugLower === "csp" || slugLower === "chinese-classic-photo";
+  const maxPhotos =
+    submission?.max_photos ??
+    (isChineseNoPhoto ? 0 : isChinesePhoto ? 9 : 20);
   const coverUsed = coverMediaType === "photo" && uploadedCoverUrl ? 1 : 0;
   const coupleUsed = (uploadedGroomUrl ? 1 : 0) + (uploadedBrideUrl ? 1 : 0);
   const storyUsed = data.loveStories.filter((s) =>

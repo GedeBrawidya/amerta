@@ -583,7 +583,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
   const renderCover = () => (
     <motion.div
       key="cover-center"
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-[#141413] px-6 py-10 text-center lg:left-1/2 lg:right-auto lg:w-[440px] lg:-translate-x-1/2 lg:border-x lg:border-[#D4AF37]/25"
+      className="relative z-40 flex h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#141413] px-6 py-10 text-center"
       style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}
     >
       <div
@@ -642,18 +642,18 @@ export function CspTemplate({ data }: { data: InvitationData }) {
         aria-hidden="true"
       />
 
-      {/* Layer 3: Pavilion House grounded at bottom */}
+      {/* Layer 3: Pavilion House grounded flush at bottom */}
       <motion.img
         src={CHINESE_SKETCH_ASSETS.pavilionHouse}
         alt=""
         initial={prefersReduced ? undefined : { opacity: 0, y: 28 }}
-        animate={exiting ? { opacity: 0, y: 26 } : { opacity: 0.85, y: 0 }}
+        animate={exiting ? { opacity: 0, y: 26 } : { opacity: 0.9, y: 0 }}
         transition={{
           duration: exiting ? 0.8 : 1.1,
           delay: exiting ? 0.08 : 0.25,
           ease: EASE_INK,
         }}
-        className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-h-[34%] w-full max-w-[440px] object-contain object-bottom"
+        className="pointer-events-none absolute -bottom-8 left-1/2 max-h-[42%] w-[118%] max-w-none -translate-x-1/2 object-contain object-bottom"
         aria-hidden="true"
       />
 
@@ -872,8 +872,9 @@ export function CspTemplate({ data }: { data: InvitationData }) {
 
       {/* Center Scrollable Panel (440px centered on Desktop, Full on Mobile) */}
       <div className="relative mx-auto min-h-screen w-full overflow-x-clip bg-[#141413] lg:w-[440px] lg:border-x lg:border-[#D4AF37]/20 lg:shadow-[0_0_80px_rgba(0,0,0,0.65)]">
-        <AnimatePresence>{!opened ? renderCover() : null}</AnimatePresence>
-
+        {!opened ? (
+          renderCover()
+        ) : (
         <main className="relative w-full">
           {/* HERO — Slot 1 Cover Photo */}
           <section
@@ -912,7 +913,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             <img
               src={CHINESE_SKETCH_ASSETS.pavilionHouse}
               alt=""
-              className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-h-[26%] w-full max-w-[420px] object-contain object-bottom opacity-75"
+              className="pointer-events-none absolute -bottom-8 left-1/2 max-h-[34%] w-[116%] max-w-none -translate-x-1/2 object-contain object-bottom opacity-85"
               aria-hidden="true"
             />
 
@@ -1899,6 +1900,7 @@ export function CspTemplate({ data }: { data: InvitationData }) {
             }}
           />
         </main>
+        )}
 
         {/* Floating Controls */}
         {opened ? (
