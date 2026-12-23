@@ -1411,6 +1411,19 @@ export function BalineseHeritageTemplate({ data }: BalineseHeritageProps) {
               id="bali-story"
               className="relative overflow-hidden bg-[#F2E7D5] px-6 py-16"
             >
+              {/* Soft cover photo background with controlled opacity */}
+              <img
+                src={heroSlides[0]?.url || BALI.assets.coupleMain}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-[0.16]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F2E7D5]/80 via-[#F2E7D5]/55 to-[#F2E7D5]/82"
+              />
               <OrnamentCorners
                 root={isDesktop ? scrollRef : undefined}
                 sizeClass="h-14 w-14"
