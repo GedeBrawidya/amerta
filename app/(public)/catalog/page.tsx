@@ -24,21 +24,25 @@ function parseStyleParam(raw?: string | string[]): ProductStyle[] {
 async function CatalogContent({
   searchParams,
 }: {
-  searchParams: Promise<{ style?: string | string[] }>;
+  searchParams: Promise<{ style?: string | string[]; tab?: string | string[] }>;
 }) {
   const [params, { settings, products, referenceTime }] = await Promise.all([
     searchParams,
     getPublicSiteBundle(),
   ]);
   const initialStyles = parseStyleParam(params.style);
+  const rawTab = Array.isArray(params.tab) ? params.tab[0] : params.tab;
+  const initialCategory =
+    rawTab === "guestbook" ? "guestbook" : "invitations";
 
   return (
     <FullCatalogSection
-      key={initialStyles.join(",") || "all"}
+      key={`${initialCategory}-${initialStyles.join(",") || "all"}`}
       products={products}
       settings={settings}
       referenceTime={referenceTime}
       initialStyles={initialStyles}
+      initialCategory={initialCategory}
       isStandalonePage
     />
   );

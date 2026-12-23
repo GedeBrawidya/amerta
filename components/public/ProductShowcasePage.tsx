@@ -27,6 +27,7 @@ import { getEffectivePrice } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
 import type { PortfolioItem, Product, SiteSettings } from "@/lib/types";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { GuestSystemCatalogDemos } from "./GuestSystemCatalogDemos";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -185,8 +186,8 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880125/03-guestbook-meja-tablet-anggrek-bali.jpg",
     heroBadge: "Real-Time QR Check-In",
-    secondaryCtaLabel: "Lihat Demo & Kasus",
-    secondaryCtaHref: "#best-seller-grid",
+    secondaryCtaLabel: "Coba Live Demo",
+    secondaryCtaHref: "/demo/dashboard-tamu-pro",
     tags: ["#QRCheckIn", "#VIPReady", "#RealTime"],
     watermark: ["guest", "book"],
     highlights: [
@@ -372,6 +373,22 @@ export function ProductShowcasePage({
   const [activeProductId, setActiveProductId] =
     useState<ProductCategoryId>("wedding-invitation");
   const [videoFailed, setVideoFailed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const t = sp.get("tab");
+      if (
+        t === "guestbook-dashboard" ||
+        t === "wedding-invitation" ||
+        t === "website"
+      ) {
+        queueMicrotask(() => setActiveProductId(t));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const activeProduct =
     PRODUCT_CATEGORIES.find((p) => p.id === activeProductId) ??
@@ -1050,10 +1067,10 @@ export function ProductShowcasePage({
                             <span>Konsultasi</span>
                           </motion.a>
                           <Link
-                            href="#best-seller-grid"
+                            href="/demo/dashboard-tamu-pro"
                             className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-white/35 bg-white/20 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white hover:text-deep"
                           >
-                            <span>Lihat Kasus</span>
+                            <span>Coba Demo Pro</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
@@ -1217,6 +1234,99 @@ export function ProductShowcasePage({
                 </div>
               )}
             </div>
+
+            {/* 2B. STEP-BY-STEP & 2 LIVE DEMOS (GuestBook Dashboard Tab Only) */}
+            {activeProduct.id === "guestbook-dashboard" && (
+              <div
+                id="guestbook-step-by-step"
+                className="scroll-mt-28 space-y-12 rounded-[28px] border border-hairline bg-white p-6 shadow-xs sm:p-10"
+              >
+                <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-6 lg:flex-row lg:items-end">
+                  <div>
+                    <p className="micro-label text-accent">
+                      ALUR PENGGUNAAN · STEP BY STEP
+                    </p>
+                    <h3 className="mt-2 font-serif text-2xl font-semibold text-midnight sm:text-4xl">
+                      Cara Kerja Sistem{" "}
+                      <span className="italic text-deep">
+                        QR Check-In &amp; Dashboard Pro
+                      </span>
+                    </h3>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+                      Dari pemesanan undangan pernikahan hingga meja registrasi
+                      di hari-H — seluruh daftar tamu terhubung dalam satu
+                      ekosistem tanpa perlu install aplikasi tambahan.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-2 self-start rounded-full border border-hairline bg-paper px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-deep">
+                    <QrCode className="h-4 w-4 text-accent" />5 Langkah Praktis
+                  </span>
+                </div>
+
+                {/* 5-Step Editorial Grid */}
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-5">
+                  {[
+                    {
+                      step: "01",
+                      badge: "Integrasi Klien",
+                      title: "Aktivasi & Hubungkan ke Undangan",
+                      desc: "Pesan undangan saja memakai Daftar Tamu Standar, atau tambahkan paket QR Check-In / Dashboard Pro — admin Elve langsung mengaktifkan sistemnya pada link klien Anda.",
+                    },
+                    {
+                      step: "02",
+                      badge: "Input & Excel",
+                      title: "Tambah Tamu, Tag VIP & Nomor Meja",
+                      desc: "Masukkan nama tamu manual, ambil dari kontak HP, atau Import Excel (.CSV) ratusan tamu sekaligus lengkap dengan kategori VIP, Keluarga, dan Nomor Meja (Pro).",
+                    },
+                    {
+                      step: "03",
+                      badge: "Distribusi WA",
+                      title: "Kirim Undangan + E-Ticket QR Personal",
+                      desc: "Klik Kirim WA dari dashboard — setiap tamu menerima pesan personal berisi link undangan pernikahan sekaligus E-Ticket QR unik (dan tombol Tiket QR di halaman undangan).",
+                    },
+                    {
+                      step: "04",
+                      badge: "Hari-H Resepsi",
+                      title: "Scan Kamera HP & Multi-Operator WO",
+                      desc: "Di meja penerima tamu, staf atau WO cukup membuka link Scanner Operator di HP/tablet, arahkan kamera ke QR tamu (atau cari nama cepat), serta validasi pengambilan suvenir.",
+                    },
+                    {
+                      step: "05",
+                      badge: "TV & Laporan",
+                      title: "Layar Sapaan TV & Export Excel",
+                      desc: "Saat QR di-scan, Layar Sapaan TV/Proyektor otomatis menampilkan nama tamu + badge VIP & Nomor Meja (Pro). Selesai acara, unduh rekap kehadiran Excel 1-klik.",
+                    },
+                  ].map((s) => (
+                    <div
+                      key={s.step}
+                      className="flex flex-col justify-between rounded-2xl border border-hairline bg-paper/75 p-5 transition hover:border-deep/40 hover:bg-paper"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-2xl font-bold text-accent">
+                            {s.step}
+                          </span>
+                          <span className="rounded-full border border-hairline bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-deep">
+                            {s.badge}
+                          </span>
+                        </div>
+                        <h4 className="font-serif text-lg font-bold leading-snug text-midnight">
+                          {s.title}
+                        </h4>
+                        <p className="text-xs leading-relaxed text-ink-muted">
+                          {s.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Embedded 2 Live Demo Cards right inside GuestBook Product Page */}
+                <div className="border-t border-hairline pt-8">
+                  <GuestSystemCatalogDemos settings={settings} compactHeader />
+                </div>
+              </div>
+            )}
 
             {/* 3. 4 Produk Paling Laris (dengan jumlah transaksi) */}
             <div id="best-seller-grid" className="scroll-mt-28 space-y-6">

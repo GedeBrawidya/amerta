@@ -413,24 +413,35 @@ export function PackageAddonsSection({
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   ) : (
-                    <a
-                      href={tierWaHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() =>
-                        trackAmertaEvent("cta_whatsapp", {
-                          source: `package_${tier.id}`,
-                        })
-                      }
-                      className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-wider transition-all active:scale-[0.98] ${
-                        tier.highlighted
-                          ? "bg-accent text-white hover:bg-deep"
-                          : "border border-deep/30 bg-white text-deep hover:border-deep hover:bg-deep hover:text-white"
-                      }`}
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{tier.ctaLabel}</span>
-                    </a>
+                    <div className="space-y-2">
+                      {tier.demoHref ? (
+                        <Link
+                          href={tier.demoHref}
+                          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-deep/30 bg-white px-5 py-2 font-sans text-xs font-semibold uppercase tracking-wider text-deep transition-all hover:border-deep hover:bg-deep hover:text-white"
+                        >
+                          <span>Coba Live Demo</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      ) : null}
+                      <a
+                        href={tierWaHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() =>
+                          trackAmertaEvent("cta_whatsapp", {
+                            source: `package_${tier.id}`,
+                          })
+                        }
+                        className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-wider transition-all active:scale-[0.98] ${
+                          tier.highlighted
+                            ? "bg-accent text-white hover:bg-deep"
+                            : "border border-deep/30 bg-white text-deep hover:border-deep hover:bg-deep hover:text-white"
+                        }`}
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{tier.ctaLabel}</span>
+                      </a>
+                    </div>
                   )}
                 </div>
               </article>

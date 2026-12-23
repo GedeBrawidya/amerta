@@ -28,6 +28,7 @@ import {
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { CatalogArcShowcase } from "./CatalogArcShowcase";
 import { CatalogCard } from "./CatalogCard";
+import { GuestSystemCatalogDemos } from "./GuestSystemCatalogDemos";
 import { ProductDetailModal } from "./ProductDetailModal";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
@@ -37,6 +38,7 @@ interface FullCatalogSectionProps {
   referenceTime: string;
   isStandalonePage?: boolean;
   initialStyles?: ProductStyle[];
+  initialCategory?: "invitations" | "guestbook";
 }
 
 const PACKAGE_TIERS = ["Elve Classic", "Elve Premium", "Elve Custom"] as const;
@@ -55,7 +57,11 @@ export function FullCatalogSection({
   referenceTime,
   isStandalonePage = false,
   initialStyles = [],
+  initialCategory = "invitations",
 }: FullCatalogSectionProps) {
+  const [catalogCategory, setCatalogCategory] = useState<
+    "invitations" | "guestbook"
+  >(initialCategory);
   const [viewMode, setViewMode] = useState<"showcase" | "classic">(() =>
     initialStyles.length > 0 ? "classic" : "showcase"
   );
@@ -212,13 +218,47 @@ export function FullCatalogSection({
       data-header-theme="light"
       className={`overflow-x-clip bg-paper text-midnight ${
         isStandalonePage
-          ? viewMode === "showcase"
-            ? "flex min-h-[100dvh] flex-col justify-center pt-20 pb-8 sm:pt-22 sm:pb-9"
+          ? catalogCategory === "invitations" && viewMode === "showcase"
+            ? "pt-24 pb-16 sm:pt-28 sm:pb-20"
             : "pt-28 pb-20 sm:pt-32 sm:pb-24"
           : "py-[var(--section-pad-y)]"
       }`}
     >
       <div className="amerta-container">
+        {/* Top Catalog Category Switcher: only shown in full catalog view or guestbook tab */}
+        {(catalogCategory === "guestbook" || viewMode === "classic") && (
+          <div className="mb-8 flex flex-wrap items-center justify-center gap-2">
+            <div className="inline-flex rounded-full border border-hairline bg-white p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setCatalogCategory("invitations")}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  catalogCategory === "invitations"
+                    ? "bg-deep text-white"
+                    : "text-ink-muted hover:text-midnight"
+                }`}
+              >
+                Desain Undangan
+              </button>
+              <button
+                type="button"
+                onClick={() => setCatalogCategory("guestbook")}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  catalogCategory === "guestbook"
+                    ? "bg-deep text-white"
+                    : "text-ink-muted hover:text-midnight"
+                }`}
+              >
+                QR Tamu &amp; Dashboard Pro
+              </button>
+            </div>
+          </div>
+        )}
+
+        {catalogCategory === "guestbook" ? (
+          <GuestSystemCatalogDemos settings={settings} />
+        ) : (
+        <>
         <AnimatePresence mode="wait">
           {viewMode === "showcase" ? (
             <motion.div
@@ -594,6 +634,8 @@ export function FullCatalogSection({
             </motion.div>
           )}
         </AnimatePresence>
+        </>
+        )}
       </div>
 
       {/* Mobile Filter Bottom Sheet */}
