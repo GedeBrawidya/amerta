@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BrandLogoFallback } from "@/components/BrandSettingsContext";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
 import { TemplateUnavailableState } from "@/components/templates/core/TemplateUnavailableState";
 import { hasTemplateInCode } from "@/components/templates/core/template-registry";
@@ -52,33 +51,49 @@ async function DemoContent({
     product.slug.includes("balinese") || product.slug.includes("bali");
   const isJawa =
     product.slug.includes("kraton") || product.slug.includes("jawa");
+  const isChinese =
+    product.slug.includes("chinese") ||
+    product.slug === "cs" ||
+    product.slug === "csp";
 
   const demoData: InvitationData = {
     coupleTitle: isBali
       ? "Arya & Candra"
       : isJawa
       ? "Bagus & Sekar"
+      : isChinese
+      ? "Kevin & Mei"
       : "Nadia & Raka",
-    monogram: isBali ? "A & C" : isJawa ? "B & S" : "N & R",
+    monogram: isBali ? "A & C" : isJawa ? "B & S" : isChinese ? "囍" : "N & R",
     guestName,
-    eventDateLabel: "20 Desember 2026",
+    eventDateLabel: isChinese ? "Sabtu, 21 November 2026" : "20 Desember 2026",
     eventLocationLabel: isBali
       ? "Gianyar, Bali"
       : isJawa
       ? "Yogyakarta"
+      : isChinese
+      ? "The Imperial Pavilion · Jakarta"
       : "Jakarta Selatan",
-    targetDateIso: "2026-12-20T09:00:00+07:00",
+    targetDateIso: isChinese
+      ? "2026-11-21T09:00:00+07:00"
+      : "2026-12-20T09:00:00+07:00",
     coverPhoto,
     quote3Lines: isBali
       ? "Wahai pasangan suami istri, tetaplah bersatu dan jangan pernah terpisahkan; capailah kebahagiaan hidup bersama."
+      : isChinese
+      ? "Bǎi nián hǎo hé — seratus tahun harmonis bersama,\nDua keluarga dipersatukan dalam restu dan kehormatan,\nMenjalani setiap musim dengan kasih yang tak lekang waktu."
       : "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram di sisinya.",
     groomName: isBali
       ? "I Putu Arya Pratama, S.T."
       : isJawa
       ? "R. Bagus Prasetyo, S.T."
+      : isChinese
+      ? "Kevin Wijaya, S.T."
       : "Raka Pratama, S.T.",
     groomParents: isBali
       ? "Putra pertama dari Bpk. I Made Suardana & Ibu Ni Wayan Sari"
+      : isChinese
+      ? "Putra pertama dari Bpk. Hendra Wijaya & Ibu Ratna Kusuma"
       : "Putra pertama dari Bpk. Hendra Pratama & Ibu Sari Dewi",
     groomPhoto: secondPhoto,
     groomInstagram: "https://instagram.com",
@@ -86,9 +101,13 @@ async function DemoContent({
       ? "Ni Luh Putu Candra Dewi, S.Psi."
       : isJawa
       ? "R.A. Sekar Ayu, S.Psi."
+      : isChinese
+      ? "Mei Lin Tanoto, S.E."
       : "Nadia Kusuma, S.Psi.",
     brideParents: isBali
       ? "Putri kedua dari Bpk. I Nyoman Rai & Ibu Ni Ketut Ayu"
+      : isChinese
+      ? "Putri kedua dari Bpk. Budi Tanoto & Ibu Linda Santoso"
       : "Putri kedua dari Bpk. Budi Kusuma & Ibu Ratna Sari",
     bridePhoto: coverPhoto,
     brideInstagram: "https://instagram.com",
@@ -114,13 +133,21 @@ async function DemoContent({
         body: "Memulai babak baru sebagai keluarga dengan doa restu orang-orang tercinta.",
       },
     ],
-    akadTitle: isBali ? "Upacara Pawiwahan" : "Akad Nikah",
+    akadTitle: isBali
+      ? "Upacara Pawiwahan"
+      : isChinese
+      ? "Upacara Tea Pai & Pemberkatan"
+      : "Akad Nikah",
     akadInfo: isBali
       ? "Minggu, 20 Desember 2026 · 09.00 – 11.00 WITA · Puri Saren Agung, Ubud, Gianyar, Bali"
+      : isChinese
+      ? "Sabtu, 21 November 2026 · 09.00 – 11.30 WIB · Jade Heritage Hall, SCBD, Jakarta Selatan"
       : "Minggu, 20 Desember 2026 · 08.00 – 10.00 WIB · Masjid Al-Ikhlas, Kebayoran Baru, Jakarta Selatan",
-    resepsiTitle: "Resepsi Pernikahan",
+    resepsiTitle: isChinese ? "Jamuan Resepsi" : "Resepsi Pernikahan",
     resepsiInfo: isBali
       ? "Minggu, 20 Desember 2026 · 12.00 – 15.00 WITA · Taman Air Tirta Gangga, Bali"
+      : isChinese
+      ? "Sabtu, 21 November 2026 · 18.30 – 21.30 WIB · The Imperial Grand Ballroom, SCBD, Jakarta Selatan"
       : "Minggu, 20 Desember 2026 · 11.00 – 14.00 WIB · Glasshouse Pavilion, Senopati, Jakarta Selatan",
     mapsUrl: "https://maps.google.com",
     dressCodeColors: [
@@ -138,11 +165,14 @@ async function DemoContent({
       const pool = [coverPhoto, secondPhoto, thirdPhoto];
       return pool[i % pool.length];
     }),
-    closingQuote:
-      "Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua, dan meningkatkan kualitas keturunan mereka.",
-    closingQuoteSource: "Doa Pengantin",
+    closingQuote: isChinese
+      ? "Merupakan kehormatan dan kebahagiaan besar bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu bagi langkah baru kami."
+      : "Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua, dan meningkatkan kualitas keturunan mereka.",
+    closingQuoteSource: isChinese ? "Terima Kasih · 謝謝" : "Doa Pengantin",
     giftPhoto: secondPhoto,
-    bankAccountText: "BCA · 1234567890 · a.n. Nadia Kusuma",
+    bankAccountText: isChinese
+      ? "BCA · 8820194821 · a.n. Kevin Wijaya"
+      : "BCA · 1234567890 · a.n. Nadia Kusuma",
     giftConfirmWaNumber: "6281234567890",
     backHref: "/catalog",
     backLabel: "Kembali ke Katalog",
@@ -162,13 +192,7 @@ async function DemoContent({
 
 export default function DemoPage(props: PageProps<"/demo/[slug]">) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-midnight">
-          <BrandLogoFallback variant="dark" />
-        </div>
-      }
-    >
+    <Suspense fallback={null}>
       <DemoContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );

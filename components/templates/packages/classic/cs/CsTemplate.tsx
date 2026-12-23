@@ -320,6 +320,7 @@ export function CsTemplate({ data }: { data: InvitationData }) {
 
   const [opened, setOpened] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [stageSplit, setStageSplit] = useState(prefersReduced);
   const [activeEventTab, setActiveEventTab] = useState<"event1" | "event2">(
     "event1"
   );
@@ -396,6 +397,18 @@ export function CsTemplate({ data }: { data: InvitationData }) {
       active = false;
     };
   }, [storageKey]);
+
+  // Desktop intro curtain: starts full-screen, then splits into 2 wings revealing center column
+  useEffect(() => {
+    if (prefersReduced) {
+      queueMicrotask(() => setStageSplit(true));
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setStageSplit(true);
+    }, 1650);
+    return () => window.clearTimeout(id);
+  }, [prefersReduced]);
 
   // Lock body scroll while cover is closed
   useEffect(() => {
@@ -510,14 +523,10 @@ export function CsTemplate({ data }: { data: InvitationData }) {
     guestNameDisplay !== "Bapak/Ibu/Saudara/i" ? guestNameDisplay : undefined
   );
 
-  const renderCover = (isMobile: boolean) => (
+  const renderCover = () => (
     <motion.div
-      key={isMobile ? "cover-mobile" : "cover-desktop"}
-      className={`${
-        isMobile
-          ? "fixed inset-0 z-50 flex flex-col items-center justify-center lg:hidden"
-          : "absolute inset-0 z-40 hidden lg:flex lg:flex-col lg:items-center lg:justify-center"
-      } overflow-hidden bg-[#141413] px-6 py-10 text-center`}
+      key="cover-center"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-[#141413] px-6 py-10 text-center lg:left-1/2 lg:right-auto lg:w-[440px] lg:-translate-x-1/2 lg:border-x lg:border-[#D4AF37]/25"
       style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}
     >
       {/* Subtle obsidian sketch texture */}
@@ -704,69 +713,126 @@ export function CsTemplate({ data }: { data: InvitationData }) {
 
   return (
     <div
-      className="min-h-screen w-full bg-[#100E0E] text-[#F5ECD7] lg:flex"
+      className="relative min-h-screen w-full bg-[#100E0E] text-[#F5ECD7]"
       style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}
     >
-      {/* Desktop Sticky Left Stage — Active even before opening */}
-      <aside className="relative hidden overflow-hidden border-r border-[#D4AF37]/20 bg-[#141413] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-1 lg:flex-col lg:items-center lg:justify-center lg:px-12">
+      {/* Calm Desktop Background Wings (No house on sides!) */}
+      <div
+        className="pointer-events-none fixed inset-0 hidden overflow-hidden bg-[#100E0E] lg:block"
+        aria-hidden="true"
+      >
         <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+          className="absolute inset-0 bg-cover bg-center opacity-15"
           style={{
             backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
           }}
-          aria-hidden="true"
         />
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(122,27,30,0.2),transparent_65%)]"
-          aria-hidden="true"
-        />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(122,27,30,0.14),transparent_68%)]" />
         <CornerFrames subtle />
         <img
-          src={CHINESE_SKETCH_ASSETS.mountains}
+          src={CHINESE_SKETCH_ASSETS.clouds}
           alt=""
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] w-full object-cover object-bottom opacity-35"
-          aria-hidden="true"
+          className="absolute top-[18%] left-6 w-80 object-contain opacity-15"
         />
         <img
           src={CHINESE_SKETCH_ASSETS.clouds}
           alt=""
-          className="pointer-events-none absolute top-[14%] left-1/2 w-[85%] max-w-[680px] -translate-x-1/2 object-contain opacity-35"
-          aria-hidden="true"
+          className="absolute right-6 bottom-[18%] w-80 -scale-x-100 object-contain opacity-15"
         />
-        <img
-          src={CHINESE_SKETCH_ASSETS.pavilionHouse}
-          alt=""
-          className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-h-[38%] w-full max-w-[620px] object-contain object-bottom opacity-70"
-          aria-hidden="true"
-        />
+      </div>
 
-        <div className="relative z-10 flex max-w-lg flex-col items-center pb-24 text-center">
-          <img
-            src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
-            alt="Shuang Xi"
-            className="h-24 w-24 object-contain opacity-95"
-          />
-          <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.28em] text-[#E6CA82]">
-            {chineseClassicData.chineseBlessing.pinyin}
-          </p>
-          <h2 className="mt-3 font-cinzel text-5xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
-            {inv.coupleTitle}
-          </h2>
-          <p className="mt-3 font-serif text-xl italic text-[#C7B9A3]">
-            {inv.eventDateLabel} · {inv.eventLocationLabel}
-          </p>
-        </div>
-      </aside>
+      {/* Desktop Intro Split Curtain (Starts Full, Splits into 2 revealing Center) */}
+      <AnimatePresence>
+        {!stageSplit ? (
+          <motion.div
+            key="split-curtain-intro"
+            onClick={() => setStageSplit(true)}
+            className="fixed inset-0 z-[60] hidden cursor-pointer overflow-hidden lg:flex"
+            aria-label="Buka tampilan undangan"
+          >
+            {/* Left Wing */}
+            <motion.div
+              initial={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 1.05, ease: EASE_INK }}
+              className="relative h-full w-1/2 overflow-hidden border-r border-[#D4AF37]/25 bg-[#141413]"
+            >
+              <div
+                className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+                style={{
+                  backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+                }}
+              />
+              <img
+                src={CHINESE_SKETCH_ASSETS.cornerFrame}
+                alt=""
+                className="pointer-events-none absolute top-4 left-4 h-12 w-12 object-contain opacity-45"
+              />
+              <img
+                src={CHINESE_SKETCH_ASSETS.cornerFrame}
+                alt=""
+                className="pointer-events-none absolute bottom-4 left-4 h-12 w-12 -scale-y-100 object-contain opacity-45"
+              />
+            </motion.div>
 
-      {/* Right Scrollable Invitation Panel (440px on Desktop, Full on Mobile) */}
+            {/* Right Wing */}
+            <motion.div
+              initial={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 1.05, ease: EASE_INK }}
+              className="relative h-full w-1/2 overflow-hidden border-l border-[#D4AF37]/25 bg-[#141413]"
+            >
+              <div
+                className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+                style={{
+                  backgroundImage: `url(${CHINESE_SKETCH_ASSETS.bgObsidianTexture})`,
+                }}
+              />
+              <img
+                src={CHINESE_SKETCH_ASSETS.cornerFrame}
+                alt=""
+                className="pointer-events-none absolute top-4 right-4 h-12 w-12 -scale-x-100 object-contain opacity-45"
+              />
+              <img
+                src={CHINESE_SKETCH_ASSETS.cornerFrame}
+                alt=""
+                className="pointer-events-none absolute right-4 bottom-4 h-12 w-12 -scale-x-100 -scale-y-100 object-contain opacity-45"
+              />
+            </motion.div>
+
+            {/* Center Emblem & Title spanning the seam */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.55, ease: EASE_INK }}
+              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+            >
+              <img
+                src={CHINESE_SKETCH_ASSETS.shuangxiWreath}
+                alt="Shuang Xi"
+                className="h-24 w-24 object-contain opacity-95"
+              />
+              <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.28em] text-[#E6CA82]">
+                {chineseClassicData.chineseBlessing.pinyin}
+              </p>
+              <h2 className="mt-3 font-cinzel text-5xl font-semibold tracking-[0.06em] text-[#F5ECD7]">
+                {inv.coupleTitle}
+              </h2>
+              <p className="mt-3 font-serif text-xl italic text-[#C7B9A3]">
+                {inv.eventDateLabel}
+              </p>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      {/* Center Scrollable Invitation Column (440px centered on Desktop, Full on Mobile) */}
       <div
         ref={scrollContainerRef}
-        className="relative min-h-screen w-full overflow-x-clip bg-[#141413] lg:w-[440px] lg:shrink-0"
+        className="relative mx-auto min-h-screen w-full overflow-x-clip bg-[#141413] lg:w-[440px] lg:border-x lg:border-[#D4AF37]/20 lg:shadow-[0_0_80px_rgba(0,0,0,0.65)]"
       >
-        <AnimatePresence>
-          {!opened ? renderCover(false) : null}
-          {!opened ? renderCover(true) : null}
-        </AnimatePresence>
+        <AnimatePresence>{!opened ? renderCover() : null}</AnimatePresence>
 
         {/* Main Content */}
         <main className="relative w-full">
