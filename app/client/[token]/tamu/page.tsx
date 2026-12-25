@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClientGuestManager } from "@/components/public/ClientGuestManager";
 import {
+  ensureSubmissionGuestTokens,
   getClientSubmissionByToken,
   getRawDataBundle,
 } from "@/lib/db/repository";
@@ -27,11 +28,13 @@ async function ClientGuestContent({
     notFound();
   }
 
+  const guestsWithTokens =
+    (await ensureSubmissionGuestTokens(token)) ?? submission.guests ?? [];
   const product = bundle.products.find((p) => p.id === submission.product_id);
 
   return (
     <ClientGuestManager
-      submission={submission}
+      submission={{ ...submission, guests: guestsWithTokens }}
       templateSlug={product?.slug ?? "sekar-kedaton"}
     />
   );

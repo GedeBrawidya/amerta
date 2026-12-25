@@ -101,3 +101,35 @@ export const analyticsEvents = pgTable("analytics_events", {
   metadata: jsonb("metadata").$type<Record<string, string | number | boolean>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const guestAccessRequests = pgTable("guest_access_requests", {
+  id: text("id").primaryKey(),
+  submissionId: text("submission_id").notNull(),
+  guestId: text("guest_id").notNull(),
+  guestName: text("guest_name").notNull(),
+  requestCode: text("request_code").notNull().unique(),
+  deviceId: text("device_id").notNull(),
+  deviceLabel: text("device_label").notNull().default("Perangkat Tidak Dikenal"),
+  status: text("status").notNull().default("pending"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});
+
+export const waSendJobs = pgTable("wa_send_jobs", {
+  id: text("id").primaryKey(),
+  submissionId: text("submission_id").notNull(),
+  guestId: text("guest_id").notNull(),
+  guestName: text("guest_name").notNull(),
+  phone: text("phone").notNull(),
+  message: text("message").notNull(),
+  provider: text("provider").notNull().default("mock"),
+  status: text("status").notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }).defaultNow().notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

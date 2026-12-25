@@ -5,16 +5,30 @@ import {
   Check,
   Contact,
   Copy,
+  Crown,
+  Lock,
   MessageCircle,
   Plus,
   Search,
+  Send,
+  Settings,
+  ShieldCheck,
   Trash2,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { saveClientGuestsAction } from "@/app/client/[token]/actions";
+import { canUseBulkWa, getPackageDisplayLabel } from "@/lib/package-gating";
+import {
+  buildGuestInvitationUrl,
+  generateGuestAccessToken,
+  renderWaInviteMessage,
+} from "@/lib/private-link";
 import type { ClientGuestItem, ClientSubmission } from "@/lib/types";
+import { BulkWaQueueModal } from "./BulkWaQueueModal";
+import { GuestAccessRequestsPanel } from "./GuestAccessRequestsPanel";
+import { GuestShareSettingsPanel } from "./GuestShareSettingsPanel";
 import { GuestSystemWorkspace } from "./GuestSystemWorkspace";
 
 interface ClientGuestManagerProps {
@@ -51,21 +65,67 @@ function getTheme(slug: string) {
   };
 }
 
+function formatShortDate(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatShortTime(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 const PAGE_SIZE = 25;
+
+type ShareTab = "guests" | "access" | "settings";
 
 export function ClientGuestManager({
   submission,
   templateSlug,
 }: ClientGuestManagerProps) {
   const activeTier = submission.guest_system_tier ?? "default";
-  if (activeTier === "qr-checkin" || activeTier === "dashboard-pro") {
+  const hasQrWorkspace =
+    activeTier === "qr-checkin" || activeTier === "dashboard-pro";
+  const [viewMode, setViewMode] = useState<"qr" | "share">(
+    hasQrWorkspace ? "qr" : "share"
+  );
+
+  if (hasQrWorkspace && viewMode === "qr") {
     return (
-      <GuestSystemWorkspace
-        mode="client"
-        tier={activeTier}
-        submission={submission}
-        templateSlug={templateSlug}
-      />
+      <div className="min-h-screen bg-paper">
+        <div className="border-b border-hairline bg-white px-4 py-2.5 sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-ink-muted">
+              Kelola QR Check-In atau buka kontrol Private Link, Approval &amp; Bulk WA:
+            </p>
+            <button
+              type="button"
+              onClick={() => setViewMode("share")}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C4D3C] px-3 py-1.5 text-xs font-semibold text-[#E7DCCC] hover:bg-[#092119]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Sebar, Privasi &amp; Bulk WA
+            </button>
+          </div>
+        </div>
+        <GuestSystemWorkspace
+          mode="client"
+          tier={activeTier}
+          submission={submission}
+          templateSlug={templateSlug}
+        />
+      </div>
     );
   }
 
@@ -73,6 +133,7 @@ export function ClientGuestManager({
     <DefaultClientGuestList
       submission={submission}
       templateSlug={templateSlug}
+      onSwitchToQr={hasQrWorkspace ? () => setViewMode("qr") : undefined}
     />
   );
 }
@@ -80,24 +141,57 @@ export function ClientGuestManager({
 function DefaultClientGuestList({
   submission,
   templateSlug,
-}: ClientGuestManagerProps) {
+  onSwitchToQr,
+}: ClientGuestManagerProps & { onSwitchToQr?: () => void }) {
   const theme = useMemo(() => getTheme(templateSlug), [templateSlug]);
+  const [activeTab, setActiveTab] = useState<ShareTab>("guests");
   const [guests, setGuests] = useState<ClientGuestItem[]>(
     submission.guests ?? []
   );
+  const [isPrivateLink, setIsPrivateLink] = useState(
+    Boolean(submission.is_private_link)
+  );
+  const [allowAccessRequests, setAllowAccessRequests] = useState(
+    submission.allow_access_requests ?? true
+  );
+  const [waTemplate, setWaTemplate] = useState(
+    submission.wa_invite_template ?? ""
+  );
+
+  // Form add guest
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [maxPax, setMaxPax] = useState(2);
+
+  // Search & Filters
   const [search, setSearch] = useState("");
+  const [sentFilter, setSentFilter] = useState<"all" | "sent" | "unsent">(
+    "all"
+  );
+  const [openFilter, setOpenFilter] = useState<"all" | "opened" | "unopened">(
+    "all"
+  );
   const [page, setPage] = useState(1);
+
+  // Selection & Bulk WA
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const canBulk = useMemo(() => canUseBulkWa(submission), [submission]);
+  const packageLabel = useMemo(
+    () => getPackageDisplayLabel(submission),
+    [submission]
+  );
 
   const persistGuests = (next: ClientGuestItem[]) => {
     setGuests(next);
     startTransition(async () => {
       const res = await saveClientGuestsAction(submission.token, next);
-      if (res.ok) setStatusMsg("Tersimpan");
+      if (res.ok) setStatusMsg("Daftar tamu tersimpan.");
     });
   };
 
@@ -110,12 +204,17 @@ function DefaultClientGuestList({
         id: `gst-${crypto.randomUUID()}`,
         name: cleanName,
         phone: phone.trim(),
+        maxPax: Math.max(1, Number(maxPax) || 1),
         sent: false,
+        sent_at: null,
+        opened_at: null,
+        access_token: generateGuestAccessToken(),
       },
       ...guests,
     ];
     setName("");
     setPhone("");
+    setMaxPax(2);
     setPage(1);
     persistGuests(next);
   };
@@ -145,7 +244,11 @@ function DefaultClientGuestList({
           id: `gst-${crypto.randomUUID()}`,
           name: (c.name?.[0] ?? "").trim(),
           phone: (c.tel?.[0] ?? "").replace(/[^\d+]/g, ""),
+          maxPax: 2,
           sent: false,
+          sent_at: null,
+          opened_at: null,
+          access_token: generateGuestAccessToken(),
         }))
         .filter((c) => c.name);
       if (added.length > 0) {
@@ -156,26 +259,33 @@ function DefaultClientGuestList({
     }
   };
 
-  const getGuestUrl = (guestName: string) => {
-    const base =
+  const getGuestUrl = (item: ClientGuestItem) => {
+    const origin =
       typeof window !== "undefined" ? window.location.origin : "";
-    const path = submission.client_slug
-      ? `/${submission.client_slug}`
-      : `/client/${submission.token}`;
-    return `${base}${path}?to=${encodeURIComponent(guestName)}`;
+    return buildGuestInvitationUrl({
+      origin,
+      slug: submission.client_slug,
+      token: submission.token,
+      guest: item,
+      isPrivate: isPrivateLink,
+    });
   };
 
   const handleCopy = async (item: ClientGuestItem) => {
-    await navigator.clipboard.writeText(getGuestUrl(item.name)).catch(() => {});
+    await navigator.clipboard.writeText(getGuestUrl(item)).catch(() => {});
     setCopiedId(item.id);
     setTimeout(() => setCopiedId((c) => (c === item.id ? null : c)), 2000);
   };
 
   const handleSendWa = (item: ClientGuestItem) => {
-    const url = getGuestUrl(item.name);
-    const msg = encodeURIComponent(
-      `Kepada Yth. ${item.name},\n\nTanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan ${submission.client_label}.\n\nBuka undangan digital:\n${url}\n\nTerima kasih atas doa restunya.`
-    );
+    const url = getGuestUrl(item);
+    const rawMessage = renderWaInviteMessage(waTemplate, {
+      guestName: item.name,
+      coupleLabel: submission.client_label,
+      invitationUrl: url,
+      qrCode: item.qrCode,
+    });
+    const msg = encodeURIComponent(rawMessage);
     const digits = item.phone.replace(/\D/g, "");
     const normalized = digits.startsWith("0")
       ? `62${digits.slice(1)}`
@@ -185,20 +295,49 @@ function DefaultClientGuestList({
       : `https://wa.me/?text=${msg}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
 
+    const nowIso = new Date().toISOString();
     const next = guests.map((g) =>
-      g.id === item.id ? { ...g, sent: true } : g
+      g.id === item.id
+        ? { ...g, sent: true, sent_at: g.sent_at || nowIso }
+        : g
     );
     persistGuests(next);
   };
 
+  const summary = useMemo(() => {
+    const total = guests.length;
+    const estPax = guests.reduce((acc, g) => acc + (g.maxPax ?? 2), 0);
+    const sentCount = guests.filter((g) => g.sent).length;
+    const openedCount = guests.filter((g) => Boolean(g.opened_at)).length;
+    const sentPct = total > 0 ? Math.round((sentCount / total) * 100) : 0;
+    const unsentWithPhoneCount = guests.filter(
+      (g) => !g.sent && g.phone.replace(/\D/g, "").length >= 8
+    ).length;
+    return {
+      total,
+      estPax,
+      sentCount,
+      openedCount,
+      sentPct,
+      unsentWithPhoneCount,
+    };
+  }, [guests]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return guests;
-    return guests.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) || g.phone.toLowerCase().includes(q)
-    );
-  }, [guests, search]);
+    return guests.filter((g) => {
+      if (sentFilter === "sent" && !g.sent) return false;
+      if (sentFilter === "unsent" && g.sent) return false;
+      if (openFilter === "opened" && !g.opened_at) return false;
+      if (openFilter === "unopened" && g.opened_at) return false;
+      if (q) {
+        return (
+          g.name.toLowerCase().includes(q) || g.phone.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [guests, search, sentFilter, openFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -207,188 +346,481 @@ function DefaultClientGuestList({
     safePage * PAGE_SIZE
   );
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectPage = () => {
+    const pageIds = paginated.map((g) => g.id);
+    const allSelected =
+      pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+    }
+  };
+
   return (
     <div className={`min-h-screen px-4 py-8 sm:px-6 lg:px-8 ${theme.pageBg}`}>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <Link
-              href={`/client/${submission.token}`}
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${theme.accentText}`}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Kembali ke Editor Undangan
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={`/client/${submission.token}`}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${theme.accentText}`}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Kembali ke Editor Undangan
+              </Link>
+              {onSwitchToQr && (
+                <button
+                  type="button"
+                  onClick={onSwitchToQr}
+                  className="text-xs font-semibold text-ink-muted underline hover:text-midnight"
+                >
+                  Buka Workspace QR Check-In
+                </button>
+              )}
+            </div>
             <h1 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">
-              Kelola Tamu &amp; Share WA — {submission.client_label}
+              Sebar Undangan &amp; Privasi — {submission.client_label}
             </h1>
-            <p className="mt-1 text-xs opacity-75">
-              Setiap nama tamu otomatis terhubung ke bagian &ldquo;Kepada Yth.&rdquo; pada undangan.
-            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold ${theme.badge}`}
+              >
+                Paket: {packageLabel}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold ${
+                  isPrivateLink
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-slate-200 bg-white text-ink-muted"
+                }`}
+              >
+                <Lock className="h-3 w-3" />
+                {isPrivateLink ? "Private Link Aktif" : "Mode Link Publik"}
+              </span>
+            </div>
           </div>
-          <div
-            className={`rounded-2xl border px-4 py-2.5 text-right ${theme.badge}`}
+
+          <button
+            type="button"
+            onClick={() => setBulkModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+              canBulk
+                ? theme.btn
+                : "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+            }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wider">
-              Total Tamu
-            </p>
-            <p className="font-serif text-2xl font-bold">{guests.length}</p>
+            {canBulk ? (
+              <Send className="h-3.5 w-3.5" />
+            ) : (
+              <Crown className="h-3.5 w-3.5" />
+            )}
+            Kirim Bulk Otomatis
+            {!canBulk && (
+              <span className="ml-1 rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px]">
+                Premium
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Summary KPI Cards + Progress Bar */}
+        <div className={`rounded-2xl border p-5 shadow-xs space-y-4 ${theme.card}`}>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-hairline/70 bg-paper/40 p-3">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Total Daftar Tamu
+              </p>
+              <p className="mt-1 font-serif text-2xl font-bold">
+                {summary.total}
+              </p>
+            </div>
+            <div className="rounded-xl border border-hairline/70 bg-paper/40 p-3">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Estimasi Orang
+              </p>
+              <p className="mt-1 font-serif text-2xl font-bold">
+                {summary.estPax} <span className="text-xs font-normal">pax</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-hairline/70 bg-paper/40 p-3">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Sudah Dikirim
+              </p>
+              <p className="mt-1 font-serif text-2xl font-bold text-[#1C4D3C]">
+                {summary.sentCount}
+              </p>
+            </div>
+            <div className="rounded-xl border border-hairline/70 bg-paper/40 p-3">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Sudah Dibuka
+              </p>
+              <p className="mt-1 font-serif text-2xl font-bold text-sky-700">
+                {summary.openedCount}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-ink-muted">
+                Progres Pengiriman Undangan
+              </span>
+              <span className="font-bold text-midnight">{summary.sentPct}%</span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-[#1C4D3C] transition-all duration-300"
+                style={{ width: `${summary.sentPct}%` }}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Add Guest Form */}
-        <form
-          onSubmit={handleAdd}
-          className={`rounded-2xl border p-5 shadow-xs space-y-4 ${theme.card}`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <Users className="h-4 w-4" /> Tambah Daftar Tamu
-            </h2>
-            <button
-              type="button"
-              onClick={handlePickContacts}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${theme.badge}`}
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap gap-2 border-b border-hairline pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("guests")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === "guests"
+                ? theme.btn
+                : "border border-hairline bg-white text-ink-muted hover:text-midnight"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Daftar Tamu
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("access")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === "access"
+                ? theme.btn
+                : "border border-hairline bg-white text-ink-muted hover:text-midnight"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Akses Tamu (Approval)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("settings")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === "settings"
+                ? theme.btn
+                : "border border-hairline bg-white text-ink-muted hover:text-midnight"
+            }`}
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Pengaturan
+          </button>
+        </div>
+
+        {/* Tab: Pengaturan */}
+        {activeTab === "settings" && (
+          <GuestShareSettingsPanel
+            token={submission.token}
+            initialIsPrivate={isPrivateLink}
+            initialTemplate={waTemplate}
+            onSettingsSaved={(next) => {
+              setIsPrivateLink(next.isPrivateLink);
+              setWaTemplate(next.waInviteTemplate);
+              if (next.guests) setGuests(next.guests);
+            }}
+          />
+        )}
+
+        {/* Tab: Akses Tamu */}
+        {activeTab === "access" && (
+          <GuestAccessRequestsPanel
+            token={submission.token}
+            initialAllowRequests={allowAccessRequests}
+            onAllowRequestsChange={setAllowAccessRequests}
+          />
+        )}
+
+        {/* Tab: Daftar Tamu */}
+        {activeTab === "guests" && (
+          <>
+            {/* Add Guest Form */}
+            <form
+              onSubmit={handleAdd}
+              className={`rounded-2xl border p-5 shadow-xs space-y-4 ${theme.card}`}
             >
-              <Contact className="h-3.5 w-3.5" />
-              Ambil dari Kontak HP
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Nama Tamu (Contoh: Bpk. Budi Santoso)"
-              className="sm:col-span-5 min-h-[42px] rounded-xl border border-hairline px-3.5 text-sm"
-            />
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="No. WhatsApp (opsional, 0812...)"
-              className="sm:col-span-4 min-h-[42px] rounded-xl border border-hairline px-3.5 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={pending}
-              className={`sm:col-span-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition ${theme.btn}`}
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Tamu
-            </button>
-          </div>
-          {statusMsg && (
-            <p className="text-xs opacity-75">{statusMsg}</p>
-          )}
-        </form>
-
-        {/* Search & List */}
-        <div className={`rounded-2xl border p-5 shadow-xs space-y-4 ${theme.card}`}>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-40" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Cari nama atau nomor tamu..."
-              className="min-h-[42px] w-full rounded-xl border border-hairline pl-10 pr-4 text-sm"
-            />
-          </div>
-
-          {paginated.length === 0 ? (
-            <p className="py-8 text-center text-xs opacity-60">
-              Belum ada tamu yang ditambahkan.
-            </p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {paginated.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-bold">
+                  <Users className="h-4 w-4" /> Tambah Daftar Tamu
+                </h2>
+                <button
+                  type="button"
+                  onClick={handlePickContacts}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${theme.badge}`}
                 >
-                  <div>
-                    <p className="text-sm font-semibold">{item.name}</p>
-                    <p className="text-xs opacity-65">
-                      {item.phone || "Tanpa nomor WA"}{" "}
-                      {item.sent ? "· Sudah dikirim" : ""}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-hairline px-3 py-1.5 text-xs font-medium hover:bg-paper"
-                    >
-                      {copiedId === item.id ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
-                          Tersalin
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          Copy Link
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSendWa(item)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${theme.btn}`}
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      Kirim WA
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        persistGuests(guests.filter((g) => g.id !== item.id))
+                  <Contact className="h-3.5 w-3.5" />
+                  Ambil dari Kontak HP
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Nama Tamu (Contoh: Bpk. Budi Santoso)"
+                  className="min-h-[42px] rounded-xl border border-hairline px-3.5 text-sm sm:col-span-5"
+                />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="No. WhatsApp (0812...)"
+                  className="min-h-[42px] rounded-xl border border-hairline px-3.5 text-sm sm:col-span-3"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={maxPax}
+                  onChange={(e) => setMaxPax(Number(e.target.value) || 1)}
+                  title="Estimasi jumlah orang (pax)"
+                  placeholder="Pax"
+                  className="min-h-[42px] rounded-xl border border-hairline px-3 text-sm sm:col-span-1"
+                />
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition sm:col-span-3 ${theme.btn}`}
+                >
+                  <Plus className="h-4 w-4" />
+                  Tambah Tamu
+                </button>
+              </div>
+              {statusMsg && <p className="text-xs opacity-75">{statusMsg}</p>}
+            </form>
+
+            {/* Search, Filter & List */}
+            <div
+              className={`space-y-4 rounded-2xl border p-5 shadow-xs ${theme.card}`}
+            >
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div className="relative md:col-span-6">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-40" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Cari nama atau nomor WhatsApp..."
+                    className="min-h-[40px] w-full rounded-xl border border-hairline pl-10 pr-4 text-sm"
+                  />
+                </div>
+                <select
+                  value={sentFilter}
+                  onChange={(e) => {
+                    setSentFilter(
+                      e.target.value as "all" | "sent" | "unsent"
+                    );
+                    setPage(1);
+                  }}
+                  className="min-h-[40px] rounded-xl border border-hairline bg-white px-3 text-xs font-medium md:col-span-3"
+                >
+                  <option value="all">Kirim: Semua</option>
+                  <option value="unsent">Kirim: Belum dikirim</option>
+                  <option value="sent">Kirim: Sudah dikirim</option>
+                </select>
+                <select
+                  value={openFilter}
+                  onChange={(e) => {
+                    setOpenFilter(
+                      e.target.value as "all" | "opened" | "unopened"
+                    );
+                    setPage(1);
+                  }}
+                  className="min-h-[40px] rounded-xl border border-hairline bg-white px-3 text-xs font-medium md:col-span-3"
+                >
+                  <option value="all">Buka: Semua</option>
+                  <option value="unopened">Buka: Belum dibuka</option>
+                  <option value="opened">Buka: Sudah dibuka</option>
+                </select>
+              </div>
+
+              {paginated.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline/70 pb-2 text-xs">
+                  <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-ink-muted">
+                    <input
+                      type="checkbox"
+                      checked={
+                        paginated.length > 0 &&
+                        paginated.every((g) => selectedIds.includes(g.id))
                       }
-                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
-                      title="Hapus"
+                      onChange={toggleSelectPage}
+                      className="h-4 w-4 rounded border-hairline"
+                    />
+                    Pilih semua di halaman ini ({selectedIds.length} terpilih)
+                  </label>
+                  {selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setBulkModalOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#1C4D3C] px-3 py-1 text-xs font-semibold text-[#E7DCCC] hover:bg-[#092119]"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Send className="h-3 w-3" />
+                      Kirim Bulk ({selectedIds.length})
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {paginated.length === 0 ? (
+                <p className="py-8 text-center text-xs opacity-60">
+                  Tidak ada tamu yang sesuai dengan filter.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {paginated.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(item.id)}
+                          onChange={() => toggleSelect(item.id)}
+                          className="mt-1 h-4 w-4 rounded border-hairline"
+                        />
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold">{item.name}</p>
+                            <span className="rounded bg-paper px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                              {item.maxPax ?? 2} pax
+                            </span>
+                            {item.sent ? (
+                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                Dikirim
+                                {item.sent_at
+                                  ? ` · ${formatShortDate(item.sent_at)}`
+                                  : ""}
+                              </span>
+                            ) : (
+                              <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                                Belum dikirim
+                              </span>
+                            )}
+                            {item.opened_at ? (
+                              <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                                Dibuka · {formatShortTime(item.opened_at)}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 text-xs opacity-65">
+                            {item.phone || "Tanpa nomor WA"}
+                            {isPrivateLink && item.bound_devices?.length
+                              ? ` · ${item.bound_devices.length} perangkat terikat`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(item)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-hairline px-3 py-1.5 text-xs font-medium hover:bg-paper"
+                        >
+                          {copiedId === item.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              Tersalin
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy Link
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSendWa(item)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${theme.btn}`}
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          Kirim WA
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            persistGuests(
+                              guests.filter((g) => g.id !== item.id)
+                            )
+                          }
+                          className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                          title="Hapus"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between border-t border-hairline/70 pt-3 text-xs">
+                  <span>
+                    Halaman {safePage} dari {totalPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="rounded-lg border border-hairline px-3 py-1 disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() =>
+                        setPage((p) => Math.min(totalPages, p + 1))
+                      }
+                      className="rounded-lg border border-hairline px-3 py-1 disabled:opacity-40"
+                    >
+                      Next
                     </button>
                   </div>
                 </div>
-              ))}
+              )}
             </div>
-          )}
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-hairline/70 pt-3 text-xs">
-              <span>
-                Halaman {safePage} dari {totalPages}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-hairline px-3 py-1 disabled:opacity-40"
-                >
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-hairline px-3 py-1 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
+
+      <BulkWaQueueModal
+        open={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        token={submission.token}
+        canUseBulk={canBulk}
+        packageLabel={packageLabel}
+        selectedGuestIds={selectedIds}
+        unsentWithPhoneCount={summary.unsentWithPhoneCount}
+        customTemplate={waTemplate}
+        onJobsUpdated={() => setSelectedIds([])}
+      />
     </div>
   );
 }

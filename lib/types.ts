@@ -138,11 +138,62 @@ export type GuestSystemTier = "default" | "qr-checkin" | "dashboard-pro";
 
 export type GuestCategory = "VIP" | "Keluarga" | "Sahabat" | "Reguler";
 
+export interface GuestBoundDevice {
+  device_id: string;
+  user_agent?: string;
+  bound_at: string;
+  approved_via?: "first-open" | "owner-approval";
+}
+
+export type GuestAccessRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "expired";
+
+export interface GuestAccessRequest {
+  id: string;
+  submission_id: string;
+  guest_id: string;
+  guest_name: string;
+  request_code: string;
+  device_id: string;
+  device_label: string;
+  status: GuestAccessRequestStatus;
+  expires_at: string;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export type WaSendJobStatus = "queued" | "sending" | "sent" | "failed";
+
+export interface WaSendJob {
+  id: string;
+  submission_id: string;
+  guest_id: string;
+  guest_name: string;
+  phone: string;
+  message: string;
+  provider: string;
+  status: WaSendJobStatus;
+  attempts: number;
+  max_attempts: number;
+  scheduled_at: string;
+  sent_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ClientGuestItem {
   id: string;
   name: string;
   phone: string;
   sent?: boolean;
+  sent_at?: string | null;
+  opened_at?: string | null;
+  access_token?: string;
+  bound_devices?: GuestBoundDevice[];
   qrCode?: string;
   category?: GuestCategory;
   tableNumber?: string;
@@ -165,6 +216,9 @@ export interface ClientSubmission {
   package_id?: string;
   package_name?: string;
   guest_system_tier?: GuestSystemTier;
+  is_private_link?: boolean;
+  allow_access_requests?: boolean;
+  wa_invite_template?: string;
   operator_pin?: string;
   last_checkin_guest_id?: string | null;
   last_checkin_at?: string | null;

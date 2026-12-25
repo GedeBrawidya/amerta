@@ -5,10 +5,12 @@ import type {
   AdminLogItem,
   ClientSubmission,
   FaqItem,
+  GuestAccessRequest,
   PortfolioItem,
   Product,
   ReviewItem,
   SiteSettings,
+  WaSendJob,
 } from "../types";
 import {
   DEFAULT_FAQS,
@@ -33,6 +35,8 @@ export interface LocalStoreData {
   }[];
   client_submissions: ClientSubmission[];
   portfolios?: PortfolioItem[];
+  guest_access_requests?: GuestAccessRequest[];
+  wa_send_jobs?: WaSendJob[];
 }
 
 const STORE_FILE_PATH = process.env.VERCEL
@@ -49,6 +53,8 @@ function createInitialStore(): LocalStoreData {
     analytics: [],
     client_submissions: [],
     portfolios: [],
+    guest_access_requests: [],
+    wa_send_jobs: [],
   };
 }
 
@@ -72,6 +78,10 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
       ? parsed.client_submissions
       : [],
     portfolios: Array.isArray(parsed.portfolios) ? parsed.portfolios : [],
+    guest_access_requests: Array.isArray(parsed.guest_access_requests)
+      ? parsed.guest_access_requests
+      : [],
+    wa_send_jobs: Array.isArray(parsed.wa_send_jobs) ? parsed.wa_send_jobs : [],
   };
 }
 

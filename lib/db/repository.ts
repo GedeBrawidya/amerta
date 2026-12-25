@@ -2,6 +2,7 @@ import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { selectFeaturedCatalog } from "../catalog-logic";
 import { ensureGuestTicketFields, makeTicketCodeFromSeed } from "../guest-ticket";
+import { ensureGuestAccessTokens } from "../private-link";
 import type {
   AdminLogItem,
   AnalyticsCounts,
@@ -1304,16 +1305,175 @@ export async function saveClientGuestsByToken(
     const idx = store.client_submissions.findIndex((c) => c.token === token);
     if (idx < 0) return null;
     const existing = store.client_submissions[idx];
+    const existingMap = new Map(
+      (existing.guests ?? []).map((g) => [g.id, g])
+    );
+    // Preserve server-owned tracking & binding fields if omitted by client
+    const merged = guests.map((g) => {
+      const prev = existingMap.get(g.id);
+      if (!prev) return g;
+      return {
+        ...g,
+        access_token: g.access_token || prev.access_token,
+        sent_at: g.sent_at ?? prev.sent_at ?? (g.sent && !prev.sent ? new Date().toISOString() : null),
+        opened_at: g.opened_at ?? prev.opened_at ?? null,
+        bound_devices: g.bound_devices ?? prev.bound_devices,
+      };
+    });
+    const withTokens = ensureGuestAccessTokens(merged).guests;
     const normalizedGuests =
       existing.guest_system_tier && existing.guest_system_tier !== "default"
-        ? ensureGuestTicketFields(guests)
-        : guests;
+        ? ensureGuestTicketFields(withTokens)
+        : withTokens;
     const updated: ClientSubmission = {
       ...existing,
       guests: normalizedGuests,
     };
     store.client_submissions[idx] = updated;
     return updated;
+  });
+}
+
+export async function updateClientPrivacySettingsByToken(
+  token: string,
+  input: {
+    is_private_link?: boolean;
+    allow_access_requests?: boolean;
+    wa_invite_template?: string;
+  }
+): Promise<ClientSubmission | null> {
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const nextIsPrivate =
+      typeof input.is_private_link === "boolean"
+        ? input.is_private_link
+        : Boolean(existing.is_private_link);
+    const nextGuests = ensureGuestAccessTokens(existing.guests ?? []).guests;
+    const updated: ClientSubmission = {
+      ...existing,
+      is_private_link: nextIsPrivate,
+      allow_access_requests:
+        typeof input.allow_access_requests === "boolean"
+          ? input.allow_access_requests
+          : existing.allow_access_requests ?? true,
+      wa_invite_template:
+        typeof input.wa_invite_template === "string"
+          ? input.wa_invite_template
+          : existing.wa_invite_template,
+      guests: nextGuests,
+    };
+    store.client_submissions[idx] = updated;
+    return updated;
+  });
+}
+
+export async function bindGuestDeviceAndMarkOpened(input: {
+  slug: string;
+  accessToken: string;
+  deviceId: string;
+  userAgent?: string;
+  approvedVia?: "first-open" | "owner-approval";
+}): Promise<ClientGuestItem | null> {
+  const now = new Date().toISOString();
+  return mutateLocalStore((store) => {
+    const sIdx = store.client_submissions.findIndex(
+      (c) => c.client_slug && c.client_slug === input.slug
+    );
+    if (sIdx < 0) return null;
+    const sub = store.client_submissions[sIdx];
+    const guests = [...(sub.guests ?? [])];
+    const gIdx = guests.findIndex((g) => g.access_token === input.accessToken);
+    if (gIdx < 0) return null;
+    const guest = guests[gIdx];
+    const devices = [...(guest.bound_devices ?? [])];
+    if (!devices.some((d) => d.device_id === input.deviceId)) {
+      devices.push({
+        device_id: input.deviceId,
+        user_agent: input.userAgent?.slice(0, 180),
+        bound_at: now,
+        approved_via: input.approvedVia ?? "first-open",
+      });
+    }
+    const updatedGuest: ClientGuestItem = {
+      ...guest,
+      opened_at: guest.opened_at || now,
+      bound_devices: devices,
+    };
+    guests[gIdx] = updatedGuest;
+    store.client_submissions[sIdx] = { ...sub, guests };
+    return updatedGuest;
+  });
+}
+
+export async function addApprovedDeviceToGuest(input: {
+  submissionId: string;
+  guestId: string;
+  deviceId: string;
+  deviceLabel?: string;
+}): Promise<ClientGuestItem | null> {
+  const now = new Date().toISOString();
+  return mutateLocalStore((store) => {
+    const sIdx = store.client_submissions.findIndex(
+      (c) => c.id === input.submissionId
+    );
+    if (sIdx < 0) return null;
+    const sub = store.client_submissions[sIdx];
+    const guests = [...(sub.guests ?? [])];
+    const gIdx = guests.findIndex((g) => g.id === input.guestId);
+    if (gIdx < 0) return null;
+    const guest = guests[gIdx];
+    const devices = [...(guest.bound_devices ?? [])];
+    if (!devices.some((d) => d.device_id === input.deviceId)) {
+      devices.push({
+        device_id: input.deviceId,
+        user_agent: input.deviceLabel?.slice(0, 180),
+        bound_at: now,
+        approved_via: "owner-approval",
+      });
+    }
+    const updatedGuest: ClientGuestItem = {
+      ...guest,
+      bound_devices: devices,
+    };
+    guests[gIdx] = updatedGuest;
+    store.client_submissions[sIdx] = { ...sub, guests };
+    return updatedGuest;
+  });
+}
+
+export async function markGuestOpenedById(
+  slug: string,
+  guestId: string
+): Promise<void> {
+  const now = new Date().toISOString();
+  await mutateLocalStore((store) => {
+    const sIdx = store.client_submissions.findIndex(
+      (c) => c.client_slug && c.client_slug === slug
+    );
+    if (sIdx < 0) return;
+    const sub = store.client_submissions[sIdx];
+    const guests = [...(sub.guests ?? [])];
+    const gIdx = guests.findIndex((g) => g.id === guestId);
+    if (gIdx < 0 || guests[gIdx].opened_at) return;
+    guests[gIdx] = { ...guests[gIdx], opened_at: now };
+    store.client_submissions[sIdx] = { ...sub, guests };
+  });
+}
+
+export async function ensureSubmissionGuestTokens(
+  token: string
+): Promise<ClientGuestItem[] | null> {
+  return mutateLocalStore((store) => {
+    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    if (idx < 0) return null;
+    const existing = store.client_submissions[idx];
+    const { guests, changed } = ensureGuestAccessTokens(existing.guests ?? []);
+    if (changed) {
+      store.client_submissions[idx] = { ...existing, guests };
+    }
+    return guests;
   });
 }
 

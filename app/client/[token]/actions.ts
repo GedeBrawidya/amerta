@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import {
   addWalkInClientGuestByToken,
   checkInClientGuestByToken,
+  ensureSubmissionGuestTokens,
   getClientSubmissionByToken,
   resetClientGuestCheckInByToken,
   saveClientGuestsByToken,
   submitClientDataByToken,
   toggleClientGuestSouvenirByToken,
+  updateClientPrivacySettingsByToken,
 } from "@/lib/db/repository";
 import {
   collectCloudinaryUrls,
@@ -210,4 +212,36 @@ export async function addWalkInGuestAction(
     message: `Tamu walk-in "${guest.name}" berhasil ditambahkan & langsung check-in.`,
     guest,
   };
+}
+
+export async function updateClientPrivacySettingsAction(
+  token: string,
+  input: {
+    is_private_link?: boolean;
+    allow_access_requests?: boolean;
+    wa_invite_template?: string;
+  }
+): Promise<{ ok: boolean; message: string; guests?: ClientGuestItem[] }> {
+  const updated = await updateClientPrivacySettingsByToken(token, input);
+  if (!updated) {
+    return { ok: false, message: "Link klien tidak ditemukan." };
+  }
+  revalidatePath(`/client/${token}/tamu`);
+  if (updated.client_slug) {
+    revalidatePath(`/${updated.client_slug}`);
+  }
+  return {
+    ok: true,
+    message: "Pengaturan sebar undangan berhasil disimpan.",
+    guests: updated.guests ?? [],
+  };
+}
+
+export async function ensureGuestAccessTokensAction(
+  token: string
+): Promise<{ ok: boolean; guests: ClientGuestItem[] }> {
+  const guests = await ensureSubmissionGuestTokens(token);
+  if (!guests) return { ok: false, guests: [] };
+  revalidatePath(`/client/${token}/tamu`);
+  return { ok: true, guests };
 }
