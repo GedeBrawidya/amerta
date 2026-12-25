@@ -685,10 +685,16 @@ export function PackageAddonsSection({
               </div>
 
               <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-hairline pt-6 sm:flex-row sm:items-center">
-                <p className="text-xs text-ink-muted">
-                  Butuh kombinasi add-ons khusus? Konsultasikan langsung dengan
-                  tim By Elve.
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs text-ink-muted">
+                    Butuh kombinasi add-ons khusus? Konsultasikan langsung
+                    dengan tim By Elve.
+                  </p>
+                  <p className="text-[11px] text-ink-muted/75">
+                    * / ** / *SK: Syarat &amp; ketentuan berlaku menyesuaikan
+                    kelengkapan materi dan antrean pengerjaan.
+                  </p>
+                </div>
                 <a
                   href={waUrl}
                   target="_blank"

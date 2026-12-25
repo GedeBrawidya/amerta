@@ -8,12 +8,66 @@ export interface AdminTokenPayload {
   exp: number;
 }
 
-function getSigningSecret(): string {
-  return (
+const g = globalThis as unknown as {
+  __amertaEphemeralSecret?: string;
+  __amertaSecretWarned?: boolean;
+};
+
+function generateEphemeralSecret(): string {
+  if (!g.__amertaEphemeralSecret) {
+    const bytes = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(bytes);
+    g.__amertaEphemeralSecret = Array.from(bytes, (b) =>
+      b.toString(16).padStart(2, "0")
+    ).join("");
+  }
+  return g.__amertaEphemeralSecret;
+}
+
+export function getSigningSecret(): string {
+  const configured = (
     process.env.ADMIN_SESSION_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    "amerta-local-dev-secret-change-in-production"
-  );
+    ""
+  ).trim();
+
+  if (configured.length >= 16) {
+    return configured;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    if (!g.__amertaSecretWarned) {
+      g.__amertaSecretWarned = true;
+      console.error(
+        "[amerta/auth] CRITICAL: ADMIN_SESSION_SECRET belum diatur (minimal 16 karakter). Menggunakan secret acak sementara per-proses — wajib set ADMIN_SESSION_SECRET di environment produksi!"
+      );
+    }
+    return generateEphemeralSecret();
+  }
+
+  return configured || "amerta-local-dev-secret-non-prod-only";
+}
+
+export function isAllowedAdminEmail(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+
+  const allowlist = process.env.ADMIN_ALLOWED_EMAILS?.trim();
+  if (allowlist) {
+    const allowed = allowlist
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    return allowed.includes(normalized);
+  }
+
+  const singleAdmin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (singleAdmin) {
+    return normalized === singleAdmin;
+  }
+
+  // Only allow open fallback in non-production development
+  return process.env.NODE_ENV !== "production";
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -22,7 +76,9 @@ function toBase64Url(bytes: Uint8Array): string {
 }
 
 function fromBase64Url(str: string): Uint8Array {
-  const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+  const padded =
+    str.replace(/-/g, "+").replace(/_/g, "/") +
+    "===".slice((str.length + 3) % 4);
   const bin = atob(padded);
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
@@ -38,7 +94,9 @@ async function importHmacKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-export async function signAdminToken(payload: AdminTokenPayload): Promise<string> {
+export async function signAdminToken(
+  payload: AdminTokenPayload
+): Promise<string> {
   const enc = new TextEncoder();
   const data = toBase64Url(enc.encode(JSON.stringify(payload)));
   const key = await importHmacKey(getSigningSecret());
@@ -76,8 +134,4 @@ export async function verifyAdminToken(
   }
 }
 
-export {
-  SESSION_COOKIE_NAME,
-  LAST_ACTIVE_COOKIE,
-  INACTIVITY_TIMEOUT_MS,
-};
+export { SESSION_COOKIE_NAME, LAST_ACTIVE_COOKIE, INACTIVITY_TIMEOUT_MS };

@@ -42,7 +42,7 @@ async function main() {
 
   const {
     default: makeWASocket,
-    useMultiFileAuthState,
+    useMultiFileAuthState: loadMultiFileAuthState,
     DisconnectReason,
   } = baileys;
 
@@ -50,7 +50,7 @@ async function main() {
   let connected = false;
 
   async function startSocket() {
-    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { state, saveCreds } = await loadMultiFileAuthState(AUTH_DIR);
     sock = makeWASocket({
       auth: state,
       logger: pino({ level: "silent" }),

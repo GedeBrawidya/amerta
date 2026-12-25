@@ -6,6 +6,7 @@ import {
   ensureSubmissionGuestTokens,
   getClientSubmissionByToken,
   getRawDataBundle,
+  listInvitationWishesBySubmission,
 } from "@/lib/db/repository";
 
 export const metadata: Metadata = {
@@ -28,14 +29,20 @@ async function ClientGuestContent({
     notFound();
   }
 
-  const guestsWithTokens =
-    (await ensureSubmissionGuestTokens(token)) ?? submission.guests ?? [];
+  const [guestsWithTokens, wishes] = await Promise.all([
+    ensureSubmissionGuestTokens(token),
+    listInvitationWishesBySubmission(submission, 300),
+  ]);
   const product = bundle.products.find((p) => p.id === submission.product_id);
 
   return (
     <ClientGuestManager
-      submission={{ ...submission, guests: guestsWithTokens }}
+      submission={{
+        ...submission,
+        guests: guestsWithTokens ?? submission.guests ?? [],
+      }}
       templateSlug={product?.slug ?? "sekar-kedaton"}
+      initialWishes={wishes}
     />
   );
 }

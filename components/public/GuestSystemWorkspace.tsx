@@ -30,6 +30,8 @@ import {
   toggleGuestSouvenirAction,
 } from "@/app/client/[token]/actions";
 import {
+  deriveOperatorAccessKey,
+  derivePublicEventCode,
   ensureGuestTicketFields,
   getGuestTierMaxQuota,
   makeTicketCodeFromSeed,
@@ -371,6 +373,18 @@ export function GuestSystemWorkspace({
     [mode, submission.client_slug, submission.token]
   );
 
+  const publicEventCode = useMemo(
+    () => derivePublicEventCode(submission.id),
+    [submission.id]
+  );
+  const operatorAccessKey = useMemo(
+    () =>
+      mode === "demo"
+        ? submission.token
+        : deriveOperatorAccessKey(submission.id, submission.token),
+    [mode, submission.id, submission.token]
+  );
+
   const getTicketUrl = useCallback(
     (guest: ClientGuestItem) => {
       const origin =
@@ -380,11 +394,11 @@ export function GuestSystemWorkspace({
           isPro ? "dashboard-tamu-pro" : "qr-checkin"
         }?ticket=${encodeURIComponent(guest.qrCode ?? guest.id)}`;
       }
-      return `${origin}/tiket/${submission.token}/${encodeURIComponent(
-        guest.id
+      return `${origin}/tiket/${publicEventCode}/${encodeURIComponent(
+        guest.qrCode || guest.id
       )}`;
     },
-    [isPro, mode, submission.token]
+    [isPro, mode, publicEventCode]
   );
 
   const getQrEncodeValue = useCallback((guest: ClientGuestItem) => {
@@ -1021,12 +1035,12 @@ export function GuestSystemWorkspace({
 
   const operatorDeskUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/checkin/${submission.token}`
-      : `/checkin/${submission.token}`;
+      ? `${window.location.origin}/checkin/${operatorAccessKey}`
+      : `/checkin/${operatorAccessKey}`;
   const tvScreenUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/checkin/${submission.token}/layar`
-      : `/checkin/${submission.token}/layar`;
+      ? `${window.location.origin}/checkin/${operatorAccessKey}/layar`
+      : `/checkin/${operatorAccessKey}/layar`;
 
   return (
     <div className="min-h-screen bg-[#EFE9DF] text-[#092119]">
@@ -2145,7 +2159,7 @@ export function GuestSystemWorkspace({
                     Salin Link Operator
                   </button>
                   <Link
-                    href={`/checkin/${submission.token}`}
+                    href={`/checkin/${operatorAccessKey}`}
                     target="_blank"
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#E7DCCC] px-4 py-2 text-xs font-semibold text-[#092119] hover:bg-white"
                   >
@@ -2291,7 +2305,7 @@ export function GuestSystemWorkspace({
                       Salin Link TV
                     </button>
                     <Link
-                      href={`/checkin/${submission.token}/layar`}
+                      href={`/checkin/${operatorAccessKey}/layar`}
                       target="_blank"
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#A27A41] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b58a4d]"
                     >

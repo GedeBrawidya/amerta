@@ -12,6 +12,7 @@ import {
   buildGuestInvitationUrl,
   renderWaInviteMessage,
 } from "@/lib/private-link";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getConfiguredWaProvider } from "@/lib/wa-gateway";
 import {
   countTodayWaJobsBySubmission,
@@ -59,6 +60,19 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ token: string }> }
 ) {
+  const rl = checkRateLimit({
+    namespace: "wa-bulk",
+    identifier: getClientIp(req),
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Terlalu banyak permintaan pengiriman dalam 1 menit." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { token } = await context.params;
   const submission = await getClientSubmissionByToken(token);
   if (!submission) {

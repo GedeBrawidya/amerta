@@ -33,6 +33,7 @@ import {
   type RefObject,
 } from "react";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import { useInvitationWishes } from "@/components/templates/core/use-invitation-wishes";
 import {
   buildGiftConfirmWaUrl,
   resolveGiftAccounts,
@@ -878,8 +879,32 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")}`;
 
-  const [entries, setEntries] = useState<NilaPendopoGuestbookEntry[]>(
-    emptyBlank ? [] : [...INITIAL_NILA_PENDOPO_GUESTBOOK]
+  const { entries: rawWishEntries, submitWish } = useInvitationWishes({
+    invitationSlug: data.invitationSlug,
+    initialServerWishes: data.initialWishes,
+    demoStorageKey: storageKey,
+    demoFallbackEntries: emptyBlank
+      ? []
+      : INITIAL_NILA_PENDOPO_GUESTBOOK.map((g) => ({
+          ...g,
+          eventChoice: g.eventChoice ?? "",
+        })),
+  });
+  const entries: NilaPendopoGuestbookEntry[] = useMemo(
+    () =>
+      rawWishEntries.map((w) => ({
+        id: w.id,
+        name: w.name,
+        attendance:
+          w.attendance === "Berhalangan" || w.attendance === "Tidak Dapat Hadir"
+            ? "Berhalangan"
+            : "Hadir",
+        eventChoice: w.eventChoice || undefined,
+        guests: w.guests,
+        message: w.message,
+        createdAt: w.createdAt,
+      })),
+    [rawWishEntries]
   );
   const [formName, setFormName] = useState(
     queryGuest ||
@@ -897,20 +922,6 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
   );
   const [formGuests, setFormGuests] = useState(2);
   const [formMessage, setFormMessage] = useState("");
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as NilaPendopoGuestbookEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          queueMicrotask(() => setEntries(parsed));
-        }
-      }
-    } catch {
-      // Ignore
-    }
-  }, [storageKey]);
 
   useEffect(() => {
     if (lightboxIdx === null || galleryPhotos.length === 0) return;
@@ -970,23 +981,16 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
       showToast("Mohon lengkapi nama dan ucapan Anda.");
       return;
     }
-    const nextEntry: NilaPendopoGuestbookEntry = {
-      id: `np-${Date.now()}`,
+    void submitWish({
       name: cleanName,
       attendance: formAttendance,
       eventChoice: formEventChoice,
       guests: formAttendance === "Berhalangan" ? 0 : formGuests,
       message: cleanMsg.slice(0, 500),
-      createdAt: "Baru saja",
-    };
-    const next = [nextEntry, ...entries];
-    setEntries(next);
+    }).then((res) => {
+      if (!res.ok && res.error) showToast(res.error);
+    });
     setFormMessage("");
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Ignore
-    }
     showToast("Matur nuwun — konfirmasi & ucapan Anda telah tersimpan.");
   };
 

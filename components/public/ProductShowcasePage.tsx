@@ -113,8 +113,8 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
         icon: "palette",
       },
       {
-        title: "Revisi Mandiri Lewat Link Klien",
-        desc: "Ubah data, acara, dan galeri foto WebP ringan kapan saja.",
+        title: "Portal Klien & Revisi Mandiri",
+        desc: "Isi detail acara, unggah galeri foto WebP ringan, dan pantau RSVP tamu.",
         icon: "clock",
       },
     ],
@@ -716,7 +716,9 @@ export function ProductShowcasePage({
 
                     <div className="relative z-10 flex items-center gap-2.5">
                       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-ice/35 bg-accent font-serif text-sm font-semibold text-white">
-                        A
+                        {(settings.brand_name?.trim() || "Elve")
+                          .charAt(0)
+                          .toUpperCase()}
                       </span>
                       <div className="text-left">
                         <p className="text-xs font-semibold text-white">

@@ -10,6 +10,16 @@ export interface GiftShippingAddress {
   address: string;
 }
 
+export interface InvitationServerWish {
+  id: string;
+  name: string;
+  attendance: string;
+  guests: number;
+  eventChoice?: string | null;
+  message: string;
+  createdAt: string;
+}
+
 export interface InvitationData {
   coupleTitle: string;
   monogram: string;
@@ -65,4 +75,6 @@ export interface InvitationData {
   backLabel?: string;
   audioUrl?: string; // Opsional: URL file MP3 backsound
   emptyWhenBlank?: boolean; // Jika true (URL asli klien), jangan tampilkan data demo saat field kosong
+  invitationSlug?: string; // Diisi pada undangan klien asli (`/[slug]`) untuk menyimpan RSVP & ucapan ke server
+  initialWishes?: InvitationServerWish[];
 }

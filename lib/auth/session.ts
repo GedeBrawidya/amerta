@@ -8,6 +8,7 @@ import {
 } from "../db/supabase-server";
 import {
   INACTIVITY_TIMEOUT_MS,
+  isAllowedAdminEmail,
   LAST_ACTIVE_COOKIE,
   SESSION_COOKIE_NAME,
   signAdminToken,
@@ -18,16 +19,6 @@ export interface AdminSession {
   email: string;
   role: "owner";
   provider: "supabase" | "local";
-}
-
-function isAllowedAdminEmail(email: string): boolean {
-  const allowlist = process.env.ADMIN_ALLOWED_EMAILS;
-  if (!allowlist || !allowlist.trim()) return true;
-  const allowed = allowlist
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return allowed.includes(email.toLowerCase());
 }
 
 function constantTimeEquals(a: string, b: string): boolean {

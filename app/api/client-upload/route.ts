@@ -1,8 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientSubmissionByToken } from "@/lib/db/repository";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { uploadAudio, uploadImage } from "@/lib/storage/upload";
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit({
+    namespace: "client-upload",
+    identifier: ip,
+    limit: 35,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak unggahan dalam 1 menit. Tunggu sebentar lalu coba lagi." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const formData = await request.formData();
     const token = String(formData.get("token") ?? "").trim();
@@ -36,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     if (!(file instanceof File)) {
       return NextResponse.json(
-        { error: "File gambar tidak ditemukan." },
+        { error: "File tidak ditemukan." },
         { status: 400 }
       );
     }
@@ -47,7 +62,7 @@ export async function POST(request: NextRequest) {
       file.type.toLowerCase().startsWith("audio/") ||
       /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name);
 
-    const clientFolderKey = (submission.client_slug || submission.token)
+    const clientFolderKey = (submission.client_slug || submission.id)
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "-");
     const targetFolder = `clients/${clientFolderKey}`;
@@ -58,7 +73,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Gagal mengunggah foto.";
+      err instanceof Error ? err.message : "Gagal mengunggah berkas.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

@@ -7,6 +7,7 @@ import {
   addApprovedDeviceToGuest,
   getClientSubmissionByToken,
 } from "@/lib/db/repository";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(
   req: NextRequest,
@@ -46,6 +47,19 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ token: string }> }
 ) {
+  const rl = checkRateLimit({
+    namespace: "access-requests-patch",
+    identifier: getClientIp(req),
+    limit: 40,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Terlalu banyak permintaan." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { token } = await context.params;
   const submission = await getClientSubmissionByToken(token);
   if (!submission) {

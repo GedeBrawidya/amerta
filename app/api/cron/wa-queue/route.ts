@@ -10,12 +10,15 @@ function isAuthorized(req: NextRequest): boolean {
   }
   const auth = req.headers.get("authorization") ?? "";
   const headerSecret = req.headers.get("x-queue-secret") ?? "";
-  const querySecret = req.nextUrl.searchParams.get("secret") ?? "";
-  return (
-    auth === `Bearer ${secret}` ||
-    headerSecret === secret ||
-    querySecret === secret
-  );
+  if (auth === `Bearer ${secret}` || headerSecret === secret) {
+    return true;
+  }
+  // Only allow query param secret outside production so secrets don't leak into access logs
+  if (process.env.NODE_ENV !== "production") {
+    const querySecret = req.nextUrl.searchParams.get("secret") ?? "";
+    return querySecret === secret;
+  }
+  return false;
 }
 
 export async function POST(req: NextRequest) {

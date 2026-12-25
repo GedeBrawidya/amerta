@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAdminSession } from "@/lib/auth/session";
 import { getPgClient, isDatabaseConfigured } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/db/supabase-server";
+
+function hasHealthSecret(req: NextRequest): boolean {
+  const secret =
+    process.env.HEALTH_SECRET || process.env.REVALIDATE_SECRET || "";
+  if (!secret) return false;
+  const auth = req.headers.get("authorization") ?? "";
+  const headerSecret = req.headers.get("x-health-secret") ?? "";
+  return auth === `Bearer ${secret}` || headerSecret === secret;
+}
 
 export async function GET(request: NextRequest) {
   const checkDb = request.nextUrl.searchParams.get("db") === "1";
@@ -13,26 +23,26 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  const isAuthorized =
+    process.env.NODE_ENV !== "production" ||
+    hasHealthSecret(request) ||
+    Boolean(await getAdminSession());
+
   const pg = getPgClient();
   if (!pg) {
-    return NextResponse.json({
-      status: "ok",
-      database: "local-json",
-      dbCheck: { ok: false, error: "DATABASE_URL not configured" },
-    });
+    return NextResponse.json(
+      {
+        status: process.env.NODE_ENV === "production" ? "degraded" : "ok",
+        database: "local-json",
+        ...(isAuthorized
+          ? { dbCheck: { ok: false, error: "DATABASE_URL not configured" } }
+          : {}),
+      },
+      { status: process.env.NODE_ENV === "production" ? 503 : 200 }
+    );
   }
 
   const start = Date.now();
-  let host = "unknown";
-  let port = "5432";
-  try {
-    const u = new URL(process.env.DATABASE_URL!);
-    host = u.hostname;
-    port = u.port || "5432";
-  } catch {
-    // ignore URL parse error
-  }
-
   try {
     const rows = await pg<{ ok: number; products: number }[]>`
       SELECT 1 AS ok, (SELECT COUNT(*)::int FROM products) AS products
@@ -40,9 +50,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       status: "ok",
       database: "postgres",
-      host,
-      port,
-      dbCheck: { ok: true, ms: Date.now() - start, row: rows[0] ?? null },
+      dbCheck: {
+        ok: true,
+        ms: Date.now() - start,
+        ...(isAuthorized ? { row: rows[0] ?? null } : {}),
+      },
     });
   } catch (err) {
     const e = err as Error & { code?: string };
@@ -50,13 +62,12 @@ export async function GET(request: NextRequest) {
       {
         status: "error",
         database: "postgres",
-        host,
-        port,
         dbCheck: {
           ok: false,
           ms: Date.now() - start,
-          code: e.code ?? null,
-          error: e.message || String(err),
+          ...(isAuthorized
+            ? { code: e.code ?? null, error: e.message || String(err) }
+            : {}),
         },
       },
       { status: 500 }

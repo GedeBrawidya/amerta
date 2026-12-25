@@ -20,7 +20,7 @@ interface AmertaWatermarkFooterProps {
   message?: string;
 }
 
-const DEFAULT_INSTAGRAM = "https://instagram.com/amerta.invitation";
+const DEFAULT_INSTAGRAM = "https://instagram.com/byelve.id";
 const DEFAULT_WHATSAPP = "https://wa.me/6281234567890";
 
 function InstagramIcon({ className }: { className?: string }) {

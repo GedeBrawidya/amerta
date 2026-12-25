@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { OperatorScannerClient } from "@/components/public/OperatorScannerClient";
-import { getClientSubmissionByToken } from "@/lib/db/repository";
+import { getClientSubmissionByOperatorKey } from "@/lib/db/repository";
+import {
+  deriveOperatorAccessKey,
+  sanitizeGuestForOperator,
+} from "@/lib/guest-ticket";
 
 export const metadata: Metadata = {
   title: "Scanner Penerima Tamu — Elve",
@@ -15,17 +19,23 @@ async function OperatorScannerContent({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const submission = await getClientSubmissionByToken(token);
+  const submission = await getClientSubmissionByOperatorKey(token);
   if (!submission) {
     notFound();
   }
 
+  const operatorKey = deriveOperatorAccessKey(submission.id, submission.token);
+  const safeGuests = (submission.guests ?? []).map((g) => ({
+    ...sanitizeGuestForOperator(g),
+    phone: "",
+  }));
+
   return (
     <OperatorScannerClient
-      token={submission.token}
+      token={operatorKey}
       clientLabel={submission.client_label}
       tier={submission.guest_system_tier ?? "qr-checkin"}
-      initialGuests={submission.guests ?? []}
+      initialGuests={safeGuests}
     />
   );
 }

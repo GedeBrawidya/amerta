@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAllowedAdminEmail } from "./token";
 
 export async function verifySupabaseProxySession(
   request: NextRequest,
@@ -36,15 +37,8 @@ export async function verifySupabaseProxySession(
     return { authenticated: false, response };
   }
 
-  const allowlist = process.env.ADMIN_ALLOWED_EMAILS;
-  if (!allowlist || !allowlist.trim()) {
-    return { authenticated: true, response };
-  }
-
-  const allowed = allowlist
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .includes(data.user.email.toLowerCase());
-
-  return { authenticated: allowed, response };
+  return {
+    authenticated: isAllowedAdminEmail(data.user.email),
+    response,
+  };
 }

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth/session";
 import { getAnalyticsSummary, recordAnalyticsEvent } from "@/lib/db/repository";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const analyticsPayloadSchema = z.object({
   event_name: z.enum([
@@ -15,11 +16,27 @@ const analyticsPayloadSchema = z.object({
   product_id: z.string().max(120).nullable().optional(),
   product_name: z.string().max(160).nullable().optional(),
   metadata: z
-    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .record(
+      z.string().max(64),
+      z.union([z.string().max(240), z.number(), z.boolean()])
+    )
     .optional(),
 });
 
 export async function POST(request: NextRequest) {
+  const rl = checkRateLimit({
+    namespace: "analytics",
+    identifier: getClientIp(request),
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const json = await request.json();
     const parsed = analyticsPayloadSchema.safeParse(json);

@@ -34,6 +34,7 @@ import { useSmoothScroll } from "@/components/public/SmoothScrollProvider";
 export type { InvitationData } from "@/components/templates/core/invitation-types";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import { useInvitationWishes } from "@/components/templates/core/use-invitation-wishes";
 import {
   buildGiftConfirmWaUrl,
   resolveGiftAccounts,
@@ -132,14 +133,16 @@ export function ArunaAtelierTemplate({ data }: { data: InvitationData }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const toParam = params.get("to")?.trim();
-    if (toParam) {
-      setDisplayGuestName(toParam);
-      setRsvpName(toParam);
-      return;
-    }
-    if (data.guestName) {
-      setDisplayGuestName(data.guestName);
-    }
+    queueMicrotask(() => {
+      if (toParam) {
+        setDisplayGuestName(toParam);
+        setRsvpName(toParam);
+        return;
+      }
+      if (data.guestName) {
+        setDisplayGuestName(data.guestName);
+      }
+    });
   }, [data.guestName]);
   const [rsvpStatus, setRsvpStatus] = useState<"hadir" | "ragu" | "tidak">(
     "hadir"
@@ -147,31 +150,60 @@ export function ArunaAtelierTemplate({ data }: { data: InvitationData }) {
   const [activeStoryIdx, setActiveStoryIdx] = useState(0);
   const [rsvpWish, setRsvpWish] = useState("");
   const [wishPage, setWishPage] = useState(1);
-  const [wishes, setWishes] = useState<
-    { id: string; name: string; status: string; message: string; liked?: boolean }[]
-  >([
-    {
-      id: "w1",
-      name: "Keluarga Besar Jakarta",
-      status: "Hadir",
-      message:
-        "Selamat menempuh hidup baru, semoga selalu diberi keberkahan dan kebahagiaan.",
-    },
-    {
-      id: "w2",
-      name: "Dimas & Clarissa",
-      status: "Hadir",
-      message:
-        "Turut berbahagia untuk kalian berdua! Sampai jumpa di hari bahagia.",
-    },
-    {
-      id: "w3",
-      name: "Bagas Prakoso",
-      status: "Masih Ragu",
-      message:
-        "Semoga acara akad dan resepsi berjalan lancar penuh kehangatan.",
-    },
-  ]);
+  const {
+    entries: wishEntries,
+    submitWish,
+    toggleLike: toggleLikeWish,
+  } = useInvitationWishes({
+    invitationSlug: data.invitationSlug,
+    initialServerWishes: data.initialWishes,
+    demoStorageKey: "amerta_aruna_wishes_v1",
+    demoFallbackEntries: data.emptyWhenBlank
+      ? []
+      : [
+          {
+            id: "w1",
+            name: "Keluarga Besar Jakarta",
+            attendance: "Hadir",
+            guests: 2,
+            eventChoice: "",
+            message:
+              "Selamat menempuh hidup baru, semoga selalu diberi keberkahan dan kebahagiaan.",
+            createdAt: "Baru saja",
+          },
+          {
+            id: "w2",
+            name: "Dimas & Clarissa",
+            attendance: "Hadir",
+            guests: 2,
+            eventChoice: "",
+            message:
+              "Turut berbahagia untuk kalian berdua! Sampai jumpa di hari bahagia.",
+            createdAt: "1 jam lalu",
+          },
+          {
+            id: "w3",
+            name: "Bagas Prakoso",
+            attendance: "Masih Ragu",
+            guests: 1,
+            eventChoice: "",
+            message:
+              "Semoga acara akad dan resepsi berjalan lancar penuh kehangatan.",
+            createdAt: "3 jam lalu",
+          },
+        ],
+  });
+  const wishes = useMemo(
+    () =>
+      wishEntries.map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        status: entry.attendance,
+        message: entry.message,
+        liked: entry.liked,
+      })),
+    [wishEntries]
+  );
 
   const [countdown, setCountdown] = useState({
     days: 0,
@@ -293,26 +325,17 @@ export function ArunaAtelierTemplate({ data }: { data: InvitationData }) {
         : rsvpStatus === "ragu"
           ? "Masih Ragu"
           : "Berhalangan";
-    setWishes((prev) => [
-      {
-        id: `w-${Date.now()}`,
-        name: rsvpName.trim(),
-        status: statusLabel,
-        message:
-          rsvpWish.trim() || "Doa terbaik untuk kebahagiaan kalian berdua.",
-      },
-      ...prev,
-    ]);
+    void submitWish({
+      name: rsvpName.trim(),
+      attendance: statusLabel,
+      guests: rsvpStatus === "tidak" ? 0 : 1,
+      message:
+        rsvpWish.trim() || "Doa terbaik untuk kebahagiaan kalian berdua.",
+    });
     setWishPage(1);
     setRsvpWish("");
     setRsvpSubmitted(true);
     window.setTimeout(() => setRsvpSubmitted(false), 3500);
-  };
-
-  const toggleLikeWish = (id: string) => {
-    setWishes((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, liked: !w.liked } : w))
-    );
   };
 
   const WISHES_PER_PAGE = 20;

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { WelcomeDisplayClient } from "@/components/public/WelcomeDisplayClient";
-import { getClientSubmissionByToken } from "@/lib/db/repository";
+import { getClientSubmissionByOperatorKey } from "@/lib/db/repository";
+import { deriveOperatorAccessKey } from "@/lib/guest-ticket";
 
 export const metadata: Metadata = {
   title: "Layar Sapaan Tamu — Elve",
@@ -15,7 +16,7 @@ async function WelcomeDisplayContent({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const submission = await getClientSubmissionByToken(token);
+  const submission = await getClientSubmissionByOperatorKey(token);
   if (!submission) {
     notFound();
   }
@@ -26,10 +27,12 @@ async function WelcomeDisplayContent({
       ? submission.photos[0].url
       : "/images/hero-amerta.jpg";
 
+  const operatorKey = deriveOperatorAccessKey(submission.id, submission.token);
+
   // Start in Idle (couple photo + name); display guest for 10s when a new check-in arrives
   return (
     <WelcomeDisplayClient
-      token={submission.token}
+      token={operatorKey}
       clientLabel={submission.client_label}
       initialGuest={null}
       initialCheckinAt={submission.last_checkin_at ?? null}

@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GuestTicketPassClient } from "@/components/public/GuestTicketPassClient";
-import { getClientSubmissionByToken } from "@/lib/db/repository";
-import { ensureGuestTicketFields } from "@/lib/guest-ticket";
+import { getClientSubmissionByTicketEventCode } from "@/lib/db/repository";
+import {
+  ensureGuestTicketFields,
+  sanitizeGuestForOperator,
+} from "@/lib/guest-ticket";
 
 export const metadata: Metadata = {
   title: "E-Ticket QR Undangan — Elve",
@@ -16,7 +19,7 @@ async function GuestTicketPassContent({
   params: Promise<{ token: string; guestId: string }>;
 }) {
   const { token, guestId } = await params;
-  const submission = await getClientSubmissionByToken(token);
+  const submission = await getClientSubmissionByTicketEventCode(token);
   if (!submission) {
     notFound();
   }
@@ -34,11 +37,23 @@ async function GuestTicketPassContent({
     notFound();
   }
 
-  const invPath = submission.client_slug
-    ? `/${submission.client_slug}?to=${encodeURIComponent(
+  let invPath = "/";
+  if (submission.client_slug) {
+    if (submission.is_private_link && guest.access_token) {
+      invPath = `/${submission.client_slug}?p=${encodeURIComponent(
+        guest.access_token
+      )}&gid=${encodeURIComponent(guest.id)}`;
+    } else {
+      invPath = `/${submission.client_slug}?to=${encodeURIComponent(
         guest.name
-      )}&gid=${encodeURIComponent(guest.id)}`
-    : `/client/${submission.token}`;
+      )}&gid=${encodeURIComponent(guest.id)}`;
+    }
+  }
+
+  const safeGuest = {
+    ...sanitizeGuestForOperator(guest),
+    phone: "",
+  };
 
   return (
     <GuestTicketPassClient
@@ -46,7 +61,7 @@ async function GuestTicketPassContent({
       eventInfo={submission.resepsi_info || submission.akad_info || ""}
       invitationHref={invPath}
       tier={submission.guest_system_tier ?? "qr-checkin"}
-      guest={guest}
+      guest={safeGuest}
     />
   );
 }

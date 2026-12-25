@@ -161,11 +161,13 @@ export const INVITATION_TIERS: PackageTier[] = [
     priceShort: "Rp350rb",
     priceUnit: "/undangan",
     priceNote: "Desain eksklusif sesuai request kamu.",
-    chips: ["Desain Eksklusif", "Aktif 1 Tahun", "2x Revisi"],
+    chips: ["30 Foto", "Aktif 1 Tahun", "5x Revisi"],
     plusHeading: "Semua fitur Premium, plus:",
     highlights: [
       "Desain sesuai request warna & ornamen",
       "Tata letak & monogram eksklusif",
+      "Hingga 30 foto galeri (otomatis ringan & cepat)",
+      "5x perbaikan data mandiri",
       "Masa aktif link 1 tahun penuh",
     ],
     catalogHref: "/catalog?style=custom",
@@ -380,7 +382,7 @@ export const COMPARISON_ROWS: {
     feature: "Jumlah foto galeri (otomatis ringan & cepat)",
     classic: "Teks / 9 Foto",
     premium: "20 Foto",
-    custom: "20 Foto",
+    custom: "30 Foto",
   },
   {
     feature: "Video highlight (YouTube / MP4)",
@@ -416,7 +418,7 @@ export const COMPARISON_ROWS: {
     feature: "Perbaikan data mandiri",
     classic: "1x",
     premium: "2x",
-    custom: "2x",
+    custom: "5x",
   },
   {
     feature: "Masa aktif link undangan",
@@ -437,6 +439,7 @@ export const ADDONS_LIST: AddonItem[] = [
   {
     name: "Express - One Day Service*",
     price: "Rp 50.000",
+    note: "Pengerjaan prioritas selesai ≤24 jam setelah seluruh materi lengkap.",
     category: "populer",
   },
   {
@@ -460,7 +463,7 @@ export const ADDONS_LIST: AddonItem[] = [
   {
     name: "Custom Link Invitation (Sub Domain)",
     price: "Rp 50.000",
-    note: "Contoh: https://namakamu.amerta.id",
+    note: "Contoh: https://namakamu.byelve.id",
     category: "populer",
   },
   {
@@ -480,6 +483,7 @@ export const ADDONS_LIST: AddonItem[] = [
   {
     name: "Semi-Custom Undangan Website**",
     price: "Rp 100.000",
+    note: "Penyesuaian ornamen, susunan section, atau elemen visual dari tema katalog yang ada.",
     category: "desain",
   },
   {
@@ -631,7 +635,7 @@ export const INVITATION_PACKAGE_PRESETS: readonly InvitationPackagePreset[] = [
     id: "custom",
     label: "Elve Custom",
     shortLabel: "Custom",
-    hint: "Eksklusif · 1 thn",
+    hint: "30 foto · 1 thn",
     price: 350000,
     features: dedupeFeatures([
       ...BASE_FEATURES,
@@ -639,7 +643,10 @@ export const INVITATION_PACKAGE_PRESETS: readonly InvitationPackagePreset[] = [
       "Foto profil mempelai",
       "Video highlight (YouTube / MP4)",
       ...premiumTierHighlights.filter(
-        (f) => !f.toLowerCase().startsWith("masa aktif link")
+        (f) =>
+          !f.toLowerCase().startsWith("masa aktif link") &&
+          !f.toLowerCase().includes("foto galeri") &&
+          !f.toLowerCase().includes("perbaikan data mandiri")
       ),
       ...customTierHighlights,
     ]),

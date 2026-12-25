@@ -224,6 +224,7 @@ export function AdminDashboardShell({
   clientSubmissionsError = null,
   portfolios = [],
   referenceTime,
+  storageMode,
 }: AdminDashboardShellProps) {
   const [activeTab, setActiveTabState] = useState<AdminTab>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -624,6 +625,47 @@ export function AdminDashboardShell({
                 </div>
               </div>
             </header>
+
+            {(settings.whatsapp_number === "6281234567890" ||
+              !settings.whatsapp_number?.trim() ||
+              storageMode === "local-json") && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+                <div className="space-y-0.5">
+                  <p className="font-semibold">
+                    Checklist Sebelum Launch Publik:
+                  </p>
+                  <ul className="list-inside list-disc text-[12px] text-amber-900">
+                    {(settings.whatsapp_number === "6281234567890" ||
+                      !settings.whatsapp_number?.trim()) && (
+                      <li>
+                        Nomor WhatsApp admin masih menggunakan nomor contoh (
+                        <code>6281234567890</code>). Ganti ke nomor bisnis resmi
+                        Anda agar tombol pemesanan mengarah ke WhatsApp yang
+                        benar.
+                      </li>
+                    )}
+                    {storageMode === "local-json" && (
+                      <li>
+                        Database masih berjalan pada mode berkas lokal (
+                        <code>local-json</code>). Hubungkan{" "}
+                        <code>DATABASE_URL</code> PostgreSQL/Supabase untuk
+                        penggunaan produksi massal.
+                      </li>
+                    )}
+                  </ul>
+                </div>
+                {(settings.whatsapp_number === "6281234567890" ||
+                  !settings.whatsapp_number?.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => requestTabChange("cta")}
+                    className="shrink-0 rounded-full bg-amber-900 px-3.5 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-amber-950"
+                  >
+                    Atur Nomor WhatsApp
+                  </button>
+                )}
+              </div>
+            )}
 
             {activeTab === "overview" ? (
               <AdminOverviewView

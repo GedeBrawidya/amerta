@@ -801,6 +801,22 @@ export async function toggleClientUrlPausedAction(
   };
 }
 
+const RESERVED_CLIENT_SLUGS = new Set([
+  "api",
+  "catalog",
+  "checkin",
+  "client",
+  "demo",
+  "gerbang-elve",
+  "product",
+  "tiket",
+  "robots.txt",
+  "sitemap.xml",
+  "favicon.ico",
+  "_next",
+  "_not-found",
+]);
+
 export async function saveClientPublishedUrlAction(input: {
   id: string;
   client_slug: string;
@@ -816,8 +832,15 @@ export async function saveClientPublishedUrlAction(input: {
     ? slugifyDesignName(raw.split("/").filter(Boolean).pop() || "undangan")
     : slugifyDesignName(raw.replace(/^\/+/, ""));
 
-  if (!normalizedSlug) {
-    return { ok: false, message: "Slug URL tidak valid." };
+  if (!normalizedSlug || normalizedSlug.length < 2) {
+    return { ok: false, message: "Slug URL minimal 2 karakter huruf/angka." };
+  }
+
+  if (!isExternal && RESERVED_CLIENT_SLUGS.has(normalizedSlug)) {
+    return {
+      ok: false,
+      message: `Slug "/${normalizedSlug}" merupakan halaman sistem Elve. Silakan gunakan nama pasangan lain (mis. "${normalizedSlug}-wedding").`,
+    };
   }
 
   const publishedUrl = isExternal ? raw : `/${normalizedSlug}`;

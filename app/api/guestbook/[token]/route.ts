@@ -1,13 +1,30 @@
-import { NextResponse } from "next/server";
-import { getClientSubmissionByToken } from "@/lib/db/repository";
-import { ensureGuestTicketFields } from "@/lib/guest-ticket";
+import { NextRequest, NextResponse } from "next/server";
+import { getClientSubmissionByOperatorKey } from "@/lib/db/repository";
+import {
+  ensureGuestTicketFields,
+  sanitizeGuestForOperator,
+} from "@/lib/guest-ticket";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(
-  _req: Request,
+  req: NextRequest,
   context: { params: Promise<{ token: string }> }
 ) {
+  const rl = checkRateLimit({
+    namespace: "guestbook-poll",
+    identifier: getClientIp(req),
+    limit: 120,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { token } = await context.params;
-  const submission = await getClientSubmissionByToken(token);
+  const submission = await getClientSubmissionByOperatorKey(token);
   if (!submission) {
     return NextResponse.json(
       { ok: false, error: "Not found" },
@@ -15,7 +32,13 @@ export async function GET(
     );
   }
 
-  const guests = ensureGuestTicketFields(submission.guests ?? []);
+  const isDirectClientOwner = submission.token === token;
+  const normalized = ensureGuestTicketFields(submission.guests ?? []);
+  // Strip private-link secrets (access_token, bound_devices) & phone numbers when polled via operator/TV key
+  const guests = normalized.map((g) => {
+    const clean = sanitizeGuestForOperator(g);
+    return isDirectClientOwner ? clean : { ...clean, phone: "" };
+  });
 
   return NextResponse.json(
     {

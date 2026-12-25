@@ -8,11 +8,25 @@ import {
   generateDeviceId,
   getDeviceCookieName,
 } from "@/lib/private-link";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(
   req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  const rl = checkRateLimit({
+    namespace: "verify-access",
+    identifier: getClientIp(req),
+    limit: 30,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, status: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { slug } = await context.params;
   const body = (await req.json().catch(() => ({}))) as {
     p?: string;

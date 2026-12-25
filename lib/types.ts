@@ -253,6 +253,18 @@ export interface ClientSubmission {
   submitted_at: string | null;
 }
 
+export interface InvitationWishItem {
+  id: string;
+  slug: string;
+  submission_id?: string | null;
+  name: string;
+  attendance: string;
+  guests: number;
+  event_choice?: string | null;
+  message: string;
+  created_at: string;
+}
+
 export interface PortfolioItem {
   id: string;
   category: "guestbook-dashboard" | "website";

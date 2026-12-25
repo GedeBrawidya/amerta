@@ -5,11 +5,25 @@ import {
   getClientSubmissionBySlug,
 } from "@/lib/db/repository";
 import { getDeviceCookieName } from "@/lib/private-link";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  const rl = checkRateLimit({
+    namespace: "access-status",
+    identifier: getClientIp(req),
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Terlalu banyak permintaan." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { slug } = await context.params;
   const code = (req.nextUrl.searchParams.get("code") ?? "").trim().toUpperCase();
   const accessToken = (req.nextUrl.searchParams.get("p") ?? "").trim();

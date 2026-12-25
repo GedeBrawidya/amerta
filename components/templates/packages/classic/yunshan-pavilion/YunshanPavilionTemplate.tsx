@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import { useInvitationWishes } from "@/components/templates/core/use-invitation-wishes";
 import {
   buildGiftConfirmWaUrl,
   resolveGiftAccounts,
@@ -455,8 +456,33 @@ export function YunshanPavilionTemplate({ data }: { data: InvitationData }) {
     [inv.coupleTitle]
   );
 
-  const [entries, setEntries] = useState<ChineseClassicGuestbookEntry[]>(
-    INITIAL_CHINESE_GUESTBOOK
+  const { entries: rawWishEntries, submitWish } = useInvitationWishes({
+    invitationSlug: data.invitationSlug,
+    initialServerWishes: data.initialWishes,
+    demoStorageKey: storageKey,
+    demoFallbackEntries: data.emptyWhenBlank
+      ? []
+      : INITIAL_CHINESE_GUESTBOOK.map((g) => ({
+          ...g,
+          eventChoice: "",
+        })),
+  });
+  const entries: ChineseClassicGuestbookEntry[] = useMemo(
+    () =>
+      rawWishEntries.map((w) => ({
+        id: w.id,
+        name: w.name,
+        attendance:
+          w.attendance === "Berhalangan" || w.attendance === "Tidak Dapat Hadir"
+            ? "Berhalangan"
+            : w.attendance === "Masih Ragu"
+            ? "Masih Ragu"
+            : "Hadir",
+        guests: w.guests,
+        message: w.message,
+        createdAt: w.createdAt,
+      })),
+    [rawWishEntries]
   );
   const [formName, setFormName] = useState(
     inv.guestName && inv.guestName !== "Bapak/Ibu/Saudara/i"
@@ -493,26 +519,6 @@ export function YunshanPavilionTemplate({ data }: { data: InvitationData }) {
     [base.giftShipping, inv]
   );
   const guestNameDisplay = inv.guestName?.trim() || "Bapak/Ibu/Saudara/i";
-
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      try {
-        const raw = window.localStorage.getItem(storageKey);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as ChineseClassicGuestbookEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setEntries(parsed);
-        }
-      } catch {
-        // Ignore storage errors
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [storageKey]);
 
   // Desktop intro curtain: starts full-screen, then splits into 2 wings revealing center column
   useEffect(() => {
@@ -594,22 +600,15 @@ export function YunshanPavilionTemplate({ data }: { data: InvitationData }) {
       showToast("Mohon lengkapi nama dan ucapan Anda.");
       return;
     }
-    const nextEntry: ChineseClassicGuestbookEntry = {
-      id: `wish-${Date.now()}`,
+    void submitWish({
       name: cleanName,
       attendance: formAttendance,
       guests: formAttendance === "Berhalangan" ? 0 : formGuests,
       message: cleanMessage,
-      createdAt: "Baru saja",
-    };
-    const next = [nextEntry, ...entries];
-    setEntries(next);
+    }).then((res) => {
+      if (!res.ok && res.error) showToast(res.error);
+    });
     setFormMessage("");
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Ignore quota errors
-    }
     showToast("Terima kasih — ucapan Anda telah tersimpan.");
   };
 

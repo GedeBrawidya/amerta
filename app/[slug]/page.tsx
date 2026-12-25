@@ -3,7 +3,10 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeviceApprovalGate } from "@/components/public/DeviceApprovalGate";
-import { InvitationQrPassFloating } from "@/components/public/InvitationQrPassFloating";
+import {
+  InvitationQrPassFloating,
+  type PublicResolvedGuestPass,
+} from "@/components/public/InvitationQrPassFloating";
 import { PrivateCoverGate } from "@/components/public/PrivateCoverGate";
 import { InvitationRenderer } from "@/components/templates/core/InvitationRenderer";
 import {
@@ -17,8 +20,13 @@ import {
   getClientSubmissionBySlug,
   getRawDataBundle,
   incrementClientSlugOpenCount,
+  listInvitationWishesBySlug,
   markGuestOpenedById,
 } from "@/lib/db/repository";
+import {
+  ensureGuestTicketFields,
+  makeTicketCodeFromSeed,
+} from "@/lib/guest-ticket";
 import { generateDeviceId, getDeviceCookieName } from "@/lib/private-link";
 
 function isSubmissionExpired(expiresAt: string | null): boolean {
@@ -59,9 +67,10 @@ async function ClientInvitationContent({
   searchParams: Promise<{ p?: string; to?: string; gid?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const [submission, bundle] = await Promise.all([
+  const [submission, bundle, savedWishes] = await Promise.all([
     getClientSubmissionBySlug(slug),
     getRawDataBundle(),
+    listInvitationWishesBySlug(slug, 200),
   ]);
 
   if (!submission || isSubmissionExpired(submission.expires_at)) {
@@ -279,11 +288,54 @@ async function ClientInvitationContent({
     giftConfirmWaNumber: submission.whatsapp_number || "",
     emptyWhenBlank: true,
     ...(submission.invitation_data as Partial<InvitationData> | undefined),
-    // Always preserve server-resolved guest name for private links
+    // Always preserve server-resolved live slug, wishes, & private guest name
+    invitationSlug: slug,
+    initialWishes: savedWishes.map((w) => ({
+      id: w.id,
+      name: w.name,
+      attendance: w.attendance,
+      guests: w.guests,
+      eventChoice: w.event_choice ?? null,
+      message: w.message,
+      createdAt: w.created_at,
+    })),
     ...(isPrivate ? { guestName: resolvedGuestName } : {}),
   };
 
   const guestTier = submission.guest_system_tier ?? "default";
+  let resolvedQrPass: PublicResolvedGuestPass | null = null;
+  if (guestTier !== "default") {
+    const normalizedGuests = ensureGuestTicketFields(submission.guests ?? []);
+    const gidParam = typeof sp.gid === "string" ? sp.gid.trim() : "";
+    const toParam = typeof sp.to === "string" ? sp.to.trim() : "";
+    const matched =
+      (accessToken
+        ? normalizedGuests.find((g) => g.access_token === accessToken)
+        : null) ||
+      (gidParam ? normalizedGuests.find((g) => g.id === gidParam) : null) ||
+      (toParam
+        ? normalizedGuests.find(
+            (g) => g.name.trim().toLowerCase() === toParam.toLowerCase()
+          )
+        : null);
+
+    if (matched) {
+      resolvedQrPass = {
+        name: matched.name,
+        qrCode: matched.qrCode || matched.id,
+        category: matched.category,
+        tableNumber: matched.tableNumber,
+      };
+    } else if (toParam && !isPrivate) {
+      resolvedQrPass = {
+        name: toParam,
+        qrCode: makeTicketCodeFromSeed(
+          `adhoc-${submission.client_label}-${toParam}`
+        ),
+        category: "Reguler",
+      };
+    }
+  }
 
   return (
     <>
@@ -293,11 +345,11 @@ async function ClientInvitationContent({
         productName={product?.nama ?? submission.product_name}
         data={invitationData}
       />
-      {guestTier !== "default" && (
+      {guestTier !== "default" && resolvedQrPass && (
         <InvitationQrPassFloating
           coupleLabel={submission.client_label}
           tier={guestTier}
-          guests={submission.guests ?? []}
+          resolvedGuest={resolvedQrPass}
         />
       )}
     </>

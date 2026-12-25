@@ -1,7 +1,13 @@
+import crypto from "node:crypto";
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { selectFeaturedCatalog } from "../catalog-logic";
-import { ensureGuestTicketFields, makeTicketCodeFromSeed } from "../guest-ticket";
+import {
+  deriveOperatorAccessKey,
+  derivePublicEventCode,
+  ensureGuestTicketFields,
+  makeTicketCodeFromSeed,
+} from "../guest-ticket";
 import { ensureGuestAccessTokens } from "../private-link";
 import type {
   AdminLogItem,
@@ -12,6 +18,7 @@ import type {
   FaqItem,
   GuestCategory,
   GuestSystemTier,
+  InvitationWishItem,
   PortfolioItem,
   Product,
   PublicSiteBundle,
@@ -24,6 +31,7 @@ import {
   adminLogs,
   analyticsEvents,
   faqs,
+  invitationWishes,
   products,
   reviews,
   siteSettings,
@@ -1159,11 +1167,50 @@ export async function getClientSubmissions(): Promise<ClientSubmission[]> {
   );
 }
 
+function matchesOperatorOrClientToken(
+  c: ClientSubmission,
+  keyOrToken: string
+): boolean {
+  if (!keyOrToken) return false;
+  if (c.token === keyOrToken) return true;
+  return deriveOperatorAccessKey(c.id, c.token) === keyOrToken;
+}
+
+function generateSecureOperatorPin(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
 export async function getClientSubmissionByToken(
   token: string
 ): Promise<ClientSubmission | null> {
   const store = await readLocalStore();
   return store.client_submissions.find((c) => c.token === token) ?? null;
+}
+
+export async function getClientSubmissionByOperatorKey(
+  keyOrToken: string
+): Promise<ClientSubmission | null> {
+  const store = await readLocalStore();
+  return (
+    store.client_submissions.find((c) =>
+      matchesOperatorOrClientToken(c, keyOrToken)
+    ) ?? null
+  );
+}
+
+export async function getClientSubmissionByTicketEventCode(
+  eventCodeOrSlugOrToken: string
+): Promise<ClientSubmission | null> {
+  if (!eventCodeOrSlugOrToken) return null;
+  const store = await readLocalStore();
+  return (
+    store.client_submissions.find(
+      (c) =>
+        derivePublicEventCode(c.id) === eventCodeOrSlugOrToken ||
+        (c.client_slug && c.client_slug === eventCodeOrSlugOrToken) ||
+        c.token === eventCodeOrSlugOrToken
+    ) ?? null
+  );
 }
 
 export async function getClientSubmissionBySlug(
@@ -1193,9 +1240,9 @@ export async function createClientSubmissionLink(
   actorEmail: string
 ): Promise<ClientSubmission> {
   const now = new Date().toISOString();
-  const token = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const token = crypto.randomBytes(16).toString("hex");
   const guestTier: GuestSystemTier = input.guest_system_tier ?? "default";
-  const operatorPin = String(Math.floor(1000 + Math.random() * 9000));
+  const operatorPin = generateSecureOperatorPin();
   const record: ClientSubmission = {
     id: `cli-${crypto.randomUUID()}`,
     token,
@@ -1498,8 +1545,7 @@ export async function updateClientGuestSystemRecord(
     const next: ClientSubmission = {
       ...existing,
       guest_system_tier: tier,
-      operator_pin:
-        existing.operator_pin || String(Math.floor(1000 + Math.random() * 9000)),
+      operator_pin: existing.operator_pin || generateSecureOperatorPin(),
       guests: nextGuests,
     };
     store.client_submissions[idx] = next;
@@ -1538,7 +1584,9 @@ export async function checkInClientGuestByToken(
   const now = new Date().toISOString();
 
   return mutateLocalStore((store) => {
-    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    const idx = store.client_submissions.findIndex((c) =>
+      matchesOperatorOrClientToken(c, token)
+    );
     if (idx < 0) {
       return { status: "not_found", guest: null, submission: null };
     }
@@ -1608,7 +1656,9 @@ export async function toggleClientGuestSouvenirByToken(
   claimed: boolean
 ): Promise<ClientSubmission | null> {
   return mutateLocalStore((store) => {
-    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    const idx = store.client_submissions.findIndex((c) =>
+      matchesOperatorOrClientToken(c, token)
+    );
     if (idx < 0) return null;
     const existing = store.client_submissions[idx];
     const guests = ensureGuestTicketFields(existing.guests ?? []).map((g) =>
@@ -1625,7 +1675,9 @@ export async function resetClientGuestCheckInByToken(
   guestId: string
 ): Promise<ClientSubmission | null> {
   return mutateLocalStore((store) => {
-    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    const idx = store.client_submissions.findIndex((c) =>
+      matchesOperatorOrClientToken(c, token)
+    );
     if (idx < 0) return null;
     const existing = store.client_submissions[idx];
     const guests = ensureGuestTicketFields(existing.guests ?? []).map((g) =>
@@ -1668,7 +1720,9 @@ export async function addWalkInClientGuestByToken(
   const now = new Date().toISOString();
 
   return mutateLocalStore((store) => {
-    const idx = store.client_submissions.findIndex((c) => c.token === token);
+    const idx = store.client_submissions.findIndex((c) =>
+      matchesOperatorOrClientToken(c, token)
+    );
     if (idx < 0) return { guest: null, submission: null };
     const existing = store.client_submissions[idx];
     const currentGuests = ensureGuestTicketFields(existing.guests ?? []);
@@ -1831,4 +1885,182 @@ export async function deleteClientSubmissionRecord(
       entity_label: removed.client_label,
     });
   }
+}
+
+const gWishes = globalThis as unknown as {
+  __amertaWishesTableEnsured?: Promise<void> | null;
+};
+
+async function ensurePgWishesTable(): Promise<void> {
+  const pg = getPgClient();
+  if (!pg) return;
+  if (!gWishes.__amertaWishesTableEnsured) {
+    gWishes.__amertaWishesTableEnsured = pg`
+      CREATE TABLE IF NOT EXISTS invitation_wishes (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL,
+        submission_id TEXT,
+        name TEXT NOT NULL,
+        attendance TEXT NOT NULL DEFAULT 'Hadir',
+        guests INTEGER NOT NULL DEFAULT 1,
+        event_choice TEXT,
+        message TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `
+      .then(() => undefined)
+      .catch((err) => {
+        gWishes.__amertaWishesTableEnsured = null;
+        throw err;
+      });
+  }
+  await gWishes.__amertaWishesTableEnsured;
+}
+
+function mapDbWish(
+  row: typeof invitationWishes.$inferSelect
+): InvitationWishItem {
+  return {
+    id: row.id,
+    slug: row.slug,
+    submission_id: row.submissionId,
+    name: row.name,
+    attendance: row.attendance,
+    guests: row.guests,
+    event_choice: row.eventChoice,
+    message: row.message,
+    created_at: row.createdAt.toISOString(),
+  };
+}
+
+export async function listInvitationWishesBySlug(
+  slug: string,
+  limit = 200
+): Promise<InvitationWishItem[]> {
+  const cleanSlug = slug.trim();
+  if (!cleanSlug) return [];
+
+  const db = getDb();
+  if (db) {
+    try {
+      await ensurePgWishesTable();
+      const rows = await db
+        .select()
+        .from(invitationWishes)
+        .where(eq(invitationWishes.slug, cleanSlug))
+        .orderBy(desc(invitationWishes.createdAt))
+        .limit(limit);
+      return rows.map(mapDbWish);
+    } catch (err) {
+      console.warn(
+        "[amerta/wishes] PG read fallback to local store:",
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+
+  const store = await readLocalStore();
+  return (store.invitation_wishes ?? [])
+    .filter((w) => w.slug === cleanSlug)
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )
+    .slice(0, limit);
+}
+
+export async function listInvitationWishesBySubmission(
+  submission: Pick<ClientSubmission, "id" | "client_slug">,
+  limit = 300
+): Promise<InvitationWishItem[]> {
+  const db = getDb();
+  if (db) {
+    try {
+      await ensurePgWishesTable();
+      if (submission.client_slug) {
+        const rows = await db
+          .select()
+          .from(invitationWishes)
+          .where(eq(invitationWishes.slug, submission.client_slug))
+          .orderBy(desc(invitationWishes.createdAt))
+          .limit(limit);
+        return rows.map(mapDbWish);
+      }
+      const rows = await db
+        .select()
+        .from(invitationWishes)
+        .where(eq(invitationWishes.submissionId, submission.id))
+        .orderBy(desc(invitationWishes.createdAt))
+        .limit(limit);
+      return rows.map(mapDbWish);
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const store = await readLocalStore();
+  return (store.invitation_wishes ?? [])
+    .filter(
+      (w) =>
+        (submission.client_slug && w.slug === submission.client_slug) ||
+        w.submission_id === submission.id
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )
+    .slice(0, limit);
+}
+
+export async function createInvitationWish(input: {
+  slug: string;
+  submissionId?: string | null;
+  name: string;
+  attendance: string;
+  guests: number;
+  eventChoice?: string | null;
+  message: string;
+}): Promise<InvitationWishItem> {
+  const now = new Date();
+  const item: InvitationWishItem = {
+    id: `wsh-${crypto.randomUUID()}`,
+    slug: input.slug.trim(),
+    submission_id: input.submissionId ?? null,
+    name: input.name.trim().slice(0, 100),
+    attendance: input.attendance.trim().slice(0, 40) || "Hadir",
+    guests: Math.max(0, Math.min(20, Math.round(input.guests || 0))),
+    event_choice: input.eventChoice?.trim().slice(0, 80) || null,
+    message: input.message.trim().slice(0, 600),
+    created_at: now.toISOString(),
+  };
+
+  const db = getDb();
+  if (db) {
+    try {
+      await ensurePgWishesTable();
+      await db.insert(invitationWishes).values({
+        id: item.id,
+        slug: item.slug,
+        submissionId: item.submission_id ?? null,
+        name: item.name,
+        attendance: item.attendance,
+        guests: item.guests,
+        eventChoice: item.event_choice ?? null,
+        message: item.message,
+        createdAt: now,
+      });
+      return item;
+    } catch (err) {
+      console.warn(
+        "[amerta/wishes] PG insert fallback to local store:",
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+
+  await mutateLocalStore((store) => {
+    const existing = store.invitation_wishes ?? [];
+    store.invitation_wishes = [item, ...existing].slice(0, 5000);
+  });
+  return item;
 }

@@ -32,6 +32,7 @@ import {
 } from "@/src/data/weddingData";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import { useInvitationWishes } from "@/components/templates/core/use-invitation-wishes";
 import {
   buildGiftConfirmWaUrl,
   resolveGiftAccounts,
@@ -255,9 +256,33 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
   const [navOpen, setNavOpen] = useState(false);
   const [nearBottom, setNearBottom] = useState(false);
   const [toast, setToast] = useState("");
-  const [guestbook, setGuestbook] = useState<GuestEntry[]>([
-    ...BALI.initialGuestbook,
-  ]);
+  const { entries: wishEntries, submitWish } = useInvitationWishes({
+    invitationSlug: data?.invitationSlug,
+    initialServerWishes: data?.initialWishes,
+    demoStorageKey: RSVP_KEY,
+    demoFallbackEntries: data?.emptyWhenBlank
+      ? []
+      : BALI.initialGuestbook.map((g) => ({
+          id: g.id,
+          name: g.name,
+          attendance: g.attendance,
+          guests: g.guests,
+          eventChoice: "",
+          message: g.message,
+          createdAt: "Baru saja",
+        })),
+  });
+  const guestbook: GuestEntry[] = useMemo(
+    () =>
+      wishEntries.map((w) => ({
+        id: w.id,
+        name: w.name,
+        attendance: w.attendance,
+        guests: w.guests,
+        message: w.message,
+      })),
+    [wishEntries]
+  );
   const [rsvpName, setRsvpName] = useState("");
   const [rsvpAttendance, setRsvpAttendance] = useState("Hadir");
   const [rsvpGuests, setRsvpGuests] = useState("2");
@@ -351,9 +376,10 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
   const hideDemo = Boolean(data?.emptyWhenBlank);
   const countdownTarget =
     data?.targetDateIso?.trim() || (hideDemo ? "" : BALI.event.targetDateIso);
+  const rawDressColors = data?.dressCodeColors;
   const dressCodeSwatches = useMemo(() => {
-    if (data?.dressCodeColors?.length) {
-      return data.dressCodeColors.map((swatch, idx) => ({
+    if (rawDressColors?.length) {
+      return rawDressColors.map((swatch, idx) => ({
         name: swatch.name?.trim() || `Warna ${idx + 1}`,
         hex: swatch.hex?.trim() || "#C2954E",
         textColor: contrastTextForHex(swatch.hex?.trim() || "#C2954E"),
@@ -363,20 +389,21 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
       }));
     }
     return [...BALI.dressCode.swatches];
-  }, [data?.dressCodeColors]);
+  }, [rawDressColors]);
   const dressCodeTitle =
     data?.dressCodeTitle?.trim() || (hideDemo ? "Dress Code" : "Warna Kehangatan Bali");
   const dressCodeDescription =
     data?.dressCodeDescription?.trim() ||
     (hideDemo ? "" : BALI.dressCode.description);
+  const rawClosingQuote = data?.closingQuote;
   const closingParagraphs = useMemo(() => {
-    const raw = data?.closingQuote?.trim();
+    const raw = rawClosingQuote?.trim();
     if (!raw) return hideDemo ? [] : [...BALI.closing.paragraphs];
     return raw
       .split(/\n+/)
       .map((line) => line.trim())
       .filter(Boolean);
-  }, [data?.closingQuote, hideDemo]);
+  }, [rawClosingQuote, hideDemo]);
   const closingSignOff =
     data?.closingQuoteSource !== undefined
       ? data.closingQuoteSource.trim()
@@ -420,9 +447,10 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
     amount: 0.18,
   };
 
+  const rawLoveStories = data?.loveStories;
   const storyList = useMemo(() => {
-    if (data?.loveStories?.length) {
-      return data.loveStories.map((s, idx) => ({
+    if (rawLoveStories?.length) {
+      return rawLoveStories.map((s, idx) => ({
         ...BALI.story[idx % BALI.story.length],
         year: s.year,
         title: s.title,
@@ -431,7 +459,7 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
       }));
     }
     return BALI.story;
-  }, [data?.loveStories]);
+  }, [rawLoveStories]);
 
   const safeStoryIndex = storyIndex % storyList.length;
 
@@ -476,16 +504,16 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const toParam = params.get("to")?.trim();
-    if (toParam) {
-      setGuestLabel(toParam);
-      setRsvpName(toParam);
-      return;
-    }
-    if (data.guestName && data.guestName !== "Tamu Undangan") {
-      setGuestLabel(data.guestName);
-    } else if (data.guestName) {
-      setGuestLabel(data.guestName);
-    }
+    queueMicrotask(() => {
+      if (toParam) {
+        setGuestLabel(toParam);
+        setRsvpName(toParam);
+        return;
+      }
+      if (data.guestName) {
+        setGuestLabel(data.guestName);
+      }
+    });
   }, [data.guestName]);
 
   useEffect(() => {
@@ -504,24 +532,6 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
     );
     return () => window.clearInterval(id);
   }, [heroSlides.length, prefersReducedMotion]);
-
-  useEffect(() => {
-    let mounted = true;
-    try {
-      const saved = window.localStorage.getItem(RSVP_KEY);
-      if (saved) {
-        const entries = JSON.parse(saved) as GuestEntry[];
-        if (Array.isArray(entries) && entries.length > 0 && mounted) {
-          setGuestbook(entries);
-        }
-      }
-    } catch {
-      // Abaikan bila localStorage tidak valid.
-    }
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   // Kunci scroll mutlak saat !opened, lalu buka penuh di mobile & desktop setelah dibuka
   useEffect(() => {
@@ -591,23 +601,16 @@ export function PuriUdayanaTemplate({ data }: BalineseHeritageProps) {
   const submitRsvp = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!rsvpName.trim() || !rsvpMessage.trim()) return;
-    const next = [
-      {
-        id: `${Date.now()}`,
-        name: rsvpName.trim(),
-        attendance: rsvpAttendance,
-        guests: Number(rsvpGuests),
-        message: rsvpMessage.trim(),
-      },
-      ...guestbook,
-    ];
-    setGuestbook(next);
-    try {
-      window.localStorage.setItem(RSVP_KEY, JSON.stringify(next));
-    } catch {
-      // Tetap tampilkan ucapan untuk sesi ini.
-    }
-    setRsvpName("");
+    void submitWish({
+      name: rsvpName.trim(),
+      attendance: rsvpAttendance,
+      guests: Number(rsvpGuests) || 1,
+      message: rsvpMessage.trim(),
+    }).then((res) => {
+      if (!res.ok && res.error) {
+        showToast(res.error);
+      }
+    });
     setRsvpMessage("");
     showToast("Ucapan tersimpan. Terima kasih!");
   };

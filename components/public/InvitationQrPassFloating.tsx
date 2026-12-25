@@ -1,66 +1,34 @@
 "use client";
 
 import { Crown, Download, QrCode, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { ensureGuestTicketFields, makeTicketCodeFromSeed } from "@/lib/guest-ticket";
+import { useState } from "react";
 import { downloadQrTicketPng, QrCodeSvg } from "@/lib/qr-svg";
-import type { ClientGuestItem, GuestSystemTier } from "@/lib/types";
+import type { GuestCategory, GuestSystemTier } from "@/lib/types";
+
+export interface PublicResolvedGuestPass {
+  name: string;
+  qrCode: string;
+  category?: GuestCategory;
+  tableNumber?: string;
+}
 
 interface InvitationQrPassFloatingProps {
   coupleLabel: string;
   tier: GuestSystemTier;
-  guests: ClientGuestItem[];
+  resolvedGuest: PublicResolvedGuestPass | null;
 }
 
 export function InvitationQrPassFloating({
   coupleLabel,
   tier,
-  guests,
+  resolvedGuest,
 }: InvitationQrPassFloatingProps) {
   const [open, setOpen] = useState(false);
-  const [queryParams, setQueryParams] = useState<{ to: string; gid: string }>({
-    to: "",
-    gid: "",
-  });
 
-  useEffect(() => {
-    try {
-      const sp = new URLSearchParams(window.location.search);
-      const to = sp.get("to")?.trim() ?? "";
-      const gid = sp.get("gid")?.trim() ?? "";
-      queueMicrotask(() => setQueryParams({ to, gid }));
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const matchedGuest = useMemo(() => {
-    const normalized = ensureGuestTicketFields(guests);
-    if (queryParams.gid) {
-      const byId = normalized.find((g) => g.id === queryParams.gid);
-      if (byId) return byId;
-    }
-    if (queryParams.to) {
-      const byName = normalized.find(
-        (g) => g.name.trim().toLowerCase() === queryParams.to.toLowerCase()
-      );
-      if (byName) return byName;
-      return {
-        id: "guest-link",
-        name: queryParams.to,
-        phone: "",
-        qrCode: makeTicketCodeFromSeed(`adhoc-${coupleLabel}-${queryParams.to}`),
-        category: "Reguler" as const,
-        maxPax: 2,
-      };
-    }
-    return null;
-  }, [coupleLabel, guests, queryParams]);
-
-  if (tier === "default" || !matchedGuest) return null;
+  if (tier === "default" || !resolvedGuest) return null;
 
   const isPro = tier === "dashboard-pro";
-  const code = matchedGuest.qrCode || matchedGuest.id;
+  const code = resolvedGuest.qrCode;
 
   return (
     <>
@@ -96,19 +64,19 @@ export function InvitationQrPassFloating({
             </div>
 
             <div className="flex flex-col items-center p-5 text-center">
-              <p className="font-serif text-lg font-bold">{matchedGuest.name}</p>
+              <p className="font-serif text-lg font-bold">{resolvedGuest.name}</p>
               <div className="mt-1.5 flex flex-wrap justify-center gap-1.5 text-[11px]">
-                {isPro && matchedGuest.category && (
+                {isPro && resolvedGuest.category && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#092119] px-2.5 py-0.5 font-semibold text-[#E7DCCC]">
-                    {matchedGuest.category === "VIP" && (
+                    {resolvedGuest.category === "VIP" && (
                       <Crown className="h-3 w-3 text-[#A27A41]" />
                     )}
-                    {matchedGuest.category}
+                    {resolvedGuest.category}
                   </span>
                 )}
-                {isPro && matchedGuest.tableNumber && (
+                {isPro && resolvedGuest.tableNumber && (
                   <span className="rounded-full bg-[#A27A41] px-2.5 py-0.5 font-semibold text-white">
-                    Meja {matchedGuest.tableNumber}
+                    Meja {resolvedGuest.tableNumber}
                   </span>
                 )}
               </div>
@@ -129,13 +97,13 @@ export function InvitationQrPassFloating({
                 onClick={() =>
                   downloadQrTicketPng({
                     qrValue: code,
-                    guestName: matchedGuest.name,
+                    guestName: resolvedGuest.name,
                     coupleLabel,
                     code,
                     metaLine:
-                      isPro && matchedGuest.tableNumber
-                        ? `${matchedGuest.category ?? "Tamu"} · Meja ${
-                            matchedGuest.tableNumber
+                      isPro && resolvedGuest.tableNumber
+                        ? `${resolvedGuest.category ?? "Tamu"} · Meja ${
+                            resolvedGuest.tableNumber
                           }`
                         : undefined,
                   })

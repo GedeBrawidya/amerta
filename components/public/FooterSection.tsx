@@ -218,7 +218,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
         {/* Bottom Copyright Hairline */}
         <div className="mt-7 flex flex-col items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-wider text-ice/65 sm:flex-row">
           <p>{settings.copyright_text}</p>
-          <p>RP69K · 10 MENIT · 4 BULAN · EDIT SEPUASNYA</p>
+          <p>MULAI RP69RB · JADI 10 MENIT · AKTIF HINGGA 1 TAHUN · PORTAL KLIEN MANDIRI</p>
         </div>
       </div>
       </footer>

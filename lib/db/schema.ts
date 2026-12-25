@@ -133,3 +133,21 @@ export const waSendJobs = pgTable("wa_send_jobs", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const amertaKv = pgTable("amerta_kv", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const invitationWishes = pgTable("invitation_wishes", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull(),
+  submissionId: text("submission_id"),
+  name: text("name").notNull(),
+  attendance: text("attendance").notNull().default("Hadir"),
+  guests: integer("guests").notNull().default(1),
+  eventChoice: text("event_choice"),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

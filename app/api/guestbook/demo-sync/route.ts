@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import type { ClientGuestItem } from "@/lib/types";
 
 interface DemoSyncEvent {
@@ -14,17 +15,27 @@ interface DemoSyncBucket {
 }
 
 const MAX_EVENTS = 60;
+const MAX_DEMO_BUCKETS = 200;
 
 const g = globalThis as unknown as {
   __elveDemoSyncBuckets?: Map<string, DemoSyncBucket>;
 };
 
-function getBucket(token: string): DemoSyncBucket {
+function sanitizeBucketKey(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || "demo-dashboard-pro";
+}
+
+function getBucket(rawToken: string): DemoSyncBucket {
   if (!g.__elveDemoSyncBuckets) {
     g.__elveDemoSyncBuckets = new Map<string, DemoSyncBucket>();
   }
+  const token = sanitizeBucketKey(rawToken);
   let bucket = g.__elveDemoSyncBuckets.get(token);
   if (!bucket) {
+    if (g.__elveDemoSyncBuckets.size >= MAX_DEMO_BUCKETS) {
+      const oldestKey = g.__elveDemoSyncBuckets.keys().next().value;
+      if (oldestKey) g.__elveDemoSyncBuckets.delete(oldestKey);
+    }
     bucket = { nextSeq: 1, events: [] };
     g.__elveDemoSyncBuckets.set(token, bucket);
   }
@@ -37,7 +48,6 @@ export async function GET(req: Request) {
   const sinceRaw = searchParams.get("since");
   const bucket = getBucket(token);
 
-  // If `since` is omitted, caller only wants the current cursor so old history doesn't replay
   if (sinceRaw === null) {
     return NextResponse.json(
       { ok: true, latestSeq: bucket.nextSeq - 1, events: [] },
@@ -55,6 +65,19 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const rl = checkRateLimit({
+    namespace: "demo-sync",
+    identifier: getClientIp(req),
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests" },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = (await req.json()) as {
       token?: string;
@@ -71,9 +94,12 @@ export async function POST(req: Request) {
 
     const bucket = getBucket(token);
     const entry: DemoSyncEvent = {
-      guest: body.guest,
+      guest: {
+        ...body.guest,
+        name: String(body.guest.name).slice(0, 120),
+      },
       seq: bucket.nextSeq++,
-      eventId: body.eventId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      eventId: body.eventId || `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
       at: new Date().toISOString(),
     };
     bucket.events.push(entry);

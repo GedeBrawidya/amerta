@@ -1,10 +1,20 @@
 import fs from "node:fs/promises";
 import { getDb } from "../lib/db/client";
-import { writeLocalStore } from "../lib/db/local-store";
-import { adminLogs, faqs, products, reviews, siteSettings } from "../lib/db/schema";
+import { readLocalStore, writeLocalStore } from "../lib/db/local-store";
+import {
+  adminLogs,
+  faqs,
+  invitationWishes,
+  products,
+  reviews,
+  siteSettings,
+} from "../lib/db/schema";
 import type {
   AdminLogItem,
+  ClientSubmission,
   FaqItem,
+  InvitationWishItem,
+  PortfolioItem,
   Product,
   ReviewItem,
   SiteSettings,
@@ -16,6 +26,9 @@ interface BackupFilePayload {
   reviews: ReviewItem[];
   faqs: FaqItem[];
   logs?: AdminLogItem[];
+  client_submissions?: ClientSubmission[];
+  portfolios?: PortfolioItem[];
+  invitation_wishes?: InvitationWishItem[];
 }
 
 async function main() {
@@ -37,7 +50,9 @@ async function main() {
       faqs: payload.faqs,
       logs: payload.logs ?? [],
       analytics: [],
-      client_submissions: [],
+      client_submissions: payload.client_submissions ?? [],
+      portfolios: payload.portfolios ?? [],
+      invitation_wishes: payload.invitation_wishes ?? [],
     });
     console.log(`Restored backup into local store from ${filePath}`);
     return;
@@ -214,6 +229,35 @@ async function main() {
           action: l.action,
           entityType: l.entity_type,
           entityLabel: l.entity_label,
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  if (payload.client_submissions || payload.portfolios) {
+    const existingStore = await readLocalStore();
+    await writeLocalStore({
+      ...existingStore,
+      client_submissions:
+        payload.client_submissions ?? existingStore.client_submissions,
+      portfolios: payload.portfolios ?? existingStore.portfolios,
+    });
+  }
+
+  if (payload.invitation_wishes?.length) {
+    for (const w of payload.invitation_wishes) {
+      await db
+        .insert(invitationWishes)
+        .values({
+          id: w.id,
+          slug: w.slug,
+          submissionId: w.submission_id ?? null,
+          name: w.name,
+          attendance: w.attendance,
+          guests: w.guests,
+          eventChoice: w.event_choice ?? null,
+          message: w.message,
+          createdAt: w.created_at ? new Date(w.created_at) : new Date(),
         })
         .onConflictDoNothing();
     }

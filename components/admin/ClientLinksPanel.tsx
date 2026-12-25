@@ -20,6 +20,7 @@ import {
   getStyleLabel,
   slugifyDesignName,
 } from "@/lib/catalog-logic";
+import { deriveOperatorAccessKey } from "@/lib/guest-ticket";
 import type { ClientSubmission, GuestSystemTier, Product } from "@/lib/types";
 import {
   formatRemainingDuration,
@@ -384,15 +385,19 @@ export function ClientLinksPanel({
       ? `${window.location.origin}/client/${token}/tamu`
       : `/client/${token}/tamu`;
 
-  const getFullOperatorScannerUrl = (token: string) =>
-    typeof window !== "undefined"
-      ? `${window.location.origin}/checkin/${token}`
-      : `/checkin/${token}`;
+  const getFullOperatorScannerUrl = (item: ClientSubmission) => {
+    const opKey = deriveOperatorAccessKey(item.id, item.token);
+    return typeof window !== "undefined"
+      ? `${window.location.origin}/checkin/${opKey}`
+      : `/checkin/${opKey}`;
+  };
 
-  const getFullTvWelcomeUrl = (token: string) =>
-    typeof window !== "undefined"
-      ? `${window.location.origin}/checkin/${token}/layar`
-      : `/checkin/${token}/layar`;
+  const getFullTvWelcomeUrl = (item: ClientSubmission) => {
+    const opKey = deriveOperatorAccessKey(item.id, item.token);
+    return typeof window !== "undefined"
+      ? `${window.location.origin}/checkin/${opKey}/layar`
+      : `/checkin/${opKey}/layar`;
+  };
 
   const handleChangeGuestSystem = (
     item: ClientSubmission,
@@ -1718,7 +1723,7 @@ export function ClientLinksPanel({
                           onClick={() =>
                             void copyText(
                               `drawer-op-${item.id}`,
-                              getFullOperatorScannerUrl(item.token),
+                              getFullOperatorScannerUrl(item),
                               "Link Scanner Operator WO disalin."
                             )
                           }
@@ -1731,7 +1736,7 @@ export function ClientLinksPanel({
 
                       {item.guest_system_tier === "dashboard-pro" && (
                         <a
-                          href={getFullTvWelcomeUrl(item.token)}
+                          href={getFullTvWelcomeUrl(item)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[var(--adm-primary)] px-3 text-[13px] font-medium text-white hover:bg-[var(--adm-primary-hover)]"

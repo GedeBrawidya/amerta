@@ -26,7 +26,11 @@ import {
   generateGuestAccessToken,
   renderWaInviteMessage,
 } from "@/lib/private-link";
-import type { ClientGuestItem, ClientSubmission } from "@/lib/types";
+import type {
+  ClientGuestItem,
+  ClientSubmission,
+  InvitationWishItem,
+} from "@/lib/types";
 import { BulkWaQueueModal } from "./BulkWaQueueModal";
 import { FastQueueWaModal } from "./FastQueueWaModal";
 import { GuestAccessRequestsPanel } from "./GuestAccessRequestsPanel";
@@ -36,6 +40,7 @@ import { GuestSystemWorkspace } from "./GuestSystemWorkspace";
 interface ClientGuestManagerProps {
   submission: ClientSubmission;
   templateSlug: string;
+  initialWishes?: InvitationWishItem[];
 }
 
 function getTheme(slug: string) {
@@ -90,11 +95,12 @@ function formatShortTime(iso?: string | null): string {
 
 const PAGE_SIZE = 25;
 
-type ShareTab = "guests" | "access" | "settings";
+type ShareTab = "guests" | "wishes" | "access" | "settings";
 
 export function ClientGuestManager({
   submission,
   templateSlug,
+  initialWishes = [],
 }: ClientGuestManagerProps) {
   const activeTier = submission.guest_system_tier ?? "default";
   const hasQrWorkspace =
@@ -117,7 +123,7 @@ export function ClientGuestManager({
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C4D3C] px-3 py-1.5 text-xs font-semibold text-[#E7DCCC] hover:bg-[#092119]"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              Sebar, Privasi &amp; Bulk WA
+              Sebar, RSVP &amp; Privasi ({initialWishes.length} Ucapan)
             </button>
           </div>
         </div>
@@ -135,6 +141,7 @@ export function ClientGuestManager({
     <DefaultClientGuestList
       submission={submission}
       templateSlug={templateSlug}
+      initialWishes={initialWishes}
       onSwitchToQr={hasQrWorkspace ? () => setViewMode("qr") : undefined}
     />
   );
@@ -143,6 +150,7 @@ export function ClientGuestManager({
 function DefaultClientGuestList({
   submission,
   templateSlug,
+  initialWishes = [],
   onSwitchToQr,
 }: ClientGuestManagerProps & { onSwitchToQr?: () => void }) {
   const theme = useMemo(() => getTheme(templateSlug), [templateSlug]);
@@ -517,6 +525,18 @@ function DefaultClientGuestList({
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab("wishes")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === "wishes"
+                ? theme.btn
+                : "border border-hairline bg-white text-ink-muted hover:text-midnight"
+            }`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            RSVP &amp; Ucapan ({initialWishes.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab("access")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === "access"
@@ -564,6 +584,104 @@ function DefaultClientGuestList({
             initialAllowRequests={allowAccessRequests}
             onAllowRequestsChange={setAllowAccessRequests}
           />
+        )}
+
+        {/* Tab: RSVP & Ucapan Doa */}
+        {activeTab === "wishes" && (
+          <div className={`space-y-4 rounded-2xl border p-5 shadow-xs ${theme.card}`}>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3">
+                <p className="text-[11px] font-medium text-emerald-800">
+                  Konfirmasi Hadir
+                </p>
+                <p className="mt-1 font-serif text-2xl font-bold text-emerald-900">
+                  {
+                    initialWishes.filter(
+                      (w) =>
+                        w.attendance.toLowerCase() === "hadir"
+                    ).length
+                  }{" "}
+                  <span className="text-xs font-normal">
+                    (
+                    {initialWishes
+                      .filter((w) => w.attendance.toLowerCase() === "hadir")
+                      .reduce((sum, w) => sum + (w.guests || 1), 0)}{" "}
+                    pax)
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
+                <p className="text-[11px] font-medium text-amber-800">
+                  Masih Ragu
+                </p>
+                <p className="mt-1 font-serif text-2xl font-bold text-amber-900">
+                  {
+                    initialWishes.filter((w) =>
+                      w.attendance.toLowerCase().includes("ragu")
+                    ).length
+                  }
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-[11px] font-medium text-slate-600">
+                  Berhalangan
+                </p>
+                <p className="mt-1 font-serif text-2xl font-bold text-slate-800">
+                  {
+                    initialWishes.filter(
+                      (w) =>
+                        w.attendance.toLowerCase().includes("berhalangan") ||
+                        w.attendance.toLowerCase().includes("tidak")
+                    ).length
+                  }
+                </p>
+              </div>
+            </div>
+
+            {initialWishes.length === 0 ? (
+              <p className="py-10 text-center text-xs opacity-65">
+                {submission.client_slug
+                  ? "Belum ada tamu yang mengisi form RSVP & Ucapan Doa di halaman undangan."
+                  : "RSVP & Ucapan Doa akan masuk otomatis setelah URL undangan Anda diaktifkan oleh admin."}
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {initialWishes.map((wish) => {
+                  const isAttend = wish.attendance.toLowerCase() === "hadir";
+                  const isUnsure = wish.attendance.toLowerCase().includes("ragu");
+                  return (
+                    <div key={wish.id} className="space-y-1.5 py-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold">{wish.name}</p>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              isAttend
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : isUnsure
+                                ? "border-amber-200 bg-amber-50 text-amber-700"
+                                : "border-slate-200 bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {wish.attendance}
+                            {isAttend ? ` · ${wish.guests || 1} orang` : ""}
+                            {wish.event_choice ? ` · ${wish.event_choice}` : ""}
+                          </span>
+                        </div>
+                        <span className="text-[11px] opacity-60">
+                          {formatShortDate(wish.created_at)}{" "}
+                          {formatShortTime(wish.created_at)}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed opacity-85">
+                        {wish.message}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Tab: Daftar Tamu */}

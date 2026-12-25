@@ -29,6 +29,7 @@ import {
   useState,
 } from "react";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import { useInvitationWishes } from "@/components/templates/core/use-invitation-wishes";
 import {
   buildGiftConfirmWaUrl,
   resolveGiftAccounts,
@@ -879,8 +880,32 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
   const storageKey = `casa-bellini-rsvp-${coupleTitle
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")}`;
-  const [entries, setEntries] = useState<CasaBelliniGuestbookEntry[]>(
-    emptyBlank ? [] : [...INITIAL_CASA_BELLINI_GUESTBOOK]
+  const { entries: rawWishEntries, submitWish } = useInvitationWishes({
+    invitationSlug: data.invitationSlug,
+    initialServerWishes: data.initialWishes,
+    demoStorageKey: storageKey,
+    demoFallbackEntries: emptyBlank
+      ? []
+      : INITIAL_CASA_BELLINI_GUESTBOOK.map((g) => ({
+          ...g,
+          eventChoice: g.eventChoice ?? "",
+        })),
+  });
+  const entries: CasaBelliniGuestbookEntry[] = useMemo(
+    () =>
+      rawWishEntries.map((w) => ({
+        id: w.id,
+        name: w.name,
+        attendance:
+          w.attendance === "Berhalangan" || w.attendance === "Tidak Dapat Hadir"
+            ? "Berhalangan"
+            : "Hadir",
+        eventChoice: w.eventChoice || undefined,
+        guests: w.guests,
+        message: w.message,
+        createdAt: w.createdAt,
+      })),
+    [rawWishEntries]
   );
   const [formName, setFormName] = useState(
     queryGuest || (data.guestName !== "Bapak/Ibu/Saudara/i" ? data.guestName : "")
@@ -897,20 +922,6 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
   );
   const [formGuests, setFormGuests] = useState(2);
   const [formMessage, setFormMessage] = useState("");
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as CasaBelliniGuestbookEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          queueMicrotask(() => setEntries(parsed));
-        }
-      }
-    } catch {
-      // Ignore
-    }
-  }, [storageKey]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -951,23 +962,16 @@ export function CasaBelliniTemplate({ data }: { data: InvitationData }) {
       showToast("Mohon lengkapi nama dan ucapan Anda.");
       return;
     }
-    const nextEntry: CasaBelliniGuestbookEntry = {
-      id: `cb-${Date.now()}`,
+    void submitWish({
       name: cleanName,
       attendance: formAttendance,
       eventChoice: formEventChoice,
       guests: formAttendance === "Berhalangan" ? 0 : formGuests,
       message: cleanMsg.slice(0, 500),
-      createdAt: "Baru saja",
-    };
-    const next = [nextEntry, ...entries];
-    setEntries(next);
+    }).then((res) => {
+      if (!res.ok && res.error) showToast(res.error);
+    });
     setFormMessage("");
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Ignore
-    }
     showToast("Terima kasih — konfirmasi & ucapan Anda telah tersimpan.");
   };
 

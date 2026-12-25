@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WEDDING_DATA, type WeddingEventItem } from "@/src/data/weddingData";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
+import { useInvitationWishes } from "@/components/templates/core/use-invitation-wishes";
 import {
   buildGiftConfirmWaUrl,
   resolveGiftAccounts,
@@ -448,8 +449,37 @@ export function SekarKedatonTemplate({
   >("Hadir");
   const [rsvpGuests, setRsvpGuests] = useState("2");
   const [rsvpMessage, setRsvpMessage] = useState("");
-  const [guestbook, setGuestbook] =
-    useState<GuestbookEntry[]>(INITIAL_GUESTBOOK);
+  const { entries: wishEntries, submitWish } = useInvitationWishes({
+    invitationSlug: data?.invitationSlug,
+    initialServerWishes: data?.initialWishes,
+    demoStorageKey: GUESTBOOK_STORAGE_KEY,
+    demoFallbackEntries: data?.emptyWhenBlank
+      ? []
+      : INITIAL_GUESTBOOK.map((g) => ({
+          id: g.id,
+          name: g.name,
+          attendance: g.attendance,
+          guests: g.guests,
+          eventChoice: "",
+          message: g.message,
+          createdAt: g.createdAt,
+        })),
+  });
+  const guestbook: GuestbookEntry[] = useMemo(
+    () =>
+      wishEntries.map((w) => ({
+        id: w.id,
+        name: w.name,
+        attendance:
+          w.attendance === "Tidak Dapat Hadir" || w.attendance === "Berhalangan"
+            ? "Tidak Dapat Hadir"
+            : "Hadir",
+        guests: w.guests,
+        message: w.message,
+        createdAt: w.createdAt,
+      })),
+    [wishEntries]
+  );
   const [activeStoryIdx, setActiveStoryIdx] = useState(0);
 
   const [countdown, setCountdown] = useState({
@@ -471,13 +501,16 @@ export function SekarKedatonTemplate({
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const toParam = params.get("to")?.trim();
-    if (toParam) {
-      setGuestName(toParam);
-      setRsvpName(toParam);
-    } else if (data?.guestName && data.guestName !== "Tamu Undangan") {
-      setGuestName(data.guestName);
-      setRsvpName(data.guestName);
-    }
+    const fallbackGuest = data?.guestName;
+    queueMicrotask(() => {
+      if (toParam) {
+        setGuestName(toParam);
+        setRsvpName(toParam);
+      } else if (fallbackGuest && fallbackGuest !== "Tamu Undangan") {
+        setGuestName(fallbackGuest);
+        setRsvpName(fallbackGuest);
+      }
+    });
   }, [data?.guestName]);
 
   // Preload critical watercolor & gate assets
@@ -498,21 +531,6 @@ export function SekarKedatonTemplate({
     assets.fgMelati,
     assets.gateGebyok,
   ]);
-
-  // Hydrate guestbook from localStorage
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(GUESTBOOK_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as GuestbookEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setGuestbook(parsed);
-        }
-      }
-    } catch {
-      // Ignore storage read errors
-    }
-  }, []);
 
   // Countdown timer
   useEffect(() => {
@@ -563,13 +581,13 @@ export function SekarKedatonTemplate({
   useEffect(() => {
     if (!opened) return;
     if (isAtClosingBottom && !closingGateActive) {
-      setClosingGateActive(true);
+      queueMicrotask(() => setClosingGateActive(true));
     }
   }, [opened, isAtClosingBottom, closingGateActive]);
 
   useEffect(() => {
     if (!closingGateActive) {
-      setClosingTextVisible(false);
+      queueMicrotask(() => setClosingTextVisible(false));
       return;
     }
     const timer = window.setTimeout(() => {
@@ -611,24 +629,16 @@ export function SekarKedatonTemplate({
       showToast("Mohon lengkapi nama dan ucapan doa.");
       return;
     }
-    const newEntry: GuestbookEntry = {
-      id: `rsvp-${Date.now()}`,
+    void submitWish({
       name: cleanName,
       attendance: rsvpAttendance,
       guests: rsvpAttendance === "Hadir" ? Number(rsvpGuests) || 1 : 0,
       message: cleanMsg,
-      createdAt: "Baru saja",
-    };
-    const nextList = [newEntry, ...guestbook];
-    setGuestbook(nextList);
-    try {
-      window.localStorage.setItem(
-        GUESTBOOK_STORAGE_KEY,
-        JSON.stringify(nextList)
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
+    }).then((res) => {
+      if (!res.ok && res.error) {
+        showToast(res.error);
+      }
+    });
     setRsvpMessage("");
     showToast("Terima kasih! Konfirmasi & doa Anda telah tersimpan.");
   };
@@ -651,9 +661,10 @@ export function SekarKedatonTemplate({
     }
   };
 
+  const rawGalleryPhotos = data?.galleryPhotos;
   const galleryItems = useMemo(() => {
-    if (data?.galleryPhotos?.length) {
-      return data.galleryPhotos.map((url, idx) => ({
+    if (rawGalleryPhotos?.length) {
+      return rawGalleryPhotos.map((url, idx) => ({
         id: `client-kraton-${idx}`,
         url,
         alt: `${coupleDisplay} — Momen ${idx + 1}`,
@@ -664,7 +675,7 @@ export function SekarKedatonTemplate({
       }));
     }
     return WEDDING_DATA.gallery;
-  }, [data?.galleryPhotos, coupleDisplay]);
+  }, [rawGalleryPhotos, coupleDisplay]);
 
   const quickNavItems = [
     { key: "hero", label: "Pembuka" },

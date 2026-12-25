@@ -20,7 +20,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hero_poster_url: "/images/hero-amerta.jpg",
   hero_headline: "Satu hari seumur hidup. Undangannya pantas sama istimewa.",
   hero_subheadline:
-    "Koleksi undangan pernikahan digital bernuansa editorial & adat Nusantara. Siap dibagikan dalam 10 menit, aktif 4 bulan, mulai Rp69k.",
+    "Koleksi undangan pernikahan digital bernuansa editorial & adat Nusantara. Siap dibagikan dalam 10 menit, aktif mulai 4 bulan, mulai Rp69rb.",
   hero_scroll_label: "Scroll untuk lihat",
   whatsapp_number: "6281234567890",
   cta_navbar_text: "Pesan via WhatsApp",
@@ -34,7 +34,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     {
       key: "harga",
       label: "Harga Bersahabat",
-      value: "Mulai dari Rp69k",
+      value: "Mulai dari Rp69rb",
       description:
         "Tanpa biaya tersembunyi. Pilih desain siap pakai dengan tampilan sekelas studio butik.",
     },
@@ -43,26 +43,26 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       label: "Proses Kilat",
       value: "Jadi dalam 10 menit",
       description:
-        "Kirim detail acara lewat WhatsApp atau atur mandiri, undangan langsung siap disebar.",
+        "Isi detail acara lewat link portal klien, undangan langsung aktif dan siap disebar.",
     },
     {
       key: "masa-aktif",
       label: "Durasi Panjang",
-      value: "4 bulan aktif",
+      value: "Aktif 4–12 bulan",
       description:
         "Undangan tetap online jauh sebelum hari-H hingga momen kenangan pasca resepsi.",
     },
     {
       key: "kebebasan",
-      label: "Kontrol Penuh",
-      value: "Edit sepuasnya – you own your platform",
+      label: "Portal Mandiri",
+      value: "Kelola mandiri lewat portal klien",
       description:
-        "Ubah jadwal, lokasi peta, galeri foto, hingga daftar tamu kapan saja tanpa batas revisi.",
+        "Atur detail acara, unggah galeri foto, pantau RSVP tamu, dan sebar WhatsApp dari satu tautan khusus.",
     },
   ],
   footer_cta_title: "Siap membuat hari bahagiamu tak terlupakan?",
-  instagram_url: "https://instagram.com/amerta.invitation",
-  email: "halo@amerta.id",
+  instagram_url: "https://instagram.com/byelve.id",
+  email: "halo@byelve.id",
   service_hours: "Setiap hari, 09.00 – 21.00 WIB",
   copyright_text: "© 2026 Elve. Seluruh hak cipta dilindungi.",
   updated_at: "2026-12-01T09:00:00.000Z",
@@ -304,8 +304,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
       "clean",
       "luxury"
     ],
-    "harga": 149000,
-    "harga_promo": 119000,
+    "harga": 159000,
+    "harga_promo": 129000,
     "promo_aktif": true,
     "promo_mulai": null,
     "promo_selesai": null,
@@ -389,7 +389,7 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     kota: "Jakarta Selatan",
     tanggal_acara: "14 November 2026",
     rating: 5,
-    teks: "Kami butuh undangan cepat untuk akad intim sekaligus resepsi, dan tim Elve benar-benar menyelesaikannya dalam hitungan menit. Tamu banyak memuji desain Clara Ivory yang bersih dan gampang dibaca orang tua.",
+    teks: "Kami butuh undangan cepat untuk akad intim sekaligus resepsi, dan tim Elve benar-benar menyelesaikannya dalam hitungan menit. Tamu banyak memuji desain Casa Bellini yang bersih dan nyaman dibaca orang tua.",
     foto_url:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761888/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_5.jpg",
     urutan: 1,
@@ -402,7 +402,7 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     kota: "Yogyakarta",
     tanggal_acara: "22 Oktober 2026",
     rating: 5,
-    teks: "Ornamen Jawa pada tema Kraton Asmara terasa sakral tanpa terlihat kuno. Fitur edit mandirinya sangat membantu waktu ada perubahan jam panggih dua hari sebelum acara.",
+    teks: "Ornamen Jawa pada tema Kraton Storybook terasa sakral tanpa terlihat kuno. Portal pengisian mandirinya sangat membantu waktu ada penyesuaian jam panggih menjelang acara.",
     foto_url:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761887/Gemini_Generated_Image_r5cu5gr5cu5gr5cu.jpg",
     urutan: 2,
@@ -415,7 +415,7 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     kota: "Ubud, Bali",
     tanggal_acara: "8 September 2026",
     rating: 5,
-    teks: "Desain Puri Dewata pas sekali untuk upacara Pawiwahan kami. Link WhatsApp RSVP terkelola rapi, dan undangannya tetap aktif berbulan-bulan sebagai kenangan bersama keluarga.",
+    teks: "Desain Royal Balinese Heritage pas sekali untuk upacara Pawiwahan kami. Daftar tamu WhatsApp & rekap RSVP terkelola rapi, dan undangannya tetap aktif berbulan-bulan sebagai kenangan keluarga.",
     foto_url:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761890/Gemini_Generated_Image_bhrm1bbhrm1bbhrm.jpg",
     urutan: 3,
@@ -428,7 +428,7 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     kota: "Bandung",
     tanggal_acara: "3 Oktober 2026",
     rating: 5,
-    teks: "Harga mulai Rp69k tapi kualitas animasi dan detail tipografinya serasa pesan di agensi desain khusus. Sangat responsif waktu dibuka dari HP keluarga besar.",
+    teks: "Harga mulai Rp69rb tapi kualitas animasi dan detail tipografi Svara Editorial serasa pesan di agensi desain khusus. Sangat responsif waktu dibuka dari HP keluarga besar.",
     foto_url:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796761889/Gemini_Generated_Image_bhrm1bbhrm1bbhrm_2.jpg",
     urutan: 4,
@@ -443,7 +443,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     urutan: 1,
     pertanyaan: "Bagaimana cara memesan undangan pernikahan di Elve?",
     jawaban:
-      "Pilih desain yang kamu suka di katalog, klik See Detail untuk melihat fitur dan demo langsung, lalu tekan tombol Pesan. Kamu akan langsung terhubung ke WhatsApp tim Elve dengan format pesanan otomatis agar bisa kami proses secepatnya.",
+      "Pilih desain yang kamu suka di katalog, klik See Detail untuk melihat rincian fitur dan mencoba demo langsung, lalu tekan tombol Pesan. Kamu akan terhubung ke WhatsApp tim Elve dengan format pesanan otomatis agar link Portal Klien bisa langsung kami siapkan.",
     is_published: true,
     created_at: "2026-10-01T08:00:00.000Z",
   },
@@ -452,34 +452,34 @@ export const DEFAULT_FAQS: FaqItem[] = [
     urutan: 2,
     pertanyaan: "Apakah benar undangan bisa jadi dalam 10 menit?",
     jawaban:
-      "Ya. Setelah kamu memilih tema dan mengirimkan data dasar (nama mempelai, orang tua, jadwal, lokasi, dan foto), undangan langsung kami aktifkan dalam ±10 menit. Untuk desain Custom, estimasi pengerjaan menyesuaikan tingkat kustomisasi yang disepakati.",
+      "Ya. Setelah link Portal Klien dibuatkan dan kamu mengisi data dasar (nama mempelai, orang tua, jadwal, lokasi, dan foto), undangan siap diaktifkan dalam ±10 menit. Untuk paket Elve Custom, estimasi pengerjaan menyesuaikan tingkat kustomisasi desain yang disepakati.",
     is_published: true,
     created_at: "2026-10-01T08:05:00.000Z",
   },
   {
     id: "faq-3",
     urutan: 3,
-    pertanyaan: "Apa yang dimaksud dengan masa aktif 4 bulan?",
+    pertanyaan: "Berapa lama masa aktif tautan undangan saya?",
     jawaban:
-      "Sejak tanggal aktivasi, tautan undanganmu akan terus aktif dan bisa diakses tamu selama 4 bulan penuh—cukup untuk persiapan jauh hari hingga masa ucapan selamat setelah acara. Jika ingin diperpanjang lebih lama sebagai arsip kenangan, perpanjangan tersedia kapan saja.",
+      "Masa aktif dihitung sejak tanggal URL undangan diaktifkan: 4 bulan untuk Elve Classic, 6 bulan untuk Elve Premium, dan 1 tahun penuh untuk Elve Custom—cukup dari masa sebar undangan hingga arsip ucapan setelah acara. Tersedia juga add-on perpanjangan atau Lifetime kapan saja.",
     is_published: true,
     created_at: "2026-10-01T08:10:00.000Z",
   },
   {
     id: "faq-4",
     urutan: 4,
-    pertanyaan: "Apakah saya bisa mengedit sendiri isi undangan setelah jadi?",
+    pertanyaan: "Apakah saya bisa mengisi dan merevisi isi undangan sendiri?",
     jawaban:
-      "Tentu! Sesuai prinsip kami (you own your platform), kamu bebas memperbarui foto galeri, mengubah jam atau lokasi Maps, menambahkan daftar tamu personal, hingga menyesuaikan musik latar sepuasnya tanpa biaya revisi tambahan.",
+      "Bisa! Kamu akan mendapat link Portal Klien khusus untuk mengisi data sambil melihat live preview. Setelah dikirim pertama kali, tersedia kuota perbaikan data mandiri (1x untuk Classic, 2x untuk Premium, dan 5x untuk Custom). Adapun pengelolaan daftar tamu, sebar WhatsApp, dan pantauan RSVP/ucapan doa bebas kamu akses kapan saja tanpa batas.",
     is_published: true,
     created_at: "2026-10-01T08:15:00.000Z",
   },
   {
     id: "faq-5",
     urutan: 5,
-    pertanyaan: "Fitur apa saja yang sudah termasuk di setiap undangan?",
+    pertanyaan: "Fitur apa saja yang sudah termasuk di setiap paket?",
     jawaban:
-      "Seluruh paket sudah dilengkapi sampul personalisasi nama tamu, countdown menuju hari-H, integrasi Google Maps, RSVP konfirmasi kehadiran, buku ucapan doa, musik latar autoplay, galeri foto, serta fitur amplop digital/hadiah cashless.",
+      "Seluruh paket sudah termasuk sampul personalisasi nama tamu, jadwal acara + Google Maps, countdown real-time, kisah cinta, form RSVP & buku ucapan doa real-time, musik latar, serta dashboard daftar tamu & sebar WA. Galeri foto & video highlight tersedia mulai Classic Dengan Foto, sedangkan live streaming, dress code, dan amplop digital termasuk di paket Elve Premium & Custom.",
     is_published: true,
     created_at: "2026-10-01T08:20:00.000Z",
   },
@@ -488,7 +488,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     urutan: 6,
     pertanyaan: "Apakah bisa memesan desain adat khusus atau request custom?",
     jawaban:
-      "Sangat bisa. Selain katalog siap pakai bergaya Luxury, Clean, Adat Jawa, dan Adat Bali, kami menyediakan layanan desain Custom (seperti Atelier Monogram) untuk menggabungkan dua adat, permintaan warna khusus, atau ilustrasi ornamen personal.",
+      "Sangat bisa. Selain katalog siap pakai bergaya Luxury, Clean, Adat Jawa, dan Adat Bali, kami menyediakan paket Elve Custom untuk menggabungkan dua adat, permintaan palet warna khusus, tata letak eksklusif, atau ilustrasi monogram personal.",
     is_published: true,
     created_at: "2026-10-01T08:25:00.000Z",
   },
@@ -497,16 +497,16 @@ export const DEFAULT_FAQS: FaqItem[] = [
     urutan: 7,
     pertanyaan: "Metode pembayaran apa saja yang diterima?",
     jawaban:
-      "Pembayaran dapat dilakukan melalui transfer bank (BCA, Mandiri, BNI, BRI) maupun QRIS dan dompet digital (GoPay, OVO, DANA, ShopeePay) yang akan diinformasikan langsung oleh admin saat konfirmasi pesanan di WhatsApp.",
+      "Pembayaran dapat dilakukan melalui transfer bank (BCA, Mandiri, BNI, BRI) maupun QRIS dan dompet digital (GoPay, OVO, DANA, ShopeePay) yang diinformasikan resmi oleh admin Elve saat konfirmasi pesanan di WhatsApp.",
     is_published: true,
     created_at: "2026-10-01T08:30:00.000Z",
   },
   {
     id: "faq-8",
     urutan: 8,
-    pertanyaan: "Bisakah memperpanjang masa aktif setelah 4 bulan berakhir?",
+    pertanyaan: "Bisakah memperpanjang masa aktif setelah durasi paket berakhir?",
     jawaban:
-      "Bisa. Sebelum masa aktif berakhir, kamu dapat menghubungi kami lewat WhatsApp untuk memperpanjang durasi aktif per tahun atau menjadikan undangan sebagai arsip digital permanen dengan biaya perpanjangan yang sangat terjangkau.",
+      "Bisa. Sebelum masa aktif berakhir, kamu dapat menghubungi admin lewat WhatsApp untuk memperpanjang durasi aktif atau mengambil add-on Lifetime agar undangan tetap tersimpan sebagai arsip kenangan digital.",
     is_published: true,
     created_at: "2026-10-01T08:35:00.000Z",
   },

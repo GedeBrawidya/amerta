@@ -1,11 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { readLocalStore } from "../lib/db/local-store";
 import { getAdminLogs, getRawDataBundle } from "../lib/db/repository";
 
 async function main() {
-  const [bundle, logs] = await Promise.all([
+  const [bundle, logs, kvStore] = await Promise.all([
     getRawDataBundle(),
-    getAdminLogs(200),
+    getAdminLogs(500),
+    readLocalStore(),
   ]);
 
   const backupDir = path.join(process.cwd(), "backups");
@@ -16,13 +18,18 @@ async function main() {
 
   const payload = {
     exportedAt: new Date().toISOString(),
-    version: "1.0",
+    version: "2.0",
     ...bundle,
     logs,
+    client_submissions: kvStore.client_submissions ?? [],
+    portfolios: kvStore.portfolios ?? [],
+    invitation_wishes: kvStore.invitation_wishes ?? [],
   };
 
   await fs.writeFile(outPath, JSON.stringify(payload, null, 2), "utf8");
-  console.log(`Backup written to ${outPath}`);
+  console.log(
+    `Backup written to ${outPath} (${payload.client_submissions.length} clients, ${payload.products.length} products)`
+  );
   process.exit(0);
 }
 

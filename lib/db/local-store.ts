@@ -6,6 +6,7 @@ import type {
   ClientSubmission,
   FaqItem,
   GuestAccessRequest,
+  InvitationWishItem,
   PortfolioItem,
   Product,
   ReviewItem,
@@ -37,11 +38,36 @@ export interface LocalStoreData {
   portfolios?: PortfolioItem[];
   guest_access_requests?: GuestAccessRequest[];
   wa_send_jobs?: WaSendJob[];
+  invitation_wishes?: InvitationWishItem[];
 }
 
 const STORE_FILE_PATH = process.env.VERCEL
   ? "/tmp/amerta-store.json"
   : path.join(process.cwd(), "data", "amerta-store.json");
+
+const g = globalThis as unknown as {
+  __amertaKvEnsured?: Promise<void> | null;
+};
+
+async function ensurePgKvTable(): Promise<void> {
+  const pg = getPgClient();
+  if (!pg) return;
+  if (!g.__amertaKvEnsured) {
+    g.__amertaKvEnsured = pg`
+      CREATE TABLE IF NOT EXISTS amerta_kv (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `
+      .then(() => undefined)
+      .catch((err) => {
+        g.__amertaKvEnsured = null;
+        throw err;
+      });
+  }
+  await g.__amertaKvEnsured;
+}
 
 function createInitialStore(): LocalStoreData {
   return {
@@ -55,6 +81,7 @@ function createInitialStore(): LocalStoreData {
     portfolios: [],
     guest_access_requests: [],
     wa_send_jobs: [],
+    invitation_wishes: [],
   };
 }
 
@@ -82,6 +109,9 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
       ? parsed.guest_access_requests
       : [],
     wa_send_jobs: Array.isArray(parsed.wa_send_jobs) ? parsed.wa_send_jobs : [],
+    invitation_wishes: Array.isArray(parsed.invitation_wishes)
+      ? parsed.invitation_wishes
+      : [],
   };
 }
 
@@ -94,6 +124,7 @@ export async function readLocalStore(options?: {
   let pgFailed = false;
   if (pg) {
     try {
+      await ensurePgKvTable();
       const rows = await pg<{ value: Partial<LocalStoreData> | string }[]>`
         SELECT value FROM amerta_kv WHERE key = 'amerta_store' LIMIT 1
       `;
@@ -127,7 +158,13 @@ export async function readLocalStore(options?: {
     if (!pgFailed) {
       await fs
         .mkdir(path.dirname(STORE_FILE_PATH), { recursive: true })
-        .then(() => fs.writeFile(STORE_FILE_PATH, JSON.stringify(initial, null, 2), "utf8"))
+        .then(() =>
+          fs.writeFile(
+            STORE_FILE_PATH,
+            JSON.stringify(initial, null, 2),
+            "utf8"
+          )
+        )
         .catch(() => {});
     }
     return initial;
@@ -137,6 +174,7 @@ export async function readLocalStore(options?: {
 async function writeLocalStoreUnlocked(data: LocalStoreData): Promise<void> {
   const pg = getPgClient();
   if (pg) {
+    await ensurePgKvTable();
     const jsonStr = JSON.stringify(data);
     await pg`
       INSERT INTO amerta_kv (key, value, updated_at)
@@ -159,9 +197,43 @@ export async function writeLocalStore(data: LocalStoreData): Promise<void> {
 export async function mutateLocalStore<T>(
   updater: (store: LocalStoreData) => T | Promise<T>
 ): Promise<T> {
+  const pg = getPgClient();
+  if (pg) {
+    // Use PostgreSQL row-level transaction lock (`SELECT ... FOR UPDATE`)
+    // so concurrent serverless / multi-worker mutations never overwrite each other.
+    const run = writeLock.then(async () => {
+      await ensurePgKvTable();
+      return pg.begin(async (tx) => {
+        const sqlTx = tx as unknown as typeof pg;
+        const rows = await sqlTx<{ value: Partial<LocalStoreData> | string }[]>`
+          SELECT value FROM amerta_kv WHERE key = 'amerta_store' FOR UPDATE
+        `;
+        const current = rows[0]?.value
+          ? normalizeStore(
+              typeof rows[0].value === "string"
+                ? (JSON.parse(rows[0].value) as Partial<LocalStoreData>)
+                : rows[0].value
+            )
+          : createInitialStore();
+        const res = await updater(current);
+        const jsonStr = JSON.stringify(current);
+        await sqlTx`
+          INSERT INTO amerta_kv (key, value, updated_at)
+          VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+        `;
+        return res;
+      });
+    });
+    writeLock = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return (await run) as T;
+  }
+
   let result!: T;
   const run = writeLock.then(async () => {
-    // strict: true prevents silently overwriting amerta_kv with an empty store on transient DB read errors
     const current = await readLocalStore({ strict: true });
     result = await updater(current);
     await writeLocalStoreUnlocked(current);
