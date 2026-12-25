@@ -134,6 +134,20 @@ export async function listWaJobsBySubmission(
     .slice(0, 500);
 }
 
+export async function countTodayWaJobsBySubmission(
+  submissionId: string
+): Promise<number> {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const startIso = startOfDay.getTime();
+
+  const jobs = await listWaJobsBySubmission(submissionId);
+  return jobs.filter((j) => {
+    const createdTs = new Date(j.created_at).getTime();
+    return createdTs >= startIso && j.status !== "failed";
+  }).length;
+}
+
 export async function retryWaJob(
   submissionId: string,
   jobId: string

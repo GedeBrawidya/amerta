@@ -24,6 +24,7 @@ interface BulkWaQueueModalProps {
   unsentWithPhoneCount: number;
   customTemplate?: string;
   onJobsUpdated?: () => void;
+  onOpenFastQueue?: () => void;
 }
 
 export function BulkWaQueueModal({
@@ -36,9 +37,13 @@ export function BulkWaQueueModal({
   unsentWithPhoneCount,
   customTemplate,
   onJobsUpdated,
+  onOpenFastQueue,
 }: BulkWaQueueModalProps) {
   const [jobs, setJobs] = useState<WaSendJob[]>([]);
   const [provider, setProvider] = useState<string>("mock");
+  const [dailyLimit, setDailyLimit] = useState<number>(50);
+  const [sentToday, setSentToday] = useState<number>(0);
+  const [remainingToday, setRemainingToday] = useState<number>(50);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -55,12 +60,20 @@ export function BulkWaQueueModal({
       const json = (await res.json()) as {
         ok?: boolean;
         provider?: string;
+        dailyLimit?: number;
+        sentToday?: number;
+        remainingToday?: number;
         jobs?: WaSendJob[];
       };
       if (json.ok && Array.isArray(json.jobs)) {
         setJobs(json.jobs);
       }
       if (json.provider) setProvider(json.provider);
+      if (typeof json.dailyLimit === "number") setDailyLimit(json.dailyLimit);
+      if (typeof json.sentToday === "number") setSentToday(json.sentToday);
+      if (typeof json.remainingToday === "number") {
+        setRemainingToday(json.remainingToday);
+      }
     } catch {
       // ignore
     } finally {
@@ -111,12 +124,26 @@ export function BulkWaQueueModal({
             </button>
           </div>
           <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-            Fitur <strong>Kirim Bulk Auto-Send WhatsApp</strong> dengan antrean
-            otomatis dan jeda acak 15–45 detik tersedia mulai paket{" "}
-            <strong>Elve Premium</strong>. Pada paket Classic, Anda tetap bisa
-            mengirim undangan satu per satu via tombol <em>Kirim WA</em>.
+            Fitur <strong>Kirim Bulk Auto-Send WhatsApp</strong> (otomatis di
+            background, maks. <strong>50 pesan/hari</strong> untuk Premium &amp;
+            jeda acak 15–45 detik) tersedia mulai paket{" "}
+            <strong>Elve Premium</strong>. Pada paket Classic, gunakan{" "}
+            <strong>Antrean Cepat</strong> untuk kirim berurutan langsung dari
+            WhatsApp Anda secara gratis.
           </p>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            {onOpenFastQueue && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenFastQueue();
+                }}
+                className="rounded-xl bg-[#1C4D3C] px-4 py-2 text-xs font-semibold text-[#E7DCCC] hover:bg-[#092119]"
+              >
+                Pakai Antrean Cepat
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -198,7 +225,11 @@ export function BulkWaQueueModal({
             </h3>
             <p className="mt-1 text-xs text-ink-muted">
               Pengiriman bertahap di background dengan jeda acak{" "}
-              <strong>15–45 detik</strong> antar pesan · Provider:{" "}
+              <strong>15–45 detik</strong> · Kuota hari ini:{" "}
+              <strong>
+                {sentToday}/{dailyLimit}
+              </strong>{" "}
+              (sisa {remainingToday}) · Provider:{" "}
               <span className="font-mono font-semibold uppercase">
                 {provider}
               </span>

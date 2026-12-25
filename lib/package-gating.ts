@@ -1,14 +1,37 @@
 import type { ClientSubmission } from "./types";
 
+export const PREMIUM_DAILY_BULK_LIMIT = 50;
+export const CUSTOM_DAILY_BULK_LIMIT = 500;
+
 export function isPremiumOrAbovePackage(packageId?: string | null): boolean {
   const id = (packageId ?? "").trim().toLowerCase();
   return id === "premium" || id === "custom" || id === "guest-system-only";
 }
 
-export function canUseBulkWa(submission: Pick<ClientSubmission, "package_id" | "package_name">): boolean {
+export function canUseBulkWa(
+  submission: Pick<ClientSubmission, "package_id" | "package_name">
+): boolean {
   if (isPremiumOrAbovePackage(submission.package_id)) return true;
   const name = (submission.package_name ?? "").toLowerCase();
   return name.includes("premium") || name.includes("custom");
+}
+
+export function getDailyBulkWaLimit(
+  submission: Pick<ClientSubmission, "package_id" | "package_name">
+): number {
+  const id = (submission.package_id ?? "").trim().toLowerCase();
+  const name = (submission.package_name ?? "").toLowerCase();
+  if (id === "custom" || name.includes("custom")) {
+    return CUSTOM_DAILY_BULK_LIMIT;
+  }
+  if (
+    id === "premium" ||
+    id === "guest-system-only" ||
+    name.includes("premium")
+  ) {
+    return PREMIUM_DAILY_BULK_LIMIT;
+  }
+  return 0;
 }
 
 export function getPackageDisplayLabel(

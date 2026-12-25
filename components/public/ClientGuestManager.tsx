@@ -6,6 +6,7 @@ import {
   Contact,
   Copy,
   Crown,
+  FastForward,
   Lock,
   MessageCircle,
   Plus,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/private-link";
 import type { ClientGuestItem, ClientSubmission } from "@/lib/types";
 import { BulkWaQueueModal } from "./BulkWaQueueModal";
+import { FastQueueWaModal } from "./FastQueueWaModal";
 import { GuestAccessRequestsPanel } from "./GuestAccessRequestsPanel";
 import { GuestShareSettingsPanel } from "./GuestShareSettingsPanel";
 import { GuestSystemWorkspace } from "./GuestSystemWorkspace";
@@ -157,6 +159,9 @@ function DefaultClientGuestList({
   const [waTemplate, setWaTemplate] = useState(
     submission.wa_invite_template ?? ""
   );
+  const [ownerWaNumber, setOwnerWaNumber] = useState(
+    submission.whatsapp_number ?? ""
+  );
 
   // Form add guest
   const [name, setName] = useState("");
@@ -176,6 +181,7 @@ function DefaultClientGuestList({
   // Selection & Bulk WA
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [fastQueueOpen, setFastQueueOpen] = useState(false);
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -409,27 +415,37 @@ function DefaultClientGuestList({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setBulkModalOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
-              canBulk
-                ? theme.btn
-                : "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
-            }`}
-          >
-            {canBulk ? (
-              <Send className="h-3.5 w-3.5" />
-            ) : (
-              <Crown className="h-3.5 w-3.5" />
-            )}
-            Kirim Bulk Otomatis
-            {!canBulk && (
-              <span className="ml-1 rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px]">
-                Premium
-              </span>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFastQueueOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1C4D3C]/30 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1C4D3C] transition hover:bg-[#F2F6F4]"
+            >
+              <FastForward className="h-3.5 w-3.5" />
+              Antrean Cepat WA
+            </button>
+            <button
+              type="button"
+              onClick={() => setBulkModalOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                canBulk
+                  ? theme.btn
+                  : "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+              }`}
+            >
+              {canBulk ? (
+                <Send className="h-3.5 w-3.5" />
+              ) : (
+                <Crown className="h-3.5 w-3.5" />
+              )}
+              Kirim Bulk Otomatis
+              {!canBulk && (
+                <span className="ml-1 rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px]">
+                  Premium
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Summary KPI Cards + Progress Bar */}
@@ -531,9 +547,11 @@ function DefaultClientGuestList({
             token={submission.token}
             initialIsPrivate={isPrivateLink}
             initialTemplate={waTemplate}
+            initialWhatsappNumber={ownerWaNumber}
             onSettingsSaved={(next) => {
               setIsPrivateLink(next.isPrivateLink);
               setWaTemplate(next.waInviteTemplate);
+              setOwnerWaNumber(next.whatsappNumber);
               if (next.guests) setGuests(next.guests);
             }}
           />
@@ -685,7 +703,9 @@ function DefaultClientGuestList({
 
               {paginated.length === 0 ? (
                 <p className="py-8 text-center text-xs opacity-60">
-                  Tidak ada tamu yang sesuai dengan filter.
+                  {guests.length === 0
+                    ? "Belum ada tamu yang ditambahkan."
+                    : "Tidak ada tamu yang sesuai dengan filter."}
                 </p>
               ) : (
                 <div className="divide-y divide-slate-100">
@@ -820,6 +840,14 @@ function DefaultClientGuestList({
         unsentWithPhoneCount={summary.unsentWithPhoneCount}
         customTemplate={waTemplate}
         onJobsUpdated={() => setSelectedIds([])}
+        onOpenFastQueue={() => setFastQueueOpen(true)}
+      />
+
+      <FastQueueWaModal
+        open={fastQueueOpen}
+        onClose={() => setFastQueueOpen(false)}
+        guests={guests}
+        onSendGuest={handleSendWa}
       />
     </div>
   );

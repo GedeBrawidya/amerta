@@ -220,6 +220,7 @@ export async function updateClientPrivacySettingsAction(
     is_private_link?: boolean;
     allow_access_requests?: boolean;
     wa_invite_template?: string;
+    whatsapp_number?: string;
   }
 ): Promise<{ ok: boolean; message: string; guests?: ClientGuestItem[] }> {
   const updated = await updateClientPrivacySettingsByToken(token, input);

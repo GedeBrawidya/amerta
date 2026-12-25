@@ -574,7 +574,7 @@ export function CatalogManagerPanel({
                               ...d,
                               packageId: pkg.id,
                               gaya: nextGaya,
-                              harga: d.id ? d.harga : String(pkg.price),
+                              harga: String(pkg.price),
                               fitur: [...pkg.features],
                             };
                           });
@@ -634,7 +634,15 @@ export function CatalogManagerPanel({
               </Field>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Harga normal (Rp)" required>
+                <Field
+                  label="Harga normal (Rp)"
+                  required
+                  helper={`Otomatis mengikuti paket ${
+                    getInvitationPackagePreset(draft.packageId).shortLabel
+                  } (${formatRupiah(
+                    getInvitationPackagePreset(draft.packageId).price
+                  )}).`}
+                >
                   <Input
                     type="number"
                     min={1000}

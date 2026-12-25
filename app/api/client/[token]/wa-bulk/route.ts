@@ -3,13 +3,18 @@ import {
   ensureSubmissionGuestTokens,
   getClientSubmissionByToken,
 } from "@/lib/db/repository";
-import { canUseBulkWa, getPackageDisplayLabel } from "@/lib/package-gating";
+import {
+  canUseBulkWa,
+  getDailyBulkWaLimit,
+  getPackageDisplayLabel,
+} from "@/lib/package-gating";
 import {
   buildGuestInvitationUrl,
   renderWaInviteMessage,
 } from "@/lib/private-link";
 import { getConfiguredWaProvider } from "@/lib/wa-gateway";
 import {
+  countTodayWaJobsBySubmission,
   enqueueWaBulkJobs,
   listWaJobsBySubmission,
   processDueWaJobs,
@@ -29,13 +34,21 @@ export async function GET(
     );
   }
 
-  const jobs = await listWaJobsBySubmission(submission.id);
+  const [jobs, sentToday] = await Promise.all([
+    listWaJobsBySubmission(submission.id),
+    countTodayWaJobsBySubmission(submission.id),
+  ]);
+  const dailyLimit = getDailyBulkWaLimit(submission);
+
   return NextResponse.json(
     {
       ok: true,
       canUseBulk: canUseBulkWa(submission),
       packageLabel: getPackageDisplayLabel(submission),
       provider: getConfiguredWaProvider(),
+      dailyLimit,
+      sentToday,
+      remainingToday: Math.max(0, dailyLimit - sentToday),
       jobs,
     },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
@@ -121,10 +134,28 @@ export async function POST(
     );
   }
 
+  const dailyLimit = getDailyBulkWaLimit(submission);
+  const sentToday = await countTodayWaJobsBySubmission(submission.id);
+  const remainingToday = Math.max(0, dailyLimit - sentToday);
+
+  if (remainingToday <= 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "DAILY_LIMIT_REACHED",
+        error: `Kuota kirim otomatis hari ini sudah habis (${sentToday}/${dailyLimit} pesan). Silakan lanjutkan besok atau gunakan Mode Antrean Cepat (wa.me).`,
+      },
+      { status: 429 }
+    );
+  }
+
+  const cappedTargets = targetGuests.slice(0, remainingToday);
+  const truncatedCount = targetGuests.length - cappedTargets.length;
+
   const origin = req.nextUrl.origin;
   const template = body.customTemplate ?? submission.wa_invite_template;
 
-  const items = targetGuests.map((guest) => {
+  const items = cappedTargets.map((guest) => {
     const invitationUrl = buildGuestInvitationUrl({
       origin,
       slug: submission.client_slug,
@@ -156,11 +187,19 @@ export async function POST(
     () => {}
   );
 
+  const noteTruncated =
+    truncatedCount > 0
+      ? ` (${truncatedCount} tamu lainnya melebihi sisa kuota harian ${remainingToday} dan bisa dilanjutkan besok.)`
+      : "";
+
   return NextResponse.json({
     ok: true,
     queuedCount: jobs.length,
+    dailyLimit,
+    sentToday: sentToday + jobs.length,
+    remainingToday: Math.max(0, remainingToday - jobs.length),
     provider: getConfiguredWaProvider(),
-    message: `${jobs.length} pesan ditambahkan ke antrean dengan jeda acak 15–45 detik antar pesan.`,
+    message: `${jobs.length} pesan ditambahkan ke antrean dengan jeda acak 15–45 detik antar pesan.${noteTruncated}`,
     jobs,
   });
 }

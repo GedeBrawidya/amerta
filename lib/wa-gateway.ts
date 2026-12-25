@@ -1,12 +1,18 @@
 import { normalizeWhatsAppNumber } from "./whatsapp";
 
-export type WaGatewayProvider = "fonnte" | "waha" | "webhook" | "mock";
+export type WaGatewayProvider =
+  | "baileys"
+  | "fonnte"
+  | "waha"
+  | "webhook"
+  | "mock";
 
 export interface WaSendPayload {
   phone: string;
   message: string;
   guestName?: string;
   jobId?: string;
+  sessionId?: string;
 }
 
 export interface WaSendResult {
@@ -18,13 +24,70 @@ export interface WaSendResult {
 
 export function getConfiguredWaProvider(): WaGatewayProvider {
   const raw = (process.env.WA_PROVIDER ?? "").trim().toLowerCase();
-  if (raw === "fonnte" || raw === "waha" || raw === "webhook" || raw === "mock") {
+  if (
+    raw === "baileys" ||
+    raw === "fonnte" ||
+    raw === "waha" ||
+    raw === "webhook" ||
+    raw === "mock"
+  ) {
     return raw;
   }
+  if (process.env.BAILEYS_WORKER_URL) return "baileys";
   if (process.env.FONNTE_TOKEN) return "fonnte";
   if (process.env.WAHA_API_URL) return "waha";
   if (process.env.WA_WEBHOOK_URL) return "webhook";
   return "mock";
+}
+
+async function sendViaBaileysWorker(
+  payload: WaSendPayload
+): Promise<WaSendResult> {
+  const workerUrl = process.env.BAILEYS_WORKER_URL?.replace(/\/+$/, "");
+  if (!workerUrl) {
+    return {
+      ok: false,
+      provider: "baileys",
+      error: "BAILEYS_WORKER_URL belum dikonfigurasi di .env",
+    };
+  }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (process.env.BAILEYS_WORKER_SECRET) {
+    headers["Authorization"] = `Bearer ${process.env.BAILEYS_WORKER_SECRET}`;
+  }
+
+  const res = await fetch(`${workerUrl}/send`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      phone: payload.phone,
+      message: payload.message,
+      jobId: payload.jobId,
+      sessionId: payload.sessionId || "default",
+    }),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    id?: string;
+    error?: string;
+  };
+
+  if (!res.ok || data.ok === false) {
+    return {
+      ok: false,
+      provider: "baileys",
+      error: data.error || `HTTP ${res.status}`,
+    };
+  }
+
+  return {
+    ok: true,
+    provider: "baileys",
+    externalId: data.id,
+  };
 }
 
 async function sendViaFonnte(
@@ -177,6 +240,12 @@ export async function sendWhatsAppMessage(
   const normalizedPhone = normalizeWhatsAppNumber(cleanDigits);
 
   try {
+    if (provider === "baileys") {
+      return await sendViaBaileysWorker({
+        ...payload,
+        phone: normalizedPhone,
+      });
+    }
     if (provider === "fonnte") {
       return await sendViaFonnte(normalizedPhone, payload.message);
     }

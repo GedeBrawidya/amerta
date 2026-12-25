@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import type { ClientGuestItem } from "./types";
 
 const REQUEST_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -6,12 +5,38 @@ const REQUEST_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const DEVICE_COOKIE_PREFIX = "amerta_dev_";
 export const ACCESS_REQUEST_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+function randomBytes(length: number): Uint8Array {
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const base64 =
+    typeof btoa === "function"
+      ? btoa(binary)
+      : Buffer.from(bytes).toString("base64");
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
 export function generateGuestAccessToken(): string {
-  return crypto.randomBytes(12).toString("base64url");
+  return bytesToBase64Url(randomBytes(12));
 }
 
 export function generateAccessRequestCode(length = 6): string {
-  const bytes = crypto.randomBytes(length);
+  const bytes = randomBytes(length);
   let out = "";
   for (let i = 0; i < length; i++) {
     out += REQUEST_CODE_ALPHABET[bytes[i] % REQUEST_CODE_ALPHABET.length];
@@ -20,7 +45,7 @@ export function generateAccessRequestCode(length = 6): string {
 }
 
 export function generateDeviceId(): string {
-  return `dev_${crypto.randomBytes(16).toString("hex")}`;
+  return `dev_${bytesToHex(randomBytes(16))}`;
 }
 
 export function getDeviceCookieName(slug: string): string {

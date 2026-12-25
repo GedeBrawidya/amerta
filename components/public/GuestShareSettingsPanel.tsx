@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Lock, MessageSquareText, Save, X } from "lucide-react";
+import { AlertTriangle, Lock, MessageSquareText, Phone, Save, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { updateClientPrivacySettingsAction } from "@/app/client/[token]/actions";
 import { DEFAULT_WA_INVITE_TEMPLATE } from "@/lib/private-link";
@@ -10,9 +10,11 @@ interface GuestShareSettingsPanelProps {
   token: string;
   initialIsPrivate: boolean;
   initialTemplate?: string;
+  initialWhatsappNumber?: string;
   onSettingsSaved: (next: {
     isPrivateLink: boolean;
     waInviteTemplate: string;
+    whatsappNumber: string;
     guests?: ClientGuestItem[];
   }) => void;
 }
@@ -21,12 +23,14 @@ export function GuestShareSettingsPanel({
   token,
   initialIsPrivate,
   initialTemplate,
+  initialWhatsappNumber,
   onSettingsSaved,
 }: GuestShareSettingsPanelProps) {
   const [isPrivate, setIsPrivate] = useState(initialIsPrivate);
   const [template, setTemplate] = useState(
     initialTemplate?.trim() || DEFAULT_WA_INVITE_TEMPLATE
   );
+  const [waNumber, setWaNumber] = useState(initialWhatsappNumber ?? "");
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -43,12 +47,13 @@ export function GuestShareSettingsPanel({
         onSettingsSaved({
           isPrivateLink: nextVal,
           waInviteTemplate: template,
+          whatsappNumber: waNumber,
           guests: res.guests,
         });
         setMessage(
           nextVal
-            ? "Private Link aktif. Setiap tamu sekarang menggunakan token unik (?p=...)."
-            : "Private Link dinonaktifkan. Link umum dapat dibuka kembali."
+            ? "Mode Undangan Privat aktif. Setiap tamu kini mendapat link khusus masing-masing."
+            : "Mode Undangan Privat dimatikan. Siapa pun dengan link undangan bisa langsung membukanya."
         );
       } else {
         setIsPrivate(!nextVal);
@@ -71,14 +76,16 @@ export function GuestShareSettingsPanel({
     startTransition(async () => {
       const res = await updateClientPrivacySettingsAction(token, {
         wa_invite_template: template,
+        whatsapp_number: waNumber,
       });
       if (res.ok) {
         onSettingsSaved({
           isPrivateLink: isPrivate,
           waInviteTemplate: template,
+          whatsappNumber: waNumber,
           guests: res.guests,
         });
-        setMessage("Template pesan WhatsApp berhasil disimpan.");
+        setMessage("Pengaturan WhatsApp & template pesan berhasil disimpan.");
       } else {
         setMessage(res.message);
       }
@@ -93,13 +100,14 @@ export function GuestShareSettingsPanel({
           <div className="max-w-xl">
             <h2 className="flex items-center gap-2 text-sm font-bold text-midnight">
               <Lock className="h-4 w-4 text-[#1C4D3C]" />
-              Aktifkan Private Link Undangan
+              Jadikan Undangan Privat
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Saat aktif, undangan hanya bisa dibuka menggunakan link pribadi
-              bertanda token unik (<code>?p=[access_token]</code>) dan otomatis
-              terikat ke perangkat pertama tamu. Orang luar tanpa token hanya
-              akan melihat halaman cover privat.
+              Hanya tamu yang mendapat link khusus dari daftar tamu yang bisa
+              membuka isi undangan. Link tersebut otomatis terkunci di HP pertama
+              yang membukanya, jadi tidak bisa disebarkan sembarangan. Orang
+              lain yang membuka tanpa link khusus hanya akan melihat sampul
+              depan.
             </p>
           </div>
           <button
@@ -130,10 +138,32 @@ export function GuestShareSettingsPanel({
           Status saat ini:{" "}
           <strong>
             {isPrivate
-              ? "Privat (Wajib Token + Device Binding)"
-              : "Publik (Link biasa ?to= masih dapat dibuka)"}
+              ? "Privat (hanya tamu dengan link khusus & terkunci di 1 HP)"
+              : "Publik (siapa pun yang punya link bisa langsung membuka)"}
           </strong>
         </div>
+      </div>
+
+      {/* Owner WA Number Card */}
+      <div className="rounded-2xl border border-hairline bg-white p-5 space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-midnight">
+          <Phone className="h-4 w-4 text-[#1C4D3C]" />
+          Nomor WhatsApp Pengantin
+        </h2>
+        <p className="text-xs leading-relaxed text-ink-muted">
+          Dipakai sebagai nomor tujuan saat tamu menekan tombol{" "}
+          <strong>Minta Link Pribadi</strong> atau{" "}
+          <strong>Kirim Kode Izin</strong> dari perangkat baru. (Untuk kirim
+          manual via tombol <em>Kirim WA</em>, pesan tetap dikirim dari aplikasi
+          WhatsApp di HP/browser yang sedang Anda pakai.)
+        </p>
+        <input
+          type="tel"
+          value={waNumber}
+          onChange={(e) => setWaNumber(e.target.value)}
+          placeholder="Contoh: 081234567890"
+          className="min-h-[42px] w-full max-w-sm rounded-xl border border-hairline px-3.5 text-sm"
+        />
       </div>
 
       {/* WA Template Editor */}
@@ -186,7 +216,7 @@ export function GuestShareSettingsPanel({
               <div className="flex items-center gap-2.5 text-amber-700">
                 <AlertTriangle className="h-5 w-5 shrink-0" />
                 <h3 className="font-serif text-lg font-bold text-midnight">
-                  Aktifkan Private Link?
+                  Aktifkan Undangan Privat?
                 </h3>
               </div>
               <button
@@ -198,13 +228,13 @@ export function GuestShareSettingsPanel({
               </button>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-              Setelah <strong>Private Link</strong> diaktifkan,{" "}
+              Setelah mode <strong>Undangan Privat</strong> diaktifkan,{" "}
               <strong>
-                link lama tanpa token (<code>?to=...</code>) tidak akan bisa
-                membuka isi undangan
+                link lama yang pernah dibagikan sebelumnya tidak akan bisa
+                membuka isi undangan lagi
               </strong>
-              . Pastikan Anda membagikan link pribadi baru (
-              <code>?p=[token]</code>) dari daftar tamu.
+              . Pastikan Anda membagikan link baru dari menu daftar tamu kepada
+              masing-masing tamu.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
@@ -219,7 +249,7 @@ export function GuestShareSettingsPanel({
                 onClick={() => applyPrivacyChange(true)}
                 className="rounded-xl bg-[#1C4D3C] px-4 py-2 text-xs font-semibold text-[#E7DCCC] hover:bg-[#092119]"
               >
-                Ya, Aktifkan Private Link
+                Ya, Aktifkan
               </button>
             </div>
           </div>

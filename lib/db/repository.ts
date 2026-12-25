@@ -1340,6 +1340,7 @@ export async function updateClientPrivacySettingsByToken(
     is_private_link?: boolean;
     allow_access_requests?: boolean;
     wa_invite_template?: string;
+    whatsapp_number?: string;
   }
 ): Promise<ClientSubmission | null> {
   return mutateLocalStore((store) => {
@@ -1362,6 +1363,10 @@ export async function updateClientPrivacySettingsByToken(
         typeof input.wa_invite_template === "string"
           ? input.wa_invite_template
           : existing.wa_invite_template,
+      whatsapp_number:
+        typeof input.whatsapp_number === "string"
+          ? input.whatsapp_number.trim()
+          : existing.whatsapp_number,
       guests: nextGuests,
     };
     store.client_submissions[idx] = updated;
