@@ -1,22 +1,32 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ExternalLink, MessageCircle } from "lucide-react";
 import Image from "next/image";
+import { trackAmertaEvent } from "@/lib/analytics";
 import {
   getEffectivePrice,
   getStyleLabel,
+  isProductNewCatalog,
   isProductPromoActive,
 } from "@/lib/catalog-logic";
-import type { Product } from "@/lib/types";
-import { formatRupiah } from "@/lib/whatsapp";
+import type { Product, ProductStyleItem, SiteSettings } from "@/lib/types";
+import {
+  buildWhatsAppUrl,
+  formatRupiah,
+  formatRupiahNumber,
+  getProductWhatsAppUrl,
+} from "@/lib/whatsapp";
 
 interface CatalogCardProps {
   product: Product;
+  settings?: SiteSettings;
+  catalogStyles?: ProductStyleItem[];
   index?: number;
   layoutScope: string;
   surface?: "light" | "dark";
   referenceTime?: string;
-  badgeOverride?: "promo" | "best-seller" | null;
+  badgeOverride?: "promo" | "best-seller" | "new" | null;
+  badgeLabelOverride?: string;
   compactMobile?: boolean;
   onSelect: (
     product: Product,
@@ -27,58 +37,87 @@ interface CatalogCardProps {
 
 export function CatalogCard({
   product,
+  settings,
+  catalogStyles,
   layoutScope,
   surface = "light",
   referenceTime,
   badgeOverride = null,
+  badgeLabelOverride,
   compactMobile = false,
   onSelect,
 }: CatalogCardProps) {
   const layoutId = `catalog-card-${layoutScope}-${product.id}`;
   const promoActive = isProductPromoActive(product, referenceTime);
+  const isNewCatalog = isProductNewCatalog(product, referenceTime);
   const effectivePrice = getEffectivePrice(product, referenceTime);
   const primaryImage =
     product.media.find((m) => m.type === "image")?.url ??
     "/images/catalog-ivory-clean.jpg";
 
-  const badgeType =
+  const badgeType: "promo" | "best-seller" | "new" | null =
     badgeOverride ??
     (promoActive
       ? "promo"
       : product.override_best_seller
         ? "best-seller"
-        : null);
+        : isNewCatalog
+          ? "new"
+          : null);
+
+  const badgeLabel =
+    badgeType === "promo"
+      ? badgeLabelOverride || product.label_promo || "Promo"
+      : badgeType === "best-seller"
+        ? badgeLabelOverride || "Best Seller"
+        : badgeType === "new"
+          ? badgeLabelOverride || "Katalog Baru"
+          : null;
+
+  const demoHref =
+    !product.link_demo || product.link_demo === "/demo/"
+      ? `/demo/${product.slug}`
+      : product.link_demo;
+
+  const waHref = settings
+    ? getProductWhatsAppUrl(settings, product, referenceTime)
+    : buildWhatsAppUrl(
+        "6285190044083",
+        `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* (*Rp${formatRupiahNumber(effectivePrice)}*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+      );
 
   const isDark = surface === "dark";
 
   return (
-    <article className="group relative flex flex-col justify-between pt-3 transition-transform duration-300 active:scale-[0.985]">
+    <article className="group relative flex flex-col justify-between pt-3 transition-transform duration-300">
       <div>
-        {/* Tactile Physical Pin (Promo & Best Seller only) */}
+        {/* Tactile Physical Pin (Promo, Best Seller, or 7-day Automatic Katalog Baru) */}
         <div className="pinned-paper-frame relative">
-          {badgeType ? (
+          {badgeType && badgeLabel ? (
             <div className="pointer-events-none absolute -top-3.5 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center">
               {/* Enamel Pinhead with specular reflection & pin shadow */}
               <span
                 className={`relative z-20 flex h-4 w-4 items-center justify-center rounded-full border shadow-[0_3px_6px_rgba(0,0,0,0.45)] ${
                   badgeType === "promo"
                     ? "border-white/70 bg-gradient-to-br from-ice via-accent to-deep"
-                    : "border-ice/75 bg-gradient-to-br from-white via-ice to-accent"
+                    : badgeType === "new"
+                      ? "border-[#F7E7C4]/80 bg-gradient-to-br from-[#F7E7C4] via-[#1C4D3C] to-[#092119]"
+                      : "border-ice/75 bg-gradient-to-br from-white via-ice to-accent"
                 }`}
               >
                 <span className="h-1.5 w-1.5 -translate-x-0.5 -translate-y-0.5 rounded-full bg-white/85" />
               </span>
               {/* Pinned paper slip */}
               <span
-                className={`-mt-1.5 inline-block rounded-[2px] border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] shadow-md ${
+                className={`-mt-1.5 inline-block whitespace-nowrap rounded-[2px] border px-2.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.09em] shadow-md sm:text-[10px] ${
                   badgeType === "promo"
                     ? "border-ice/40 bg-accent text-white"
-                    : "border-ice/45 bg-midnight text-ice"
+                    : badgeType === "new"
+                      ? "border-[#A27A41]/65 bg-[#1C4D3C] text-[#F7E7C4]"
+                      : "border-ice/45 bg-midnight text-ice"
                 }`}
               >
-                {badgeType === "promo"
-                  ? product.label_promo || "Promo"
-                  : "Best Seller"}
+                {badgeLabel}
               </span>
             </div>
           ) : null}
@@ -138,7 +177,7 @@ export function CatalogCard({
                     : "border-hairline bg-paper-alt text-deep"
                 }`}
               >
-                {getStyleLabel(style)}
+                {getStyleLabel(style, catalogStyles)}
               </span>
             ))}
           </div>
@@ -150,7 +189,13 @@ export function CatalogCard({
                 : "mt-2.5 text-xl sm:text-2xl"
             } ${isDark ? "text-white" : "text-midnight"}`}
           >
-            {product.nama}
+            <button
+              type="button"
+              onClick={(e) => onSelect(product, layoutId, e.currentTarget)}
+              className="text-left transition-colors hover:text-accent focus-visible:outline-none focus-visible:underline"
+            >
+              {product.nama}
+            </button>
           </h3>
 
           <div className="mt-1 flex flex-wrap items-baseline gap-1.5 sm:gap-2.5 tabular-nums">
@@ -176,28 +221,91 @@ export function CatalogCard({
         </div>
       </div>
 
-      {/* Hairline Trigger Action */}
-      <button
-        type="button"
-        onClick={(e) => onSelect(product, layoutId, e.currentTarget)}
-        className={`flex w-full items-center justify-between border-t font-mono font-medium uppercase tracking-[0.1em] transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-          compactMobile
-            ? "mt-2.5 min-h-[38px] pt-2 text-[10px] sm:mt-4 sm:min-h-[44px] sm:pt-3 sm:text-xs"
-            : "mt-4 min-h-[44px] pt-3 text-xs"
-        } ${
-          isDark
-            ? "border-ice/20 text-white/90 hover:border-ice hover:text-ice"
-            : "border-hairline text-midnight hover:border-accent hover:text-accent"
-        }`}
-      >
-        <span>See Detail</span>
-        <ArrowUpRight
-          className={`transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:-translate-y-0.5 ${
-            compactMobile ? "h-3.5 w-3.5 sm:h-4 sm:w-4" : "h-4 w-4"
+      {/* Conversion Actions: Pesan + Demo (Direct) -> Lihat Detail (Modal) */}
+      <div className={compactMobile ? "mt-3 space-y-2 sm:mt-4 sm:space-y-2.5" : "mt-4 space-y-2.5"}>
+        <div
+          className={`grid grid-cols-2 ${
+            compactMobile ? "gap-1.5 sm:gap-2" : "gap-2"
           }`}
-          aria-hidden="true"
-        />
-      </button>
+        >
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              trackAmertaEvent("cta_whatsapp", {
+                source: `catalog_card_${layoutScope}`,
+                product_id: product.id,
+                product_name: product.nama,
+              })
+            }
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full font-sans font-semibold transition-all active:scale-[0.97] ${
+              compactMobile
+                ? "min-h-[36px] px-2.5 text-[11px] sm:min-h-[40px] sm:px-4 sm:text-xs"
+                : "min-h-[40px] px-4 text-xs"
+            } ${
+              isDark
+                ? "bg-accent text-white hover:bg-ice hover:text-midnight"
+                : "bg-deep text-white hover:bg-accent"
+            }`}
+          >
+            <MessageCircle
+              className={compactMobile ? "h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" : "h-3.5 w-3.5 shrink-0"}
+              aria-hidden="true"
+            />
+            <span>Pesan</span>
+          </a>
+
+          <a
+            href={demoHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              trackAmertaEvent("view_demo", {
+                product_id: product.id,
+                product_name: product.nama,
+              })
+            }
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full border font-mono font-medium uppercase tracking-[0.06em] transition-all active:scale-[0.97] ${
+              compactMobile
+                ? "min-h-[36px] px-2.5 text-[10px] sm:min-h-[40px] sm:px-4 sm:text-[11px]"
+                : "min-h-[40px] px-4 text-[11px]"
+            } ${
+              isDark
+                ? "border-ice/35 bg-white/[0.06] text-ice hover:bg-white hover:text-midnight"
+                : "border-deep/25 bg-white text-deep hover:border-deep hover:bg-paper-alt"
+            }`}
+          >
+            <span>Demo</span>
+            <ExternalLink
+              className={compactMobile ? "h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" : "h-3.5 w-3.5 shrink-0"}
+              aria-hidden="true"
+            />
+          </a>
+        </div>
+
+        <button
+          type="button"
+          onClick={(e) => onSelect(product, layoutId, e.currentTarget)}
+          className={`flex w-full items-center justify-between border-t font-mono font-medium uppercase tracking-[0.1em] transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+            compactMobile
+              ? "min-h-[32px] pt-2 text-[9.5px] sm:min-h-[38px] sm:pt-2.5 sm:text-[11px]"
+              : "min-h-[38px] pt-2.5 text-[11px]"
+          } ${
+            isDark
+              ? "border-ice/20 text-white/85 hover:border-ice hover:text-ice"
+              : "border-hairline text-ink-muted hover:border-accent hover:text-midnight"
+          }`}
+        >
+          <span>Lihat Detail</span>
+          <ArrowUpRight
+            className={`transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:-translate-y-0.5 ${
+              compactMobile ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-3.5 w-3.5"
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
     </article>
   );
 }

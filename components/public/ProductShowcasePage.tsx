@@ -22,6 +22,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BRAND_NAME } from "@/lib/brand";
 import { trackAmertaEvent } from "@/lib/analytics";
 import { getEffectivePrice } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
@@ -482,9 +483,17 @@ export function ProductShowcasePage({
     activeProduct.portfolio[0]?.image ||
     activeProduct.heroImage ||
     posterSrc;
+  const categoryWaMessageMap: Record<ProductCategoryId, string> = {
+    "wedding-invitation":
+      "Halo Tim Elve, saya tertarik dengan layanan *Wedding Invitation Digital* (mulai *Rp69rb – Rp350rb*). Mohon informasi pilihan paket dan katalog desainnya. Terima kasih.",
+    "guestbook-dashboard":
+      "Halo Tim Elve, saya tertarik dengan sistem *GuestBook Dashboard & QR Check-In* (*Rp250rb – Rp950rb+*). Boleh berkonsultasi mengenai paket yang sesuai untuk acara kami? Terima kasih.",
+    website:
+      "Halo Tim Elve, saya tertarik dengan layanan pembuatan *Website & Company Profile* (*Rp850rb – Rp3,2jt+*). Boleh berkonsultasi mengenai kebutuhan proyek kami? Terima kasih.",
+  };
   const activeWaHref = buildWhatsAppUrl(
     settings.whatsapp_number,
-    `Halo Elve, saya tertarik dengan produk ${activeProduct.label}.`
+    categoryWaMessageMap[activeProduct.id]
   );
   const getRevealProps = (yOffset: number, delay: number) =>
     prefersReducedMotion
@@ -716,7 +725,7 @@ export function ProductShowcasePage({
 
                     <div className="relative z-10 flex items-center gap-2.5">
                       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-ice/35 bg-accent font-serif text-sm font-semibold text-white">
-                        {(settings.brand_name?.trim() || "Elve")
+                        {(BRAND_NAME)
                           .charAt(0)
                           .toUpperCase()}
                       </span>
@@ -784,7 +793,7 @@ export function ProductShowcasePage({
                     <div className="grid grid-cols-1 items-stretch gap-4 rounded-[26px] border border-ice/20 bg-white/[0.04] p-4 sm:grid-cols-12">
                       <div className="flex flex-col justify-between sm:col-span-6">
                         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
-                          {settings.brand_name?.trim() || "Elve"}
+                          {BRAND_NAME}
                         </span>
                         <div className="mt-6">
                           <p className="font-sans text-4xl font-semibold tracking-tight text-white sm:text-5xl tabular-nums">
@@ -1241,96 +1250,107 @@ export function ProductShowcasePage({
             {activeProduct.id === "guestbook-dashboard" && (
               <div
                 id="guestbook-step-by-step"
-                className="scroll-mt-28 space-y-12 rounded-[28px] border border-hairline bg-white p-6 shadow-xs sm:p-10"
+                className="scroll-mt-28 space-y-10"
               >
-                <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-6 lg:flex-row lg:items-end">
-                  <div>
-                    <p className="micro-label text-accent">
-                      ALUR PENGGUNAAN · STEP BY STEP
-                    </p>
-                    <h3 className="mt-2 font-serif text-2xl font-semibold text-midnight sm:text-4xl">
-                      Cara Kerja Sistem{" "}
-                      <span className="italic text-deep">
-                        QR Check-In &amp; Dashboard Pro
-                      </span>
-                    </h3>
-                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-                      Dari pemesanan undangan pernikahan hingga meja registrasi
-                      di hari-H — seluruh daftar tamu terhubung dalam satu
-                      ekosistem tanpa perlu install aplikasi tambahan.
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-2 self-start rounded-full border border-hairline bg-paper px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-deep">
-                    <QrCode className="h-4 w-4 text-accent" />5 Langkah Praktis
-                  </span>
-                </div>
-
-                {/* 5-Step Editorial Grid */}
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-5">
-                  {[
-                    {
-                      step: "01",
-                      badge: "Integrasi Klien",
-                      title: "Aktivasi & Hubungkan ke Undangan",
-                      desc: "Pesan undangan saja memakai Daftar Tamu Standar, atau tambahkan paket QR Check-In / Dashboard Pro — admin Elve langsung mengaktifkan sistemnya pada link klien Anda.",
-                    },
-                    {
-                      step: "02",
-                      badge: "Input & Excel",
-                      title: "Tambah Tamu, Tag VIP & Nomor Meja",
-                      desc: "Masukkan nama tamu manual, ambil dari kontak HP, atau Import Excel (.CSV) ratusan tamu sekaligus lengkap dengan kategori VIP, Keluarga, dan Nomor Meja (Pro).",
-                    },
-                    {
-                      step: "03",
-                      badge: "Distribusi WA",
-                      title: "Kirim Undangan + E-Ticket QR Personal",
-                      desc: "Klik Kirim WA dari dashboard — setiap tamu menerima pesan personal berisi link undangan pernikahan sekaligus E-Ticket QR unik (dan tombol Tiket QR di halaman undangan).",
-                    },
-                    {
-                      step: "04",
-                      badge: "Hari-H Resepsi",
-                      title: "Scan Kamera HP & Multi-Operator WO",
-                      desc: "Di meja penerima tamu, staf atau WO cukup membuka link Scanner Operator di HP/tablet, arahkan kamera ke QR tamu (atau cari nama cepat), serta validasi pengambilan suvenir.",
-                    },
-                    {
-                      step: "05",
-                      badge: "TV & Laporan",
-                      title: "Layar Sapaan TV & Export Excel",
-                      desc: "Saat QR di-scan, Layar Sapaan TV/Proyektor otomatis menampilkan nama tamu + badge VIP & Nomor Meja (Pro). Selesai acara, unduh rekap kehadiran Excel 1-klik.",
-                    },
-                  ].map((s) => (
-                    <div
-                      key={s.step}
-                      className="flex flex-col justify-between rounded-2xl border border-hairline bg-paper/75 p-5 transition hover:border-deep/40 hover:bg-paper"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-2xl font-bold text-accent">
-                            {s.step}
-                          </span>
-                          <span className="rounded-full border border-hairline bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-deep">
-                            {s.badge}
-                          </span>
-                        </div>
-                        <h4 className="font-serif text-lg font-bold leading-snug text-midnight">
-                          {s.title}
-                        </h4>
-                        <p className="text-xs leading-relaxed text-ink-muted">
-                          {s.desc}
-                        </p>
-                      </div>
+                {/* Redesigned Step-by-Step Card */}
+                <div className="overflow-hidden rounded-[28px] border border-[#092119]/12 bg-white shadow-[0_18px_40px_-28px_rgba(9,33,25,0.22)]">
+                  <div className="flex flex-col justify-between gap-4 border-b border-[#092119]/10 bg-[#F6F1E7] px-6 py-7 sm:px-10 lg:flex-row lg:items-end">
+                    <div>
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A27A41]">
+                        ALUR PENGGUNAAN · 5 LANGKAH
+                      </p>
+                      <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-[#092119] sm:text-4xl">
+                        Cara Kerja Sistem{" "}
+                        <span className="italic text-[#1C4D3C]">
+                          QR Check-In &amp; Dashboard Pro
+                        </span>
+                      </h3>
+                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#092119]/70">
+                        Dari pemesanan undangan pernikahan hingga meja
+                        registrasi di hari-H — seluruh daftar tamu terhubung
+                        dalam satu ekosistem tanpa install aplikasi tambahan.
+                      </p>
                     </div>
-                  ))}
+                    <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#092119]/15 bg-[#092119] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#E7DCCC]">
+                      <QrCode className="h-3.5 w-3.5 text-[#A27A41]" aria-hidden="true" />
+                      5 Langkah Praktis
+                    </span>
+                  </div>
+
+                  {/* Balanced 3 + 2 Editorial Grid (no cramped 5-column cards) */}
+                  <div className="grid grid-cols-1 gap-4 p-6 sm:p-8 md:grid-cols-2 lg:grid-cols-6">
+                    {[
+                      {
+                        step: "01",
+                        badge: "Integrasi Klien",
+                        title: "Aktivasi & Hubungkan ke Undangan",
+                        desc: "Pesan undangan saja memakai Daftar Tamu Standar, atau tambahkan paket QR Check-In / Dashboard Pro — admin Elve langsung mengaktifkan sistemnya pada link klien Anda.",
+                      },
+                      {
+                        step: "02",
+                        badge: "Input & Excel",
+                        title: "Tambah Tamu, Tag VIP & Nomor Meja",
+                        desc: "Masukkan nama tamu manual, ambil dari kontak HP, atau Import Excel (.CSV) ratusan tamu sekaligus lengkap dengan kategori VIP, Keluarga, dan Nomor Meja (Pro).",
+                      },
+                      {
+                        step: "03",
+                        badge: "Distribusi WA",
+                        title: "Kirim Undangan + E-Ticket QR Personal",
+                        desc: "Klik Kirim WA dari dashboard — setiap tamu menerima pesan personal berisi link undangan sekaligus E-Ticket QR unik (dan tombol Tiket QR di halaman undangan).",
+                      },
+                      {
+                        step: "04",
+                        badge: "Hari-H Resepsi",
+                        title: "Scan Kamera HP & Multi-Operator WO",
+                        desc: "Di meja penerima tamu, staf atau WO cukup membuka link Scanner Operator di HP/tablet, arahkan kamera ke QR tamu (atau cari nama cepat), serta validasi pengambilan suvenir.",
+                      },
+                      {
+                        step: "05",
+                        badge: "TV & Laporan",
+                        title: "Layar Sapaan TV & Export Excel",
+                        desc: "Saat QR di-scan, Layar Sapaan TV/Proyektor otomatis menampilkan nama tamu + badge VIP & Nomor Meja (Pro). Selesai acara, unduh rekap kehadiran Excel 1-klik.",
+                      },
+                    ].map((s, idx) => (
+                      <div
+                        key={s.step}
+                        className={`group flex flex-col justify-between rounded-[22px] border border-[#092119]/10 bg-[#FAF8F4] p-5 transition-all duration-200 hover:border-[#1C4D3C]/35 hover:bg-white hover:shadow-[0_14px_28px_-18px_rgba(9,33,25,0.22)] sm:p-6 ${
+                          idx < 3
+                            ? "lg:col-span-2"
+                            : idx === 3
+                              ? "md:col-span-1 lg:col-span-3"
+                              : "md:col-span-2 lg:col-span-3"
+                        }`}
+                      >
+                        <div className="space-y-3.5">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#092119] font-mono text-sm font-bold text-[#F7E7C4] ring-1 ring-[#A27A41]/40">
+                              {s.step}
+                            </span>
+                            <span className="rounded-full border border-[#092119]/12 bg-white px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1C4D3C]">
+                              {s.badge}
+                            </span>
+                          </div>
+                          <h4 className="font-serif text-[1.2rem] font-semibold leading-snug text-[#092119]">
+                            {s.title}
+                          </h4>
+                          <p className="text-[13px] leading-relaxed text-[#092119]/68">
+                            {s.desc}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
-                {/* Embedded 2 Live Demo Cards right inside GuestBook Product Page */}
-                <div className="border-t border-hairline pt-8">
-                  <GuestSystemCatalogDemos settings={settings} compactHeader />
+                {/* 2 Live Demo Package Cards */}
+                <div className="pt-2">
+                  <GuestSystemCatalogDemos settings={settings} />
                 </div>
               </div>
             )}
 
-            {/* 3. 4 Produk Paling Laris (dengan jumlah transaksi) */}
+            {/* 3. 4 Produk Paling Laris (Wedding) & Portofolio (Website only — Guestbook does not need portfolio) */}
+            {activeProduct.id !== "guestbook-dashboard" && (
             <div id="best-seller-grid" className="scroll-mt-28 space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -1468,6 +1488,7 @@ export function ProductShowcasePage({
                 </div>
               )}
             </div>
+            )}
 
             {/* 4. Full-Bleed Video Banner CTA (NO gradient fill — per-tab video & secondary CTA) */}
             <div className="space-y-6 pt-2">

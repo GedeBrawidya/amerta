@@ -1,11 +1,16 @@
+import {
+  getInvitationPackagePreset,
+  type InvitationPackageId,
+} from "./packages-data";
 import type {
   CatalogFilterState,
   FeaturedProductEntry,
   Product,
   ProductStyle,
+  ProductStyleItem,
 } from "./types";
 
-const STYLE_LABELS: Record<ProductStyle, string> = {
+const STYLE_LABELS: Record<string, string> = {
   luxury: "Luxury",
   clean: "Clean",
   jawa: "Style Jawa",
@@ -13,8 +18,21 @@ const STYLE_LABELS: Record<ProductStyle, string> = {
   custom: "Custom",
 };
 
-export function getStyleLabel(style: ProductStyle): string {
-  return STYLE_LABELS[style] ?? style;
+function formatFallbackStyleLabel(style: string): string {
+  return style
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+export function getStyleLabel(
+  style: ProductStyle,
+  catalogStyles?: ProductStyleItem[]
+): string {
+  const matched = catalogStyles?.find((item) => item.value === style);
+  if (matched) return matched.label;
+  return STYLE_LABELS[style] ?? formatFallbackStyleLabel(style);
 }
 
 export function getPackageTierLabel(gaya: ProductStyle[]): string {
@@ -23,6 +41,52 @@ export function getPackageTierLabel(gaya: ProductStyle[]): string {
     return "Elve Premium";
   }
   return "Elve Classic";
+}
+
+export function inferPackageId(
+  product: Pick<Product, "gaya" | "fitur">
+): InvitationPackageId {
+  const tier = getPackageTierLabel(product.gaya);
+  if (tier === "Elve Custom") return "custom";
+  if (tier === "Elve Premium") return "premium";
+  const fiturJoined = product.fitur.join(" ").toLowerCase();
+  const isTextOnly =
+    fiturJoined.includes("teks saja") ||
+    fiturJoined.includes("tanpa foto") ||
+    !/(foto|galeri)/i.test(fiturJoined);
+  return isTextOnly ? "classic-text" : "classic-photo";
+}
+
+export function getPackageDefaultPrice(
+  product: Pick<Product, "gaya" | "fitur">
+): number {
+  return getInvitationPackagePreset(inferPackageId(product)).price;
+}
+
+export function productNeedsPriceReset(
+  product: Pick<
+    Product,
+    | "gaya"
+    | "fitur"
+    | "harga"
+    | "promo_aktif"
+    | "harga_promo"
+    | "promo_mulai"
+    | "promo_selesai"
+    | "label_promo"
+    | "featured_promo"
+  >
+): boolean {
+  const targetPrice = getPackageDefaultPrice(product);
+  return (
+    product.harga !== targetPrice ||
+    product.promo_aktif ||
+    product.harga_promo !== null ||
+    product.promo_mulai !== null ||
+    product.promo_selesai !== null ||
+    product.label_promo !== null ||
+    product.featured_promo
+  );
 }
 
 /**
@@ -55,6 +119,44 @@ export function isProductPromoActive(
   }
 
   return true;
+}
+
+export const NEW_CATALOG_WINDOW_DAYS = 7;
+export const NEW_CATALOG_WINDOW_MS =
+  NEW_CATALOG_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+/**
+ * Automatically returns true for 7 days after a catalog design is created/added by admin,
+ * then automatically expires without manual intervention.
+ */
+export function isProductNewCatalog(
+  product: Pick<Product, "created_at">,
+  now?: Date | string | number
+): boolean {
+  if (!product.created_at) return false;
+  const createdMs = new Date(product.created_at).getTime();
+  if (Number.isNaN(createdMs)) return false;
+
+  const refDate =
+    now !== undefined ? (now instanceof Date ? now : new Date(now)) : new Date();
+  const nowMs = refDate.getTime();
+  if (Number.isNaN(nowMs)) return false;
+
+  const ageMs = nowMs - createdMs;
+  // Allow up to 24h clock skew in case server/client clocks differ slightly
+  return ageMs >= -24 * 60 * 60 * 1000 && ageMs <= NEW_CATALOG_WINDOW_MS;
+}
+
+function getCreatedTimestamp(product: Pick<Product, "created_at">): number {
+  if (!product.created_at) return 0;
+  const ms = new Date(product.created_at).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function compareCreatedAtDesc(a: Product, b: Product): number {
+  const diff = getCreatedTimestamp(b) - getCreatedTimestamp(a);
+  if (diff !== 0) return diff;
+  return a.urutan - b.urutan;
 }
 
 export function getEffectivePrice(
@@ -137,6 +239,40 @@ export function selectFeaturedCatalog(
   };
 }
 
+function compareDefaultCatalogPriority(
+  a: Product,
+  b: Product,
+  now?: Date | string | number
+): number {
+  // 1. Active Promo always surfaces at the very top
+  const aPromo = isProductPromoActive(a, now);
+  const bPromo = isProductPromoActive(b, now);
+  if (aPromo !== bPromo) return aPromo ? -1 : 1;
+  if (aPromo && bPromo) {
+    if (a.featured_promo !== b.featured_promo) {
+      return a.featured_promo ? -1 : 1;
+    }
+    return compareCreatedAtDesc(a, b);
+  }
+
+  // 2. Proven Best Sellers (manual override or recorded sales > 0) come next
+  const aBest = a.override_best_seller || a.jumlah_terjual > 0;
+  const bBest = b.override_best_seller || b.jumlah_terjual > 0;
+  if (aBest !== bBest) return aBest ? -1 : 1;
+  if (aBest && bBest) {
+    if (a.override_best_seller !== b.override_best_seller) {
+      return a.override_best_seller ? -1 : 1;
+    }
+    if (b.jumlah_terjual !== a.jumlah_terjual) {
+      return b.jumlah_terjual - a.jumlah_terjual;
+    }
+    return compareCreatedAtDesc(a, b);
+  }
+
+  // 3. Default fallback: newest published/created first
+  return compareCreatedAtDesc(a, b);
+}
+
 export function filterAndSortProducts(
   products: Product[],
   filters: CatalogFilterState,
@@ -158,7 +294,10 @@ export function filterAndSortProducts(
     if (filters.priceSort === "desc") {
       return getEffectivePrice(b, now) - getEffectivePrice(a, now);
     }
-    return compareBestSellerPriority(a, b);
+    if (filters.priceSort === "newest") {
+      return compareCreatedAtDesc(a, b);
+    }
+    return compareDefaultCatalogPriority(a, b, now);
   });
 
   return sorted;
@@ -175,7 +314,7 @@ export function slugifyDesignName(input: string): string {
 
 export interface AutoCatalogBadge {
   label: string;
-  kind: "promo" | "best-seller";
+  kind: "promo" | "best-seller" | "new";
 }
 
 /**
@@ -265,6 +404,13 @@ export function computeAutoCatalogBadges(
       .slice(0, 2);
     for (const p of runnerUps) {
       result.set(p.id, { label: "Terlaris Bulan Ini", kind: "best-seller" });
+    }
+  }
+
+  // 5. Automatic 7-day "Katalog Baru" pin for newly added designs
+  for (const p of published) {
+    if (!result.has(p.id) && isProductNewCatalog(p, now)) {
+      result.set(p.id, { label: "Katalog Baru", kind: "new" });
     }
   }
 

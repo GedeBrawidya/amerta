@@ -194,7 +194,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
     ],
     demoHref: "/demo/qr-checkin",
     waMessage:
-      "Halo Elve, aku tertarik dengan paket *QR Check-In* (Rp250rb/acara). Boleh info detailnya?",
+      "Halo Tim Elve, saya tertarik memesan paket *QR Check-In* (*Rp250rb/acara* — hingga 300 tamu). Mohon informasi detail dan cara aktivasinya. Terima kasih.",
   },
   {
     id: "guest-dashboard-pro",
@@ -216,7 +216,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
     ],
     demoHref: "/demo/dashboard-tamu-pro",
     waMessage:
-      "Halo Elve, aku tertarik dengan paket *Dashboard Tamu Pro* (Rp550rb/acara). Boleh konsultasi?",
+      "Halo Tim Elve, saya tertarik memesan paket *Dashboard Tamu Pro* (*Rp550rb/acara* — hingga 1.000 tamu, VIP & Layar Sapaan). Mohon informasi detailnya. Terima kasih.",
     highlighted: true,
   },
   {
@@ -236,7 +236,7 @@ export const GUEST_SYSTEM_TIERS: PackageTier[] = [
       "Integrasi dengan undangan digital Elve",
     ],
     waMessage:
-      "Halo Elve, aku mau konsultasi paket *Event & Custom Flow* untuk sistem QR & dashboard tamu.",
+      "Halo Tim Elve, saya ingin berkonsultasi mengenai paket *Event & Custom Flow* (mulai *Rp950rb*) untuk kebutuhan sistem QR check-in & manajemen tamu acara kami. Terima kasih.",
   },
 ];
 
@@ -259,7 +259,7 @@ export const COMPANY_PROFILE_TIERS: PackageTier[] = [
       "Setup domain & hosting (bantuan deploy)",
     ],
     waMessage:
-      "Halo Elve, aku tertarik membuat website *Brand Landing* (mulai Rp850rb). Boleh lihat contohnya?",
+      "Halo Tim Elve, saya tertarik dengan layanan pembuatan website paket *Brand Landing* (*Rp850rb/proyek*). Boleh dibantu informasi alur pengerjaan dan contoh portofolionya? Terima kasih.",
   },
   {
     id: "compro-corporate",
@@ -280,7 +280,7 @@ export const COMPANY_PROFILE_TIERS: PackageTier[] = [
       "Masa garansi maintenance teknis 1 bulan",
     ],
     waMessage:
-      "Halo Elve, aku tertarik paket *Corporate Multi-Page* (Rp1,8jt) untuk company profile.",
+      "Halo Tim Elve, saya tertarik dengan layanan pembuatan website Company Profile paket *Corporate Multi-Page* (*Rp1,8jt/proyek*). Mohon informasi detail cakupan dan estimasi pengerjaannya. Terima kasih.",
     highlighted: true,
   },
   {
@@ -300,7 +300,7 @@ export const COMPANY_PROFILE_TIERS: PackageTier[] = [
       "Arsitektur Next.js cepat & aman",
     ],
     waMessage:
-      "Halo Elve, aku tertarik membuat website *Editorial + CMS* untuk perusahaan kami.",
+      "Halo Tim Elve, saya ingin berkonsultasi mengenai pembuatan website paket *Editorial + CMS* (mulai *Rp3,2jt*) untuk perusahaan kami. Mohon informasi lebih lanjut. Terima kasih.",
   },
 ];
 
@@ -322,7 +322,7 @@ export const CUSTOM_WEB_TIERS: PackageTier[] = [
       "Tampilan cepat & nyaman di HP pelanggan",
     ],
     waMessage:
-      "Halo Elve, aku mau tanya pembuatan website *Katalog & Micro-Store*.",
+      "Halo Tim Elve, saya tertarik dengan pembuatan website paket *Katalog & Micro-Store* (mulai *Rp1,5jt*). Boleh berdiskusi mengenai fitur dan kebutuhan produk kami? Terima kasih.",
   },
   {
     id: "web-booking",
@@ -342,7 +342,7 @@ export const CUSTOM_WEB_TIERS: PackageTier[] = [
       "Desain antarmuka clean sesuai identitas brand",
     ],
     waMessage:
-      "Halo Elve, aku butuh pembuatan *Booking & Portal Klien* custom. Boleh diskusi alurnya?",
+      "Halo Tim Elve, saya ingin berkonsultasi mengenai pembuatan sistem *Booking & Portal Klien* (mulai *Rp2,8jt*). Boleh kita diskusikan alur yang sesuai untuk bisnis kami? Terima kasih.",
     highlighted: true,
   },
   {
@@ -362,7 +362,7 @@ export const CUSTOM_WEB_TIERS: PackageTier[] = [
       "Dokumentasi & serah terima source code / deploy",
     ],
     waMessage:
-      "Halo Elve, aku punya kebutuhan *Custom Web App* dan ingin jadwalkan diskusi brief.",
+      "Halo Tim Elve, saya memiliki kebutuhan pengembangan *Custom Web App* dan ingin menjadwalkan diskusi brief bersama tim Elve. Terima kasih.",
   },
 ];
 

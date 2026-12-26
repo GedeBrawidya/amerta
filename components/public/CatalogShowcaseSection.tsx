@@ -12,6 +12,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { BRAND_NAME } from "@/lib/brand";
 import { trackAmertaEvent } from "@/lib/analytics";
 import {
   getEffectivePrice,
@@ -179,7 +180,7 @@ export function CatalogShowcaseSection({
             <h2 className="mt-2.5 text-editorial-display text-white">
               Katalog{" "}
               <span className="font-serif italic text-ice">Pilihan</span>{" "}
-              {settings.brand_name?.trim() || "Elve"}
+              {BRAND_NAME}
             </h2>
           </div>
 
@@ -398,6 +399,7 @@ export function CatalogShowcaseSection({
                 <CatalogCard
                   index={idx}
                   product={entry.product}
+                  settings={settings}
                   surface="dark"
                   referenceTime={referenceTime}
                   badgeOverride={entry.badgeType}

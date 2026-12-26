@@ -41,6 +41,8 @@ import type {
   InvitationData,
 } from "@/components/templates/core/invitation-types";
 import { submitClientPortalAction } from "@/app/client/[token]/actions";
+import { getEffectivePrice, getPackageTierLabel } from "@/lib/catalog-logic";
+import { buildWhatsAppUrl, formatRupiahNumber } from "@/lib/whatsapp";
 import type { ClientPhotoItem, ClientSubmission, Product } from "@/lib/types";
 
 type EditorTab = "mempelai" | "acara" | "cerita" | "foto";
@@ -53,6 +55,7 @@ interface TemplateLiveEditorProps {
   initialData: InvitationData;
   submission?: ClientSubmission;
   product?: Product | null;
+  adminWhatsappNumber?: string;
 }
 
 interface ThemeTokens {
@@ -283,6 +286,7 @@ export function TemplateLiveEditor({
   initialData,
   submission,
   product,
+  adminWhatsappNumber,
 }: TemplateLiveEditorProps) {
   const [data, setData] = useState<InvitationData>(initialData);
   const [photos, setPhotos] = useState<ClientPhotoItem[]>(
@@ -495,12 +499,20 @@ export function TemplateLiveEditor({
   };
 
   const waOrderUrl = useMemo(() => {
-    const num = (data.giftConfirmWaNumber || "6281234567890").replace(/\D/g, "");
-    const text = encodeURIComponent(
-      `Halo Elve, saya tertarik memesan template undangan "${productName}" setelah mencoba Live Demo.`
+    const adminPhone = adminWhatsappNumber || "6285190044083";
+    if (product) {
+      const tierLabel = getPackageTierLabel(product.gaya);
+      const priceLabel = formatRupiahNumber(getEffectivePrice(product));
+      return buildWhatsAppUrl(
+        adminPhone,
+        `Halo Tim Elve, saya sudah mencoba Live Demo dan tertarik memesan undangan pernikahan digital desain *${product.nama}* (${tierLabel} — *Rp${priceLabel}*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+      );
+    }
+    return buildWhatsAppUrl(
+      adminPhone,
+      `Halo Tim Elve, saya sudah mencoba Live Demo dan tertarik memesan undangan pernikahan digital desain *${productName}*. Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
     );
-    return `https://wa.me/${num}?text=${text}`;
-  }, [data.giftConfirmWaNumber, productName]);
+  }, [adminWhatsappNumber, product, productName]);
 
   const updateField = <K extends keyof InvitationData>(
     key: K,

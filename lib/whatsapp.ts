@@ -1,4 +1,4 @@
-import { getEffectivePrice } from "./catalog-logic";
+import { getEffectivePrice, getPackageTierLabel } from "./catalog-logic";
 import type { Product, SiteSettings } from "./types";
 
 export function formatRupiah(amount: number): string {
@@ -19,7 +19,7 @@ export function formatRupiahNumber(amount: number): string {
 
 export function normalizeWhatsAppNumber(raw: string): string {
   const digits = raw.replace(/\D/g, "");
-  if (!digits) return "6281234567890";
+  if (!digits) return "6285190044083";
   if (digits.startsWith("0")) {
     return `62${digits.slice(1)}`;
   }
@@ -35,7 +35,7 @@ export function getGeneralWhatsAppUrl(settings: SiteSettings): string {
   return buildWhatsAppUrl(
     settings.whatsapp_number,
     settings.wa_template_general ||
-      "Halo Elve, aku tertarik membuat undangan pernikahan."
+      "Halo Tim Elve, saya ingin berkonsultasi mengenai pembuatan undangan pernikahan digital. Mohon informasi pilihan paket dan katalognya. Terima kasih."
   );
 }
 
@@ -45,12 +45,14 @@ export function getProductWhatsAppUrl(
   now?: Date | string | number
 ): string {
   const price = formatRupiahNumber(getEffectivePrice(product, now));
+  const tier = getPackageTierLabel(product.gaya);
   const template =
     settings.wa_template_product ||
-    "Halo Elve, aku mau pesan desain *[nama desain]* (Rp *[harga]*).";
+    "Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *[nama desain]* (*Rp[harga]*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.";
 
   const message = template
     .replace(/\[nama desain\]/gi, product.nama)
+    .replace(/\[paket\]/gi, tier)
     .replace(/\[harga\]/gi, price);
 
   return buildWhatsAppUrl(settings.whatsapp_number, message);

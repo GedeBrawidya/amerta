@@ -197,7 +197,7 @@ export const chineseClassicData = {
       address:
         "Apartemen Senopati Suite Tower B Lt. 12, Jl. Senopati No. 41, Kebayoran Baru, Jakarta Selatan 12190",
     },
-    giftConfirmWaNumber: "6281234567890",
+    giftConfirmWaNumber: "6285190044083",
     backHref: "/catalog",
     backLabel: "Kembali ke Katalog",
   } satisfies InvitationData,

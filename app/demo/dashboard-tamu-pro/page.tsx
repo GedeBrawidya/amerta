@@ -15,7 +15,7 @@ export default async function DashboardTamuProDemoPage() {
   const submission = buildDemoGuestSubmission("dashboard-pro");
   const waUrl = buildWhatsAppUrl(
     settings.whatsapp_number,
-    "Halo Elve, saya sudah mencoba Live Demo *Paket Dashboard Tamu Pro* (Rp550rb/acara) dan ingin berkonsultasi / memesan."
+    "Halo Tim Elve, saya sudah mencoba Live Demo *Paket Dashboard Tamu Pro* (*Rp550rb/acara*) dan ingin berkonsultasi untuk pemesanan acara kami. Mohon informasi langkah selanjutnya. Terima kasih."
   );
 
   return (

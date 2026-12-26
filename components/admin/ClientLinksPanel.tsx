@@ -964,7 +964,7 @@ export function ClientLinksPanel({
               </Button>
               <a
                 href={`https://wa.me/${normalizeWa(createdResult.whatsapp_number)}?text=${encodeURIComponent(
-                  `Halo ${createdResult.client_label}, silakan lengkapi data & foto undangan digital Elve melalui link berikut: ${getFullClientFormUrl(createdResult.token)}`
+                  `Halo Kak ${createdResult.client_label}, terima kasih telah memesan di *Elve* (Desain: *${createdResult.product_name}*${createdResult.package_name ? ` · Paket *${createdResult.package_name}*` : ""}).\n\nSilakan lengkapi data acara & unggah foto melalui Portal Klien berikut:\n${getFullClientFormUrl(createdResult.token)}\n\nJika ada pertanyaan atau butuh bantuan, silakan hubungi kami kapan saja. Terima kasih.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1803,7 +1803,7 @@ export function ClientLinksPanel({
                         </Button>
                         <a
                           href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
-                            `Halo ${item.client_label}, undangan digital Elve kalian sudah jadi! Silakan cek di link berikut: ${getFullPublishedUrl(item)}`
+                            `Halo Kak ${item.client_label}, kabar gembira! Undangan pernikahan digital *Elve* Anda (Desain: *${item.product_name}*) sudah aktif dan siap dibagikan.\n\nLink Undangan:\n${getFullPublishedUrl(item)}\n\nTerima kasih telah mempercayakan momen bahagia Anda bersama Elve.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"

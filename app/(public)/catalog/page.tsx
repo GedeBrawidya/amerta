@@ -10,15 +10,16 @@ export const metadata: Metadata = {
     "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
 };
 
-const VALID_STYLE_SET = new Set<string>(PRODUCT_STYLES.map((s) => s.value));
-
-function parseStyleParam(raw?: string | string[]): ProductStyle[] {
+function parseStyleParam(
+  raw: string | string[] | undefined,
+  validSet: Set<string>
+): ProductStyle[] {
   if (!raw) return [];
   const joined = Array.isArray(raw) ? raw.join(",") : raw;
   return joined
     .split(",")
     .map((s) => s.trim())
-    .filter((s): s is ProductStyle => VALID_STYLE_SET.has(s));
+    .filter((s): s is ProductStyle => validSet.has(s));
 }
 
 async function CatalogContent({
@@ -26,11 +27,12 @@ async function CatalogContent({
 }: {
   searchParams: Promise<{ style?: string | string[]; tab?: string | string[] }>;
 }) {
-  const [params, { settings, products, referenceTime }] = await Promise.all([
-    searchParams,
-    getPublicSiteBundle(),
-  ]);
-  const initialStyles = parseStyleParam(params.style);
+  const [params, { settings, products, catalogStyles, referenceTime }] =
+    await Promise.all([searchParams, getPublicSiteBundle()]);
+  const availableStyles =
+    catalogStyles && catalogStyles.length > 0 ? catalogStyles : PRODUCT_STYLES;
+  const validStyleSet = new Set<string>(availableStyles.map((s) => s.value));
+  const initialStyles = parseStyleParam(params.style, validStyleSet);
   const rawTab = Array.isArray(params.tab) ? params.tab[0] : params.tab;
   const initialCategory =
     rawTab === "guestbook" ? "guestbook" : "invitations";
@@ -39,6 +41,7 @@ async function CatalogContent({
     <FullCatalogSection
       key={`${initialCategory}-${initialStyles.join(",") || "all"}`}
       products={products}
+      catalogStyles={availableStyles}
       settings={settings}
       referenceTime={referenceTime}
       initialStyles={initialStyles}

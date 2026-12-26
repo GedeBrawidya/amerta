@@ -62,6 +62,10 @@ export function PackageAddonsSection({
   const [compareOpen, setCompareOpen] = useState(false);
 
   const waUrl = getGeneralWhatsAppUrl(settings);
+  const addonsWaUrl = buildWhatsAppUrl(
+    settings.whatsapp_number,
+    "Halo Tim Elve, saya ingin berkonsultasi mengenai layanan tambahan (*Add-Ons*) untuk undangan digital kami. Mohon informasi lebih lanjut. Terima kasih."
+  );
   const currentTabMeta =
     SERVICE_TABS.find((t) => t.id === activeTab) ?? SERVICE_TABS[0];
   const visibleAddons = ADDONS_LIST.filter(
@@ -696,7 +700,7 @@ export function PackageAddonsSection({
                   </p>
                 </div>
                 <a
-                  href={waUrl}
+                  href={addonsWaUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() =>

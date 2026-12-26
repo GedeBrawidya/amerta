@@ -110,7 +110,7 @@ export function LiveDemoClient({
                 />
               </div>
               <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-accent">
-                {product.gaya.map(getStyleLabel).join(" · ")}
+                {product.gaya.map((st) => getStyleLabel(st)).join(" · ")}
               </p>
               <h1 className="mt-3 font-serif text-4xl font-semibold">
                 Nadia &amp; Raka

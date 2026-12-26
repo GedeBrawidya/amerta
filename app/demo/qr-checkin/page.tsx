@@ -15,7 +15,7 @@ export default async function QrCheckInDemoPage() {
   const submission = buildDemoGuestSubmission("qr-checkin");
   const waUrl = buildWhatsAppUrl(
     settings.whatsapp_number,
-    "Halo Elve, saya sudah mencoba Live Demo *Paket QR Check-In* (Rp250rb/acara) dan ingin memesan untuk acara kami."
+    "Halo Tim Elve, saya sudah mencoba Live Demo *Paket QR Check-In* (*Rp250rb/acara*) dan tertarik memesan untuk acara kami. Mohon informasi langkah pemesanan selanjutnya. Terima kasih."
   );
 
   return (

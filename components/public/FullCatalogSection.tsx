@@ -14,6 +14,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
 import {
+  computeAutoCatalogBadges,
   filterAndSortProducts,
   getPackageTierLabel,
   getStyleLabel,
@@ -23,9 +24,10 @@ import {
   type PriceSortOption,
   type Product,
   type ProductStyle,
+  type ProductStyleItem,
   type SiteSettings,
 } from "@/lib/types";
-import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { CatalogArcShowcase } from "./CatalogArcShowcase";
 import { CatalogCard } from "./CatalogCard";
 import { GuestSystemCatalogDemos } from "./GuestSystemCatalogDemos";
@@ -34,6 +36,7 @@ import { useSmoothScroll } from "./SmoothScrollProvider";
 
 interface FullCatalogSectionProps {
   products: Product[];
+  catalogStyles?: ProductStyleItem[];
   settings: SiteSettings;
   referenceTime: string;
   isStandalonePage?: boolean;
@@ -44,21 +47,35 @@ interface FullCatalogSectionProps {
 const PACKAGE_TIERS = ["Elve Classic", "Elve Premium", "Elve Custom"] as const;
 
 const PRICE_OPTIONS: { value: PriceSortOption; label: string }[] = [
-  { value: "popular", label: "Paling Diminati" },
-  { value: "asc", label: "Termurah → Termahal" },
-  { value: "desc", label: "Termahal → Termurah" },
+  { value: "popular", label: "Unggulan & Terbaru" },
+  { value: "newest", label: "Waktu Terbit Terbaru" },
+  { value: "asc", label: "Harga: Termurah → Termahal" },
+  { value: "desc", label: "Harga: Termahal → Termurah" },
 ];
 
-const ITEMS_PER_PAGE = 6;
+/**
+ * 12 cards per page = LCM(2, 3):
+ * - 6 balanced rows on 2-column mobile/tablet
+ * - 4 balanced rows on 3-column desktop (zero orphan row)
+ */
+const ITEMS_PER_PAGE = 12;
 
 export function FullCatalogSection({
   products,
+  catalogStyles,
   settings,
   referenceTime,
   isStandalonePage = false,
   initialStyles = [],
   initialCategory = "invitations",
 }: FullCatalogSectionProps) {
+  const availableStyles = useMemo(
+    () =>
+      catalogStyles && catalogStyles.length > 0
+        ? catalogStyles
+        : PRODUCT_STYLES,
+    [catalogStyles]
+  );
   const [catalogCategory, setCatalogCategory] = useState<
     "invitations" | "guestbook"
   >(initialCategory);
@@ -70,6 +87,7 @@ export function FullCatalogSection({
   const [selectedPackages, setSelectedPackages] = useState<string[]>([]);
   const [priceSort, setPriceSort] = useState<PriceSortOption>("popular");
   const [currentPage, setCurrentPage] = useState(1);
+  const [showAllItems, setShowAllItems] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedModal, setSelectedModal] = useState<{
     product: Product;
@@ -107,15 +125,20 @@ export function FullCatalogSection({
     );
   }, [products, selectedStyles, selectedPackages, priceSort, referenceTime]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)
+  const autoBadges = useMemo(
+    () => computeAutoCatalogBadges(products, referenceTime),
+    [products, referenceTime]
   );
+
+  const totalPages = showAllItems
+    ? 1
+    : Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedProducts = useMemo(() => {
+    if (showAllItems) return filteredProducts;
     const start = (safePage - 1) * ITEMS_PER_PAGE;
     return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, safePage]);
+  }, [filteredProducts, safePage, showAllItems]);
 
   const handlePageChange = (page: number) => {
     const next = Math.max(1, Math.min(totalPages, page));
@@ -164,7 +187,10 @@ export function FullCatalogSection({
     selectedStyles.length > 0 ||
     selectedPackages.length > 0 ||
     priceSort !== "popular";
-  const waUrl = getGeneralWhatsAppUrl(settings);
+  const waUrl = buildWhatsAppUrl(
+    settings.whatsapp_number,
+    "Halo Tim Elve, saya ingin berkonsultasi mengenai pembuatan desain undangan eksklusif paket *Elve Custom* (mulai *Rp350rb*). Mohon informasi lebih lanjut. Terima kasih."
+  );
 
   const openModal = (
     product: Product,
@@ -357,7 +383,7 @@ export function FullCatalogSection({
                           onClick={() => toggleStyle(style)}
                           className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-white"
                         >
-                          <span>{getStyleLabel(style)}</span>
+                          <span>{getStyleLabel(style, availableStyles)}</span>
                           <X className="h-3 w-3" aria-hidden="true" />
                         </button>
                       ))}
@@ -454,7 +480,7 @@ export function FullCatalogSection({
                   Gaya Desain (Multi-Select)
                 </p>
                 <div className="flex flex-wrap gap-2 border-t border-hairline pt-3">
-                  {PRODUCT_STYLES.map((style) => {
+                  {availableStyles.map((style) => {
                     const active = selectedStyles.includes(style.value);
                     return (
                       <button
@@ -504,7 +530,7 @@ export function FullCatalogSection({
                         onClick={() => toggleStyle(style)}
                         className="tag-pill inline-flex items-center gap-1 rounded-full bg-ice/70 px-2.5 py-1 text-deep hover:bg-ice"
                       >
-                        <span>{getStyleLabel(style)}</span>
+                        <span>{getStyleLabel(style, availableStyles)}</span>
                         <X className="h-3 w-3" aria-hidden="true" />
                       </button>
                     ))}
@@ -527,69 +553,102 @@ export function FullCatalogSection({
             {filteredProducts.length > 0 ? (
               <>
                 <div className="grid grid-cols-2 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
-                  {paginatedProducts.map((product, idx) => (
-                    <CatalogCard
-                      key={product.id}
-                      index={idx}
-                      product={product}
-                      surface="light"
-                      referenceTime={referenceTime}
-                      layoutScope={isStandalonePage ? "product-page" : "full"}
-                      compactMobile
-                      onSelect={openModal}
-                    />
-                  ))}
+                  {paginatedProducts.map((product, idx) => {
+                    const autoBadge = autoBadges.get(product.id);
+                    return (
+                      <CatalogCard
+                        key={product.id}
+                        index={idx}
+                        product={product}
+                        settings={settings}
+                        catalogStyles={availableStyles}
+                        surface="light"
+                        referenceTime={referenceTime}
+                        badgeOverride={autoBadge?.kind ?? null}
+                        badgeLabelOverride={autoBadge?.label}
+                        layoutScope={isStandalonePage ? "product-page" : "full"}
+                        compactMobile
+                        onSelect={openModal}
+                      />
+                    );
+                  })}
                 </div>
 
-                {totalPages > 1 ? (
+                {filteredProducts.length > ITEMS_PER_PAGE ? (
                   <nav
                     aria-label="Navigasi halaman katalog"
-                    className="mt-10 flex items-center justify-between border-t border-hairline pt-6"
+                    className="mt-10 flex flex-col gap-4 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between"
                   >
+                    {!showAllItems && totalPages > 1 ? (
+                      <div className="flex flex-1 items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handlePageChange(safePage - 1)}
+                          disabled={safePage <= 1}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 font-mono text-xs uppercase tracking-wider text-midnight transition-colors hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+                        >
+                          <ChevronLeft
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          <span className="hidden sm:inline">Prev</span>
+                        </button>
+
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          {Array.from(
+                            { length: totalPages },
+                            (_, i) => i + 1
+                          ).map((page) => {
+                            const active = page === safePage;
+                            return (
+                              <button
+                                key={page}
+                                type="button"
+                                onClick={() => handlePageChange(page)}
+                                aria-current={active ? "page" : undefined}
+                                className={`flex h-9 w-9 items-center justify-center rounded-full font-mono text-xs transition-colors ${
+                                  active
+                                    ? "bg-deep font-semibold text-white"
+                                    : "border border-hairline bg-white text-midnight hover:border-accent hover:text-accent"
+                                }`}
+                              >
+                                {page}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePageChange(safePage + 1)}
+                          disabled={safePage >= totalPages}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 font-mono text-xs uppercase tracking-wider text-midnight transition-colors hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+                        >
+                          <span className="hidden sm:inline">Next</span>
+                          <ChevronRight
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                        Menampilkan seluruh {filteredProducts.length} desain
+                      </span>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => handlePageChange(safePage - 1)}
-                      disabled={safePage <= 1}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 font-mono text-xs uppercase tracking-wider text-midnight transition-colors hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+                      onClick={() => {
+                        setShowAllItems((prev) => !prev);
+                        setCurrentPage(1);
+                        scrollToId("full-catalog");
+                      }}
+                      className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full border border-deep/30 bg-white px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-deep transition-colors hover:border-deep hover:bg-deep hover:text-white"
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="hidden sm:inline">Prev</span>
-                    </button>
-
-                    <div className="flex items-center gap-1.5">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                        (page) => {
-                          const active = page === safePage;
-                          return (
-                            <button
-                              key={page}
-                              type="button"
-                              onClick={() => handlePageChange(page)}
-                              aria-current={active ? "page" : undefined}
-                              className={`flex h-9 w-9 items-center justify-center rounded-full font-mono text-xs transition-colors ${
-                                active
-                                  ? "bg-deep font-semibold text-white"
-                                  : "border border-hairline bg-white text-midnight hover:border-accent hover:text-accent"
-                              }`}
-                            >
-                              {page}
-                            </button>
-                          );
-                        }
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handlePageChange(safePage + 1)}
-                      disabled={safePage >= totalPages}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 font-mono text-xs uppercase tracking-wider text-midnight transition-colors hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-40"
-                    >
-                      <span className="hidden sm:inline">Next</span>
-                      <ChevronRight
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
+                      {showAllItems
+                        ? `Bagi Per Halaman (${ITEMS_PER_PAGE})`
+                        : `Tampilkan Semua (${filteredProducts.length})`}
                     </button>
                   </nav>
                 ) : null}
@@ -739,7 +798,7 @@ export function FullCatalogSection({
                     Gaya Desain (Pilih Banyak)
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
-                    {PRODUCT_STYLES.map((style) => {
+                    {availableStyles.map((style) => {
                       const active = selectedStyles.includes(style.value);
                       return (
                         <button

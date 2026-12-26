@@ -1,11 +1,14 @@
 "use client";
 
-import { Check, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import { Check, Plus, RotateCcw, Search, Tags, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
+  deleteCatalogStyleAction,
   deleteProductAction,
   duplicateProductAction,
+  resetAllProductPricesAction,
+  saveCatalogStyleAction,
   saveProductAction,
   toggleProductStatusAction,
   type ActionResult,
@@ -15,7 +18,9 @@ import {
   getEffectivePrice,
   getPackageTierLabel,
   getStyleLabel,
+  inferPackageId,
   isProductPromoActive,
+  productNeedsPriceReset,
   slugifyDesignName,
 } from "@/lib/catalog-logic";
 import {
@@ -29,6 +34,7 @@ import {
   type Product,
   type ProductMedia,
   type ProductStyle,
+  type ProductStyleItem,
   type SiteSettings,
 } from "@/lib/types";
 import { formatRupiah } from "@/lib/whatsapp";
@@ -38,6 +44,7 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  Dialog,
   EmptyState,
   Field,
   Input,
@@ -52,6 +59,7 @@ import {
 
 interface CatalogManagerPanelProps {
   products: Product[];
+  catalogStyles?: ProductStyleItem[];
   settings: SiteSettings;
   referenceTime?: string;
   onNotify: (res: ActionResult) => void;
@@ -94,18 +102,6 @@ function dateInputToIso(date: string, endOfDay = false): string | null {
   const time = endOfDay ? "23:59:59.999" : "00:00:00";
   const value = new Date(`${date}T${time}`);
   return Number.isNaN(value.getTime()) ? null : value.toISOString();
-}
-
-function inferPackageId(p: Product): InvitationPackageId {
-  const tier = getPackageTierLabel(p.gaya);
-  if (tier === "Elve Custom") return "custom";
-  if (tier === "Elve Premium") return "premium";
-  const fiturJoined = p.fitur.join(" ").toLowerCase();
-  const isTextOnly =
-    fiturJoined.includes("teks saja") ||
-    fiturJoined.includes("tanpa foto") ||
-    !/(foto|galeri)/i.test(fiturJoined);
-  return isTextOnly ? "classic-text" : "classic-photo";
 }
 
 function productToDraft(p: Product): ProductDraftForm {
@@ -289,11 +285,19 @@ function FeatureListInput({
 
 export function CatalogManagerPanel({
   products,
+  catalogStyles,
   settings,
   referenceTime,
   onNotify,
   onDirtyChange,
 }: CatalogManagerPanelProps) {
+  const availableStyles = useMemo(
+    () =>
+      catalogStyles && catalogStyles.length > 0
+        ? catalogStyles
+        : PRODUCT_STYLES,
+    [catalogStyles]
+  );
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "published" | "draft" | "missing-template"
@@ -306,6 +310,11 @@ export function CatalogManagerPanel({
   const [draft, setDraft] = useState<ProductDraftForm | null>(null);
   const [initialDraft, setInitialDraft] = useState<ProductDraftForm | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [confirmResetPrices, setConfirmResetPrices] = useState(false);
+  const [stylesDialogOpen, setStylesDialogOpen] = useState(false);
+  const [newStyleLabel, setNewStyleLabel] = useState("");
+  const [newStyleValue, setNewStyleValue] = useState("");
+  const [newStyleGroup, setNewStyleGroup] = useState("");
   const [previewMode, setPreviewMode] = useState<"card" | "modal">("card");
   const [mobilePane, setMobilePane] = useState<"form" | "preview">("form");
   const [editFiturManual, setEditFiturManual] = useState(false);
@@ -335,6 +344,41 @@ export function CatalogManagerPanel({
     () => products.filter((p) => !hasTemplateInCode(p.slug, p.id)),
     [products]
   );
+
+  const productsNeedingPriceReset = useMemo(
+    () => products.filter((p) => productNeedsPriceReset(p)),
+    [products]
+  );
+
+  const styleUsageCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      for (const s of p.gaya) {
+        counts.set(s, (counts.get(s) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [products]);
+
+  const handleAddStyle = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newStyleLabel.trim();
+    const value = (newStyleValue.trim() || slugifyDesignName(label)).toLowerCase();
+    if (!label || !value) return;
+    startTransition(async () => {
+      const res = await saveCatalogStyleAction({
+        label,
+        value,
+        group: newStyleGroup.trim() || undefined,
+      });
+      onNotify(res);
+      if (res.ok) {
+        setNewStyleLabel("");
+        setNewStyleValue("");
+        setNewStyleGroup("");
+      }
+    });
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -603,7 +647,7 @@ export function CatalogManagerPanel({
 
               <Field label="Gaya atau kategori">
                 <div className="flex flex-wrap gap-2">
-                  {PRODUCT_STYLES.map((st) => {
+                  {availableStyles.map((st) => {
                     const active = draft.gaya.includes(st.value);
                     return (
                       <button
@@ -630,6 +674,14 @@ export function CatalogManagerPanel({
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    onClick={() => setStylesDialogOpen(true)}
+                    className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-dashed border-[var(--adm-border-strong)] bg-[var(--adm-surface)] px-3 text-[12px] font-medium text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-primary)] hover:text-[var(--adm-primary)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Tambah gaya</span>
+                  </button>
                 </div>
               </Field>
 
@@ -1044,7 +1096,9 @@ export function CatalogManagerPanel({
                     </div>
                     <div className="space-y-1.5 p-4">
                       <p className="text-[12px] text-[var(--adm-text-muted)]">
-                        {draft.gaya.map(getStyleLabel).join(", ")}
+                        {draft.gaya
+                          .map((st) => getStyleLabel(st, availableStyles))
+                          .join(", ")}
                       </p>
                       <h4 className="font-serif text-[18px] font-semibold text-[var(--adm-text)]">
                         {draft.nama || "Nama desain"}
@@ -1123,17 +1177,47 @@ export function CatalogManagerPanel({
         <p className="text-[13px] text-[var(--adm-text-muted)]">
           Menampilkan {filtered.length} dari {products.length} desain.
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            const nextDraft = createEmptyDraft(products.length + 1);
-            setInitialDraft(nextDraft);
-            setDraft(nextDraft);
-          }}
-        >
-          Tambah katalog
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={pending}
+            onClick={() => setStylesDialogOpen(true)}
+          >
+            <Tags className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Kelola gaya ({availableStyles.length})</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={pending || productsNeedingPriceReset.length === 0}
+            title={
+              productsNeedingPriceReset.length === 0
+                ? "Semua harga sudah sesuai paket dan tanpa promo"
+                : "Hapus semua promo & kembalikan harga awal ke harga paket"
+            }
+            onClick={() => setConfirmResetPrices(true)}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              Refresh harga
+              {productsNeedingPriceReset.length > 0
+                ? ` (${productsNeedingPriceReset.length})`
+                : ""}
+            </span>
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              const nextDraft = createEmptyDraft(products.length + 1);
+              setInitialDraft(nextDraft);
+              setDraft(nextDraft);
+            }}
+          >
+            Tambah katalog
+          </Button>
+        </div>
       </div>
 
       {missingTemplateProducts.length > 0 ? (
@@ -1229,9 +1313,9 @@ export function CatalogManagerPanel({
           }
         >
           <option value="all">Semua gaya</option>
-          {PRODUCT_STYLES.map((s) => (
+          {availableStyles.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {s.group ? `${s.group}: ${s.label}` : s.label}
             </option>
           ))}
         </Select>
@@ -1405,6 +1489,137 @@ export function CatalogManagerPanel({
           </tbody>
         </TableWrapper>
       )}
+
+      <Dialog
+        open={stylesDialogOpen}
+        onClose={() => setStylesDialogOpen(false)}
+        title="Kelola gaya & kategori katalog"
+        description="Tambah atau hapus gaya yang bisa dipilih saat mengedit desain dan tampil di filter katalog publik."
+        maxWidthClass="max-w-[520px]"
+      >
+        <div className="space-y-5">
+          <form onSubmit={handleAddStyle} className="space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-input-bg)] p-3.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Nama gaya" required>
+                <Input
+                  type="text"
+                  required
+                  value={newStyleLabel}
+                  onChange={(e) => {
+                    const label = e.target.value;
+                    setNewStyleLabel(label);
+                    setNewStyleValue(slugifyDesignName(label));
+                  }}
+                  placeholder="Contoh: Style Sunda"
+                />
+              </Field>
+              <Field label="Kode/slug" required>
+                <Input
+                  type="text"
+                  required
+                  value={newStyleValue}
+                  onChange={(e) =>
+                    setNewStyleValue(slugifyDesignName(e.target.value))
+                  }
+                  placeholder="style-sunda"
+                />
+              </Field>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Field label="Grup (opsional)">
+                  <Input
+                    type="text"
+                    value={newStyleGroup}
+                    onChange={(e) => setNewStyleGroup(e.target.value)}
+                    placeholder="Contoh: Daerah"
+                  />
+                </Field>
+              </div>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                loading={pending}
+                disabled={!newStyleLabel.trim() || !newStyleValue.trim()}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tambah gaya</span>
+              </Button>
+            </div>
+          </form>
+
+          <div className="space-y-2">
+            <p className="text-[12px] font-medium text-[var(--adm-text-muted)]">
+              Daftar gaya saat ini ({availableStyles.length})
+            </p>
+            <ul className="max-h-[260px] divide-y divide-[var(--adm-border)] overflow-y-auto rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)]">
+              {availableStyles.map((st) => {
+                const count = styleUsageCounts.get(st.value) ?? 0;
+                const canDelete = availableStyles.length > 1 && count === 0;
+                return (
+                  <li
+                    key={st.value}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[13px] font-medium text-[var(--adm-text)]">
+                          {st.label}
+                        </span>
+                        {st.group ? (
+                          <Badge tone="neutral">{st.group}</Badge>
+                        ) : null}
+                      </div>
+                      <p className="text-[12px] text-[var(--adm-text-muted)]">
+                        {st.value} · {count} desain
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={pending || !canDelete}
+                      title={
+                        count > 0
+                          ? `Masih dipakai oleh ${count} desain`
+                          : availableStyles.length <= 1
+                            ? "Minimal harus ada 1 gaya"
+                            : `Hapus gaya ${st.label}`
+                      }
+                      aria-label={`Hapus gaya ${st.label}`}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await deleteCatalogStyleAction(st.value);
+                          onNotify(res);
+                        })
+                      }
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface)] text-[var(--adm-text-muted)] transition-colors hover:border-[var(--adm-danger-border)] hover:bg-[var(--adm-danger-bg)] hover:text-[var(--adm-danger)] disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmResetPrices}
+        onClose={() => setConfirmResetPrices(false)}
+        loading={pending}
+        danger={false}
+        title="Refresh semua harga ke harga paket?"
+        description={`Semua promo pada ${productsNeedingPriceReset.length} desain akan dinonaktifkan/dihapus, dan harga awal akan disesuaikan ke harga paket: Classic Teks Rp69.000, Classic Foto Rp129.000, Premium Rp159.000, Custom Rp350.000.`}
+        confirmLabel="Ya, refresh harga"
+        onConfirm={() => {
+          startTransition(async () => {
+            const res = await resetAllProductPricesAction();
+            setConfirmResetPrices(false);
+            onNotify(res);
+          });
+        }}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}

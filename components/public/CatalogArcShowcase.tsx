@@ -343,7 +343,9 @@ export function CatalogArcShowcase({
                       className={`absolute top-3 left-3 rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider shadow-sm ${
                         promoActive
                           ? "bg-accent text-white"
-                          : "bg-deep text-ice"
+                          : autoBadges.get(product.id)?.kind === "new"
+                            ? "border border-[#A27A41]/60 bg-[#1C4D3C] text-[#F7E7C4]"
+                            : "bg-deep text-ice"
                       }`}
                     >
                       {badgeLabel}
