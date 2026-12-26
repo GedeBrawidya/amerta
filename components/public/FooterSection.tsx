@@ -6,8 +6,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import type { SiteSettings } from "@/lib/types";
-import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
+import {
+  getGeneralWhatsAppUrl,
+  normalizeWhatsAppNumber,
+} from "@/lib/whatsapp";
 
 interface FooterSectionProps {
   settings: SiteSettings;
@@ -25,7 +29,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const waUrl = getGeneralWhatsAppUrl(settings);
-  const logoSrc = settings.footer_logo_url || settings.logo_url;
+  const logoSrc = BRAND_LOGOS.darkTransparent;
 
   const handleBackToTopHome = () => {
     window.dispatchEvent(new CustomEvent("amerta:back-to-home"));
@@ -101,21 +105,15 @@ export function FooterSection({ settings }: FooterSectionProps) {
         <div className="grid grid-cols-1 gap-10 border-b border-ice/20 py-12 sm:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <Link href="/" className="inline-flex items-center gap-3">
-              {logoSrc ? (
-                <div className="relative h-14 w-44 overflow-hidden rounded-[2px] sm:h-16 sm:w-48">
-                  <Image
-                    src={logoSrc}
-                    alt={settings.brand_name || "Elve"}
-                    fill
-                    sizes="192px"
-                    className="object-contain object-left"
-                  />
-                </div>
-              ) : settings.brand_name?.trim() ? (
-                <span className="font-serif text-2xl font-medium tracking-tight text-white">
-                  {settings.brand_name}
-                </span>
-              ) : null}
+              <div className="relative h-14 w-44 overflow-hidden rounded-[2px] sm:h-16 sm:w-48">
+                <Image
+                  src={logoSrc}
+                  alt={BRAND_NAME}
+                  fill
+                  sizes="192px"
+                  className="object-contain object-left"
+                />
+              </div>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-ice/75">
               {settings.tagline}
@@ -153,7 +151,7 @@ export function FooterSection({ settings }: FooterSectionProps) {
                   className="inline-flex items-center gap-2.5 hover:text-ice transition-colors"
                 >
                   <MessageCircle className="h-4 w-4 text-ice" aria-hidden="true" />
-                  <span>+{settings.whatsapp_number}</span>
+                  <span>+{normalizeWhatsAppNumber(settings.whatsapp_number)}</span>
                 </a>
               </li>
               <li>

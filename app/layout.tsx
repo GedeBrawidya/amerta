@@ -14,7 +14,9 @@ import {
 } from "next/font/google";
 import Script from "next/script";
 import type { CSSProperties } from "react";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import { getPublicSiteBundle } from "@/lib/db/repository";
+import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import "./globals.css";
 
 const bodoni = Bodoni_Moda({
@@ -90,7 +92,7 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublicSiteBundle();
-  const brandName = settings.brand_name?.trim() || "Elve";
+  const brandName = BRAND_NAME;
   const title = `${brandName} — Jasa Undangan Pernikahan Digital`;
   const description = settings.hero_subheadline || settings.tagline;
 
@@ -111,12 +113,11 @@ export async function generateMetadata(): Promise<Metadata> {
       "undangan adat bali",
       brandName,
     ],
-    icons: settings.favicon_url
-      ? {
-          icon: settings.favicon_url,
-          shortcut: settings.favicon_url,
-        }
-      : undefined,
+    icons: {
+      icon: BRAND_LOGOS.darkSquare,
+      shortcut: BRAND_LOGOS.darkSquare,
+      apple: BRAND_LOGOS.darkSquare,
+    },
     openGraph: {
       type: "website",
       locale: "id_ID",
@@ -147,14 +148,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { settings } = await getPublicSiteBundle();
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-  const rawAccent = settings.accent_color?.trim();
-  const isLegacyBlue =
-    !rawAccent ||
-    rawAccent.toLowerCase() === "#3282b8" ||
-    rawAccent.toLowerCase() === "#0f4c75";
-
   const styleVars = {
-    "--amerta-accent": isLegacyBlue ? "#A27A41" : rawAccent,
+    "--amerta-accent": "#A27A41",
   } as CSSProperties;
 
   return (
@@ -166,14 +161,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen flex flex-col bg-paper text-midnight selection:bg-ice selection:text-midnight">
         <BrandSettingsProvider
           value={{
-            brandName: settings.brand_name?.trim() || "Elve",
-            logoUrl: settings.logo_url?.trim() || null,
-            footerLogoUrl: settings.footer_logo_url?.trim() || null,
-            faviconUrl: settings.favicon_url?.trim() || null,
+            brandName: BRAND_NAME,
+            logoUrl: BRAND_LOGOS.lightTransparent,
+            footerLogoUrl: BRAND_LOGOS.darkTransparent,
+            faviconUrl: BRAND_LOGOS.darkSquare,
             instagramUrl: settings.instagram_url?.trim() || null,
-            whatsappUrl: settings.whatsapp_number?.trim()
-              ? `https://wa.me/${settings.whatsapp_number.replace(/\D/g, "")}`
-              : null,
+            whatsappUrl: getGeneralWhatsAppUrl(settings),
           }}
         >
           {children}

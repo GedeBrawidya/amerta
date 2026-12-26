@@ -63,11 +63,6 @@ async function main() {
     .insert(siteSettings)
     .values({
       id: "default",
-      brandName: s.brand_name,
-      logoUrl: s.logo_url,
-      footerLogoUrl: s.footer_logo_url,
-      faviconUrl: s.favicon_url,
-      accentColor: s.accent_color,
       tagline: s.tagline,
       heroType: s.hero_type,
       heroMediaUrl: s.hero_media_url,
@@ -92,11 +87,6 @@ async function main() {
     .onConflictDoUpdate({
       target: siteSettings.id,
       set: {
-        brandName: s.brand_name,
-        logoUrl: s.logo_url,
-        footerLogoUrl: s.footer_logo_url,
-        faviconUrl: s.favicon_url,
-        accentColor: s.accent_color,
         tagline: s.tagline,
         heroType: s.hero_type,
         heroMediaUrl: s.hero_media_url,

@@ -10,11 +10,6 @@ import type { KeunggulanItem, ProductMedia, ProductStyle } from "../types";
 
 export const siteSettings = pgTable("site_settings", {
   id: text("id").primaryKey().default("default"),
-  brandName: text("brand_name").notNull(),
-  logoUrl: text("logo_url"),
-  footerLogoUrl: text("footer_logo_url"),
-  faviconUrl: text("favicon_url"),
-  accentColor: text("accent_color").notNull().default("#3282B8"),
   tagline: text("tagline").notNull(),
   heroType: text("hero_type").notNull().default("image"),
   heroMediaUrl: text("hero_media_url").notNull(),

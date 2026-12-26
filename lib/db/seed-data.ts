@@ -8,11 +8,6 @@ import type {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: "default",
-  brand_name: "Elve",
-  logo_url: null,
-  footer_logo_url: null,
-  favicon_url: null,
-  accent_color: "#A27A41",
   tagline:
     "Undangan pernikahan digital yang tenang, berkelas, dan sepenuhnya milik Anda.",
   hero_type: "video",
@@ -22,14 +17,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hero_subheadline:
     "Koleksi undangan pernikahan digital bernuansa editorial & adat Nusantara. Siap dibagikan dalam 10 menit, aktif mulai 4 bulan, mulai Rp69rb.",
   hero_scroll_label: "Scroll untuk lihat",
-  whatsapp_number: "6281234567890",
+  whatsapp_number: "6285190044083",
   cta_navbar_text: "Pesan via WhatsApp",
   cta_footer_text: "Buat Undangan",
   cta_modal_text: "Pesan",
   wa_template_general:
-    "Halo Elve, aku tertarik membuat undangan pernikahan.",
+    "Halo Tim Elve, saya ingin berkonsultasi mengenai pembuatan undangan pernikahan digital. Mohon informasi pilihan paket dan katalognya. Terima kasih.",
   wa_template_product:
-    "Halo Elve, aku mau pesan desain *[nama desain]* (Rp *[harga]*).",
+    "Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *[nama desain]* (*Rp[harga]*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.",
   keunggulan_items: [
     {
       key: "harga",
@@ -61,8 +56,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     },
   ],
   footer_cta_title: "Siap membuat hari bahagiamu tak terlupakan?",
-  instagram_url: "https://instagram.com/byelve.id",
-  email: "halo@byelve.id",
+  instagram_url: "https://instagram.com/halo.elve",
+  email: "halo.elve@gmail.com",
   service_hours: "Setiap hari, 09.00 – 21.00 WIB",
   copyright_text: "© 2026 Elve. Seluruh hak cipta dilindungi.",
   updated_at: "2026-12-01T09:00:00.000Z",
@@ -515,10 +510,10 @@ export const DEFAULT_FAQS: FaqItem[] = [
 export const DEFAULT_LOGS: AdminLogItem[] = [
   {
     id: "log-1",
-    actor_email: "system@amerta.id",
+    actor_email: "system@byelve.id",
     action: "SEED",
     entity_type: "system",
-    entity_label: "Inisialisasi katalog awal Elve (3 desain, 4 review, 8 FAQ)",
+    entity_label: "Inisialisasi katalog awal Elve (7 desain, 4 review, 8 FAQ)",
     created_at: "2026-12-01T09:00:00.000Z",
   },
 ];

@@ -14,6 +14,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
+import { BRAND_LOGOS } from "@/lib/brand";
 import {
   loginAdminAction,
   requestPasswordResetAction,
@@ -24,7 +25,7 @@ interface AdminLoginClientProps {
   brandName: string;
   tagline: string;
   heroImageUrl: string;
-  logoUrl: string | null;
+  logoUrl?: string | null;
   expired: boolean;
   supabaseConfigured: boolean;
   isDev: boolean;
@@ -34,7 +35,7 @@ export function AdminLoginClient({
   brandName,
   tagline,
   heroImageUrl,
-  logoUrl,
+  logoUrl = BRAND_LOGOS.darkTransparent,
   expired,
   supabaseConfigured,
   isDev,
@@ -218,7 +219,7 @@ export function AdminLoginClient({
                     inputMode="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@amerta.id"
+                    placeholder="admin@byelve.id"
                     aria-invalid={Boolean(state && !state.ok)}
                     className="login-dark-input min-h-[48px] w-full rounded-full border border-ice/25 bg-[#132f25] pr-4 pl-11 text-base text-white placeholder:text-ice/45 transition focus:border-accent focus:bg-[#173a2e] focus:outline-none focus:ring-2 focus:ring-accent/35 md:text-sm"
                   />
@@ -320,8 +321,8 @@ export function AdminLoginClient({
               {!supabaseConfigured && isDev ? (
                 <div className="rounded-2xl border border-ice/15 bg-white/[0.04] px-4 py-2.5 text-[11px] leading-relaxed text-ice/75">
                   Mode Dev Lokal ·{" "}
-                  <code className="text-white">admin@amerta.id</code> /{" "}
-                  <code className="text-white">amerta2026</code>
+                  <code className="text-white">admin@byelve.id</code> /{" "}
+                  <code className="text-white">elve2026</code>
                 </div>
               ) : null}
             </form>
@@ -346,7 +347,7 @@ export function AdminLoginClient({
                     inputMode="email"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
-                    placeholder="admin@amerta.id"
+                    placeholder="admin@byelve.id"
                     className="login-dark-input min-h-[48px] w-full rounded-full border border-ice/25 bg-[#132f25] pr-4 pl-11 text-base text-white placeholder:text-ice/45 transition focus:border-accent focus:bg-[#173a2e] focus:outline-none focus:ring-2 focus:ring-accent/35 md:text-sm"
                   />
                 </div>

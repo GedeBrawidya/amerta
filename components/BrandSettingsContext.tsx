@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { createContext, useContext, type ReactNode } from "react";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 
 export interface BrandSettingsContextValue {
   brandName: string;
@@ -13,10 +14,10 @@ export interface BrandSettingsContextValue {
 }
 
 const DEFAULT_BRAND_CONTEXT: BrandSettingsContextValue = {
-  brandName: "Elve",
-  logoUrl: null,
-  footerLogoUrl: null,
-  faviconUrl: null,
+  brandName: BRAND_NAME,
+  logoUrl: BRAND_LOGOS.lightTransparent,
+  footerLogoUrl: BRAND_LOGOS.darkTransparent,
+  faviconUrl: BRAND_LOGOS.darkSquare,
   instagramUrl: null,
   whatsappUrl: null,
 };

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminLoginClient } from "@/components/admin/AdminLoginClient";
 import { getAdminSession } from "@/lib/auth/session";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 import { isSupabaseConfigured } from "@/lib/db/supabase-server";
 
@@ -23,17 +24,12 @@ async function LoginContent({
 
   const heroImageUrl =
     bundle.settings.hero_poster_url?.trim() || "/images/hero-amerta.jpg";
-  const logoUrl =
-    bundle.settings.footer_logo_url?.trim() ||
-    bundle.settings.logo_url?.trim() ||
-    null;
-
   return (
     <AdminLoginClient
-      brandName={bundle.settings.brand_name?.trim() || "Elve"}
+      brandName={BRAND_NAME}
       tagline={bundle.settings.tagline?.trim() || ""}
       heroImageUrl={heroImageUrl}
-      logoUrl={logoUrl}
+      logoUrl={BRAND_LOGOS.darkTransparent}
       expired={isExpired}
       supabaseConfigured={isSupabaseConfigured()}
       isDev={process.env.NODE_ENV !== "production"}

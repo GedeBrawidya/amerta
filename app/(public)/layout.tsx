@@ -3,6 +3,7 @@ import { FooterSection } from "@/components/public/FooterSection";
 import { Navbar } from "@/components/public/Navbar";
 import { PublicMotionRoot } from "@/components/public/PublicMotionRoot";
 import { SiteVisitTracker } from "@/components/public/SiteVisitTracker";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 
 export default async function PublicLayout({
@@ -12,13 +13,10 @@ export default async function PublicLayout({
 }) {
   const { settings } = await getPublicSiteBundle();
 
-  const transitionLogoUrl =
-    settings.footer_logo_url?.trim() || settings.logo_url?.trim() || null;
-
   return (
     <PublicMotionRoot
-      logoUrl={transitionLogoUrl}
-      brandName={settings.brand_name?.trim() || "Elve"}
+      logoUrl={BRAND_LOGOS.darkTransparent}
+      brandName={BRAND_NAME}
     >
       <div className="flex min-h-screen flex-col">
         <SiteVisitTracker />

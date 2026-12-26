@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import type { SiteSettings } from "@/lib/types";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
@@ -152,10 +153,9 @@ export function Navbar({ settings }: NavbarProps) {
 
   const waUrl = getGeneralWhatsAppUrl(settings);
   const isLightText = headerTheme === "dark";
-  const activeLogoSrc =
-    isLightText && settings.footer_logo_url
-      ? settings.footer_logo_url
-      : settings.logo_url;
+  const activeLogoSrc = isLightText
+    ? BRAND_LOGOS.darkTransparent
+    : BRAND_LOGOS.lightTransparent;
 
   return (
     <>
@@ -172,22 +172,16 @@ export function Navbar({ settings }: NavbarProps) {
             onClick={() => setDrawerOpen(false)}
             className="pointer-events-auto inline-flex items-center gap-2.5 rounded-[2px] py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {activeLogoSrc ? (
-              <div className="relative h-9 w-24 overflow-hidden rounded-[2px] sm:h-10 sm:w-28">
-                <Image
-                  key={activeLogoSrc}
-                  src={activeLogoSrc}
-                  alt={settings.brand_name || "Elve"}
-                  fill
-                  sizes="112px"
-                  className="object-contain object-left"
-                />
-              </div>
-            ) : settings.brand_name?.trim() ? (
-              <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em]">
-                {settings.brand_name}
-              </span>
-            ) : null}
+            <div className="relative h-9 w-24 overflow-hidden rounded-[2px] sm:h-10 sm:w-28">
+              <Image
+                key={activeLogoSrc}
+                src={activeLogoSrc}
+                alt={BRAND_NAME}
+                fill
+                sizes="112px"
+                className="object-contain object-left"
+              />
+            </div>
           </Link>
 
           {/* Right Group: Desktop Nav + Pill WhatsApp CTA + 52x52 Sharp MENU Button */}
@@ -290,21 +284,15 @@ export function Navbar({ settings }: NavbarProps) {
                 onClick={() => setDrawerOpen(false)}
                 className="inline-flex items-center gap-2.5 rounded-[2px] py-1"
               >
-                {settings.footer_logo_url || settings.logo_url ? (
-                  <div className="relative h-9 w-24 overflow-hidden rounded-[2px]">
-                    <Image
-                      src={settings.footer_logo_url || settings.logo_url || ""}
-                      alt={settings.brand_name || "Elve"}
-                      fill
-                      sizes="96px"
-                      className="object-contain object-left"
-                    />
-                  </div>
-                ) : settings.brand_name?.trim() ? (
-                  <span className="font-sans text-[1.125rem] font-semibold tracking-[-0.02em] text-white">
-                    {settings.brand_name}
-                  </span>
-                ) : null}
+                <div className="relative h-9 w-24 overflow-hidden rounded-[2px]">
+                  <Image
+                    src={BRAND_LOGOS.darkTransparent}
+                    alt={BRAND_NAME}
+                    fill
+                    sizes="96px"
+                    className="object-contain object-left"
+                  />
+                </div>
               </Link>
 
               <button

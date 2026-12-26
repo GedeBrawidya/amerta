@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import { useBrandSettings } from "@/components/BrandSettingsContext";
 
 export interface AmertaWatermarkTheme {
@@ -20,8 +21,12 @@ interface AmertaWatermarkFooterProps {
   message?: string;
 }
 
-const DEFAULT_INSTAGRAM = "https://instagram.com/byelve.id";
-const DEFAULT_WHATSAPP = "https://wa.me/6281234567890";
+const DEFAULT_INSTAGRAM = "https://instagram.com/halo.elve";
+const DEFAULT_WHATSAPP =
+  "https://wa.me/6285190044083?text=" +
+  encodeURIComponent(
+    "Halo Tim Elve, saya melihat undangan digital By Elve dan ingin berkonsultasi mengenai pembuatan undangan pernikahan digital. Terima kasih."
+  );
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -52,9 +57,9 @@ export function AmertaWatermarkFooter({
   const brand = useBrandSettings();
   const isDark = theme.isDark ?? true;
   const logoSrc = isDark
-    ? brand.footerLogoUrl || brand.logoUrl
-    : brand.logoUrl || brand.footerLogoUrl;
-  const brandLabel = brand.brandName || "Elve";
+    ? BRAND_LOGOS.darkTransparent
+    : BRAND_LOGOS.lightTransparent;
+  const brandLabel = BRAND_NAME;
   const resolvedInstagram =
     instagramUrl || brand.instagramUrl || DEFAULT_INSTAGRAM;
   const resolvedWhatsapp =

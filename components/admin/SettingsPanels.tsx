@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useEffect, useState, useTransition } from "react";
 import {
   resetSettingsSectionAction,
-  updateBrandSettingsAction,
   updateCtaSettingsAction,
   updateFooterSettingsAction,
   updateHeroSettingsAction,
@@ -27,17 +26,10 @@ import {
 
 interface SettingsPanelProps {
   settings: SiteSettings;
-  section: "brand" | "hero" | "cta" | "keunggulan" | "footer";
+  section: "hero" | "cta" | "keunggulan" | "footer";
   onNotify: (res: ActionResult) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
-
-const AMERTA_ACCENT_PRESETS = [
-  { hex: "#A27A41", label: "Champagne Gold" },
-  { hex: "#1C4D3C", label: "Emerald" },
-  { hex: "#768772", label: "Sage" },
-  { hex: "#092119", label: "Obsidian Green" },
-];
 
 export function SettingsPanels({
   settings,
@@ -48,15 +40,6 @@ export function SettingsPanels({
   const [pending, startTransition] = useTransition();
   const [confirmReset, setConfirmReset] = useState(false);
   const [mobilePane, setMobilePane] = useState<"form" | "preview">("form");
-
-  // Brand
-  const [brandName, setBrandName] = useState(settings.brand_name);
-  const [logoUrl, setLogoUrl] = useState(settings.logo_url ?? "");
-  const [footerLogoUrl, setFooterLogoUrl] = useState(
-    settings.footer_logo_url ?? ""
-  );
-  const [faviconUrl, setFaviconUrl] = useState(settings.favicon_url ?? "");
-  const [accentColor, setAccentColor] = useState(settings.accent_color);
 
   // Hero
   const [heroType, setHeroType] = useState<"image" | "video">(
@@ -95,12 +78,6 @@ export function SettingsPanels({
   const [serviceHours, setServiceHours] = useState(settings.service_hours);
   const [copyrightText, setCopyrightText] = useState(settings.copyright_text);
 
-  const isBrandDirty =
-    brandName !== settings.brand_name ||
-    logoUrl !== (settings.logo_url ?? "") ||
-    footerLogoUrl !== (settings.footer_logo_url ?? "") ||
-    faviconUrl !== (settings.favicon_url ?? "") ||
-    accentColor !== settings.accent_color;
   const isHeroDirty =
     heroType !== settings.hero_type ||
     heroMediaUrl !== settings.hero_media_url ||
@@ -126,15 +103,13 @@ export function SettingsPanels({
     copyrightText !== settings.copyright_text;
 
   const isDirty =
-    section === "brand"
-      ? isBrandDirty
-      : section === "hero"
-        ? isHeroDirty
-        : section === "cta"
-          ? isCtaDirty
-          : section === "keunggulan"
-            ? isKeunggulanDirty
-            : isFooterDirty;
+    section === "hero"
+      ? isHeroDirty
+      : section === "cta"
+        ? isCtaDirty
+        : section === "keunggulan"
+          ? isKeunggulanDirty
+          : isFooterDirty;
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -142,13 +117,7 @@ export function SettingsPanels({
   }, [isDirty, onDirtyChange]);
 
   const resetLocalToSaved = () => {
-    if (section === "brand") {
-      setBrandName(settings.brand_name);
-      setLogoUrl(settings.logo_url ?? "");
-      setFooterLogoUrl(settings.footer_logo_url ?? "");
-      setFaviconUrl(settings.favicon_url ?? "");
-      setAccentColor(settings.accent_color);
-    } else if (section === "hero") {
+    if (section === "hero") {
       setHeroType(
         isSupportedVideoUrl(settings.hero_media_url) ? "video" : "image"
       );
@@ -203,15 +172,7 @@ export function SettingsPanels({
     e.preventDefault();
     startTransition(async () => {
       let res: ActionResult;
-      if (section === "brand") {
-        res = await updateBrandSettingsAction({
-          brand_name: brandName,
-          logo_url: logoUrl || null,
-          footer_logo_url: footerLogoUrl || null,
-          favicon_url: faviconUrl || null,
-          accent_color: accentColor,
-        });
-      } else if (section === "hero") {
+      if (section === "hero") {
         res = await updateHeroSettingsAction({
           hero_type: heroType,
           hero_media_url: heroMediaUrl,
@@ -279,84 +240,6 @@ export function SettingsPanels({
               mobilePane === "preview" ? "hidden lg:block" : ""
             }`}
           >
-            {section === "brand" ? (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field label="Nama brand" required>
-                    <Input
-                      type="text"
-                      required
-                      value={brandName}
-                      onChange={(e) => setBrandName(e.target.value)}
-                    />
-                  </Field>
-                  <Field label="Warna aksen utama">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={
-                          /^#[0-9A-Fa-f]{6}$/.test(accentColor)
-                            ? accentColor
-                            : "#A27A41"
-                        }
-                        onChange={(e) =>
-                          setAccentColor(e.target.value.toUpperCase())
-                        }
-                        aria-label="Pilih warna aksen"
-                        className="h-10 w-11 cursor-pointer rounded-[6px] border border-[var(--adm-border-strong)] bg-[var(--adm-surface)] p-1"
-                      />
-                      <Input
-                        type="text"
-                        value={accentColor}
-                        onChange={(e) => setAccentColor(e.target.value)}
-                        placeholder="#A27A41"
-                      />
-                    </div>
-                  </Field>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {AMERTA_ACCENT_PRESETS.map((preset) => (
-                    <button
-                      key={preset.hex}
-                      type="button"
-                      onClick={() => setAccentColor(preset.hex)}
-                      className={`inline-flex h-8 items-center gap-2 rounded-[6px] border px-2.5 text-[12px] font-medium transition-colors ${
-                        accentColor.toUpperCase() === preset.hex
-                          ? "border-[var(--adm-primary)] bg-[var(--adm-surface)] text-[var(--adm-text)]"
-                          : "border-[var(--adm-border)] bg-[var(--adm-surface)] text-[var(--adm-text-muted)] hover:border-[var(--adm-border-strong)]"
-                      }`}
-                    >
-                      <span
-                        className="h-3 w-3 rounded-[3px] border border-black/10"
-                        style={{ backgroundColor: preset.hex }}
-                      />
-                      <span>{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <ImageUploadField
-                  label="Logo navbar"
-                  value={logoUrl}
-                  onChange={setLogoUrl}
-                  folder="brand"
-                />
-                <ImageUploadField
-                  label="Logo footer"
-                  value={footerLogoUrl}
-                  onChange={setFooterLogoUrl}
-                  folder="brand"
-                />
-                <ImageUploadField
-                  label="Favicon"
-                  value={faviconUrl}
-                  onChange={setFaviconUrl}
-                  folder="brand"
-                />
-              </>
-            ) : null}
-
             {section === "hero" ? (
               <>
                 <Field label="Tipe media hero">
@@ -468,7 +351,7 @@ export function SettingsPanels({
                       required
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
-                      placeholder="6281234567890"
+                      placeholder="6285190044083"
                     />
                   </Field>
                   <Field label="Teks tombol navbar" required>
@@ -503,7 +386,7 @@ export function SettingsPanels({
                     required
                     value={waGeneral}
                     onChange={(e) => setWaGeneral(e.target.value)}
-                    placeholder="Halo, saya tertarik dengan undangan digital..."
+                    placeholder="Halo Tim Elve, saya ingin berkonsultasi mengenai pembuatan undangan pernikahan digital. Mohon informasi pilihan paket dan katalognya. Terima kasih."
                   />
                 </Field>
                 <Field label="Template pesan produk" required>
@@ -512,7 +395,7 @@ export function SettingsPanels({
                     required
                     value={waProduct}
                     onChange={(e) => setWaProduct(e.target.value)}
-                    placeholder="Halo, saya tertarik desain [nama desain] seharga [harga]"
+                    placeholder="Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *[nama desain]* (*Rp[harga]*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih."
                   />
                 </Field>
               </>
@@ -667,41 +550,6 @@ export function SettingsPanels({
               <p className="text-[13px] font-semibold text-[var(--adm-text)]">
                 Preview
               </p>
-
-              {section === "brand" ? (
-                <div className="space-y-4 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5">
-                  <div className="flex items-center gap-3">
-                    {logoUrl ? (
-                      <div className="relative h-10 w-24">
-                        <Image
-                          src={logoUrl}
-                          alt={brandName}
-                          fill
-                          unoptimized
-                          className="object-contain object-left"
-                        />
-                      </div>
-                    ) : (
-                      <span className="font-serif text-[22px] font-semibold text-[var(--adm-text)]">
-                        {brandName || "Nama brand"}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 border-t border-[var(--adm-border)] pt-3">
-                    <span
-                      className="h-6 w-6 rounded-[4px] border border-black/10"
-                      style={{
-                        backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(accentColor)
-                          ? accentColor
-                          : "#A27A41",
-                      }}
-                    />
-                    <span className="text-[13px] text-[var(--adm-text-muted)]">
-                      Aksen aktif: {accentColor}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
 
               {section === "hero" ? (
                 <div className="relative aspect-[16/10] overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[#092119] text-white">
