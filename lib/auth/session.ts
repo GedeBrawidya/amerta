@@ -21,20 +21,20 @@ export interface AdminSession {
   provider: "supabase" | "local";
 }
 
-function constantTimeEquals(a: string, b: string): boolean {
+export function constantTimeEquals(a: string, b: string): boolean {
   const hashA = createHash("sha256").update(a, "utf8").digest();
   const hashB = createHash("sha256").update(b, "utf8").digest();
   return timingSafeEqual(hashA, hashB);
 }
 
 function getLocalAdminCredentials(): { email: string; password: string } | null {
-  const email = process.env.ADMIN_EMAIL || "admin@amerta.id";
+  const email = process.env.ADMIN_EMAIL || "admin@byelve.id";
   const envPassword = process.env.ADMIN_PASSWORD;
   if (envPassword) {
     return { email, password: envPassword };
   }
   if (process.env.NODE_ENV !== "production") {
-    return { email, password: "amerta2026" };
+    return { email, password: "elve2026" };
   }
   return null;
 }
@@ -43,11 +43,16 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   await connection();
   const cookieStore = await cookies();
 
-  // Check inactivity expiry first
+  // Check inactivity expiry first (also reject malformed or future-spoofed timestamps)
   const lastActiveRaw = cookieStore.get(LAST_ACTIVE_COOKIE)?.value;
   if (lastActiveRaw) {
     const lastActive = Number(lastActiveRaw);
-    if (!Number.isNaN(lastActive) && Date.now() - lastActive > INACTIVITY_TIMEOUT_MS) {
+    const now = Date.now();
+    if (
+      Number.isNaN(lastActive) ||
+      now - lastActive > INACTIVITY_TIMEOUT_MS ||
+      lastActive > now + 60_000
+    ) {
       return null;
     }
   }

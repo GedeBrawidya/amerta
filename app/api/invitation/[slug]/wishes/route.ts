@@ -5,6 +5,7 @@ import {
   getClientSubmissionBySlug,
   listInvitationWishesBySlug,
 } from "@/lib/db/repository";
+import { getDeviceCookieName } from "@/lib/private-link";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const createWishSchema = z.object({
@@ -39,6 +40,26 @@ export async function GET(
       { ok: false, error: "Undangan tidak ditemukan." },
       { status: 404 }
     );
+  }
+
+  // Protect guest wishes on private-link invitations unless caller has a bound device cookie or valid guest token
+  if (submission.is_private_link) {
+    const tokenParam = (req.nextUrl.searchParams.get("p") ?? "").trim();
+    const cookieDeviceId = req.cookies.get(getDeviceCookieName(slug))?.value?.trim();
+    const hasValidToken =
+      Boolean(tokenParam) &&
+      (submission.guests ?? []).some((g) => g.access_token === tokenParam);
+    const hasBoundCookie =
+      Boolean(cookieDeviceId) &&
+      (submission.guests ?? []).some((g) =>
+        (g.bound_devices ?? []).some((d) => d.device_id === cookieDeviceId)
+      );
+    if (!hasValidToken && !hasBoundCookie) {
+      return NextResponse.json(
+        { ok: false, error: "Akses privat diperlukan." },
+        { status: 403 }
+      );
+    }
   }
 
   const wishes = await listInvitationWishesBySlug(slug, 200);

@@ -1,12 +1,14 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { getAdminSession } from "@/lib/auth/session";
+import { constantTimeEquals, getAdminSession } from "@/lib/auth/session";
 import { PUBLIC_CACHE_TAG } from "@/lib/db/repository";
 
 export async function POST(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET;
   const authHeader = request.headers.get("x-revalidate-secret");
-  const hasValidSecret = Boolean(secret && authHeader && authHeader === secret);
+  const hasValidSecret = Boolean(
+    secret && authHeader && constantTimeEquals(authHeader, secret)
+  );
 
   if (!hasValidSecret) {
     const session = await getAdminSession();

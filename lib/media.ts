@@ -102,5 +102,18 @@ export function parseVideoUrl(
 
 export function isValidMediaPathOrUrl(val: string): boolean {
   if (!val) return false;
-  return val.startsWith("/") || /^https?:\/\//i.test(val);
+  // Disallow protocol-relative URLs (`//evil.com`) and dangerous schemes (`javascript:`, `data:`)
+  return /^\/(?!\/)/.test(val) || /^https?:\/\//i.test(val);
+}
+
+export function sanitizeSafeHttpUrl(
+  raw: string,
+  maxLen = 1000
+): string {
+  const trimmed = raw.trim().slice(0, maxLen);
+  if (!trimmed) return "";
+  if (/^\/(?!\/)/.test(trimmed) || /^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return "";
 }

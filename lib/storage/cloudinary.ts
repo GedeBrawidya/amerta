@@ -103,12 +103,21 @@ export function collectCloudinaryUrls(value: unknown): string[] {
 /**
  * Best-effort deletion of a single asset from Cloudinary by URL.
  */
-export async function deleteCloudinaryUrl(url: string): Promise<boolean> {
+export async function deleteCloudinaryUrl(
+  url: string,
+  allowedFolderPrefix?: string
+): Promise<boolean> {
   const config = getCloudinaryConfig();
   if (!config) return false;
 
   const asset = extractCloudinaryAsset(url);
   if (!asset) return false;
+  if (
+    allowedFolderPrefix &&
+    !asset.publicId.startsWith(allowedFolderPrefix)
+  ) {
+    return false;
+  }
 
   const timestamp = Math.floor(Date.now() / 1000);
   const paramsToSign = `public_id=${asset.publicId}&timestamp=${timestamp}${config.apiSecret}`;
@@ -141,13 +150,16 @@ export async function deleteCloudinaryUrl(url: string): Promise<boolean> {
  * Best-effort deletion of multiple Cloudinary URLs in parallel.
  */
 export async function deleteCloudinaryUrls(
-  urls: Iterable<string>
+  urls: Iterable<string>,
+  allowedFolderPrefix?: string
 ): Promise<void> {
   const unique = [
     ...new Set([...urls].filter((u) => u && u.includes("res.cloudinary.com"))),
   ];
   if (unique.length === 0) return;
-  await Promise.allSettled(unique.map((u) => deleteCloudinaryUrl(u)));
+  await Promise.allSettled(
+    unique.map((u) => deleteCloudinaryUrl(u, allowedFolderPrefix))
+  );
 }
 
 /**
@@ -155,12 +167,13 @@ export async function deleteCloudinaryUrls(
  */
 export async function deleteRemovedCloudinaryUrls(
   previousUrls: Iterable<string>,
-  nextUrls: Iterable<string>
+  nextUrls: Iterable<string>,
+  allowedFolderPrefix?: string
 ): Promise<void> {
   const keep = new Set([...nextUrls].filter(Boolean));
   const removed = [...new Set([...previousUrls].filter((u) => u && !keep.has(u)))];
   if (removed.length === 0) return;
-  await deleteCloudinaryUrls(removed);
+  await deleteCloudinaryUrls(removed, allowedFolderPrefix);
 }
 
 /**

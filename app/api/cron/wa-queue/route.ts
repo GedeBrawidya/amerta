@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { constantTimeEquals } from "@/lib/auth/session";
 import { processDueWaJobs } from "@/lib/wa-queue";
 
 function isAuthorized(req: NextRequest): boolean {
@@ -10,13 +11,16 @@ function isAuthorized(req: NextRequest): boolean {
   }
   const auth = req.headers.get("authorization") ?? "";
   const headerSecret = req.headers.get("x-queue-secret") ?? "";
-  if (auth === `Bearer ${secret}` || headerSecret === secret) {
+  if (
+    (auth && constantTimeEquals(auth, `Bearer ${secret}`)) ||
+    (headerSecret && constantTimeEquals(headerSecret, secret))
+  ) {
     return true;
   }
   // Only allow query param secret outside production so secrets don't leak into access logs
   if (process.env.NODE_ENV !== "production") {
     const querySecret = req.nextUrl.searchParams.get("secret") ?? "";
-    return querySecret === secret;
+    return Boolean(querySecret && constantTimeEquals(querySecret, secret));
   }
   return false;
 }

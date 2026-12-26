@@ -18,7 +18,7 @@ import { getOrCreatePendingAccessRequest } from "@/lib/access-requests";
 import {
   bindGuestDeviceAndMarkOpened,
   getClientSubmissionBySlug,
-  getRawDataBundle,
+  getPublicSiteBundle,
   incrementClientSlugOpenCount,
   listInvitationWishesBySlug,
   markGuestOpenedById,
@@ -69,7 +69,7 @@ async function ClientInvitationContent({
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const [submission, bundle, savedWishes] = await Promise.all([
     getClientSubmissionBySlug(slug),
-    getRawDataBundle(),
+    getPublicSiteBundle(),
     listInvitationWishesBySlug(slug, 200),
   ]);
 
@@ -158,16 +158,23 @@ async function ClientInvitationContent({
       cookieDeviceId &&
       boundDevices.some((d) => d.device_id === cookieDeviceId);
 
+    const isLinkPreviewBot =
+      /whatsapp|telegrambot|facebookexternalhit|twitterbot|slackbot|discordbot|linkedinbot|googlebot|bingbot/i.test(
+        userAgent
+      );
+
     if (boundDevices.length === 0) {
-      // First device opening this token — bind it server-side and mark opened_at
-      const firstDeviceId = cookieDeviceId || generateDeviceId();
-      await bindGuestDeviceAndMarkOpened({
-        slug,
-        accessToken,
-        deviceId: firstDeviceId,
-        userAgent,
-        approvedVia: "first-open",
-      });
+      // Only bind first device when opened by an actual browser with cookie or non-bot UA
+      // so WhatsApp/Telegram link-preview bots cannot hijack the guest's device slot.
+      if (!isLinkPreviewBot && cookieDeviceId) {
+        await bindGuestDeviceAndMarkOpened({
+          slug,
+          accessToken,
+          deviceId: cookieDeviceId,
+          userAgent,
+          approvedVia: "first-open",
+        });
+      }
     } else if (!isAllowedDevice) {
       // Different device than bound device(s) — lock content & show approval gate
       const allowRequests = submission.allow_access_requests ?? true;

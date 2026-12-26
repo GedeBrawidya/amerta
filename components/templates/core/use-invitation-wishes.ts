@@ -61,11 +61,18 @@ export function useInvitationWishes(opts: {
     return opts.demoFallbackEntries;
   });
 
-  // Hydrate demo localStorage or refresh live wishes asynchronously
+  const hasInitialServerWishes = Array.isArray(opts.initialServerWishes);
+
+  // Hydrate demo localStorage or refresh live wishes asynchronously (skip duplicate initial fetch when SSR already provided wishes)
   useEffect(() => {
     let active = true;
 
     if (isLiveInvitation) {
+      if (hasInitialServerWishes) {
+        return () => {
+          active = false;
+        };
+      }
       void fetch(`/api/invitation/${encodeURIComponent(slug)}/wishes`, {
         cache: "no-store",
       })
@@ -125,7 +132,7 @@ export function useInvitationWishes(opts: {
     return () => {
       active = false;
     };
-  }, [isLiveInvitation, opts.demoStorageKey, slug]);
+  }, [hasInitialServerWishes, isLiveInvitation, opts.demoStorageKey, slug]);
 
   const submitWish = useCallback(
     async (input: {

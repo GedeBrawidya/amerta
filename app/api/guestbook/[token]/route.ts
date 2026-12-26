@@ -10,10 +10,13 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ token: string }> }
 ) {
+  const { token } = await context.params;
+  const ip = getClientIp(req);
+  // Key rate limit per (IP, event-token) with venue-WiFi-friendly ceiling so multiple WO phones + Welcome TVs on 1 hotspot never 429
   const rl = checkRateLimit({
     namespace: "guestbook-poll",
-    identifier: getClientIp(req),
-    limit: 120,
+    identifier: `${ip}:${token.slice(0, 16)}`,
+    limit: 360,
     windowMs: 60_000,
   });
   if (!rl.allowed) {
@@ -23,12 +26,25 @@ export async function GET(
     );
   }
 
-  const { token } = await context.params;
   const submission = await getClientSubmissionByOperatorKey(token);
   if (!submission) {
     return NextResponse.json(
       { ok: false, error: "Not found" },
       { status: 404 }
+    );
+  }
+
+  // Lightweight conditional poll: if caller sends ?since=<lastCheckinAt> and nothing changed, skip serializing 1,000+ guests
+  const since = req.nextUrl.searchParams.get("since");
+  if (since && submission.last_checkin_at && since === submission.last_checkin_at) {
+    return NextResponse.json(
+      {
+        ok: true,
+        unchanged: true,
+        lastCheckinGuestId: submission.last_checkin_guest_id ?? null,
+        lastCheckinAt: submission.last_checkin_at,
+      },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth/session";
+import { constantTimeEquals, getAdminSession } from "@/lib/auth/session";
 import { getPgClient, isDatabaseConfigured } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/db/supabase-server";
 
@@ -9,7 +9,10 @@ function hasHealthSecret(req: NextRequest): boolean {
   if (!secret) return false;
   const auth = req.headers.get("authorization") ?? "";
   const headerSecret = req.headers.get("x-health-secret") ?? "";
-  return auth === `Bearer ${secret}` || headerSecret === secret;
+  return (
+    Boolean(auth && constantTimeEquals(auth, `Bearer ${secret}`)) ||
+    Boolean(headerSecret && constantTimeEquals(headerSecret, secret))
+  );
 }
 
 export async function GET(request: NextRequest) {

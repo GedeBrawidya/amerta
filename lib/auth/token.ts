@@ -110,7 +110,9 @@ export async function verifyAdminToken(
 ): Promise<AdminTokenPayload | null> {
   if (!token || !token.includes(".")) return null;
   try {
-    const [data, sig] = token.split(".");
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [data, sig] = parts;
     if (!data || !sig) return null;
     const enc = new TextEncoder();
     const key = await importHmacKey(getSigningSecret());

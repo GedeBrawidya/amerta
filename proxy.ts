@@ -22,10 +22,13 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
 
   const lastActiveRaw = request.cookies.get(LAST_ACTIVE_COOKIE)?.value;
+  const lastActiveNum = Number(lastActiveRaw);
+  const now = Date.now();
   const timedOut =
     Boolean(lastActiveRaw) &&
-    !Number.isNaN(Number(lastActiveRaw)) &&
-    Date.now() - Number(lastActiveRaw) > INACTIVITY_TIMEOUT_MS;
+    (Number.isNaN(lastActiveNum) ||
+      now - lastActiveNum > INACTIVITY_TIMEOUT_MS ||
+      lastActiveNum > now + 60_000);
 
   let authenticated = false;
   let response = NextResponse.next({ request: { headers } });

@@ -57,6 +57,17 @@ export async function GET(
   const status = isExpired ? "expired" : accessReq.status;
 
   if (status === "approved" && accessToken) {
+    // Verify that the provided accessToken belongs to the exact guest who requested approval (prevents cross-guest token hijack)
+    const matchedGuest = (submission.guests ?? []).find(
+      (g) => g.access_token === accessToken
+    );
+    if (!matchedGuest || matchedGuest.id !== accessReq.guest_id) {
+      return NextResponse.json(
+        { ok: false, error: "Token tamu tidak cocok dengan permintaan akses." },
+        { status: 403 }
+      );
+    }
+
     await bindGuestDeviceAndMarkOpened({
       slug,
       accessToken,

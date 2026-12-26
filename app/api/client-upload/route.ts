@@ -62,6 +62,28 @@ export async function POST(request: NextRequest) {
       file.type.toLowerCase().startsWith("audio/") ||
       /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name);
 
+    if (!isAudio && (submission.max_photos ?? 0) <= 0) {
+      return NextResponse.json(
+        { error: "Paket ini tidak menyertakan slot unggah foto galeri." },
+        { status: 403 }
+      );
+    }
+
+    // Per-token hourly upload quota to prevent storage exhaustion abuse
+    const maxHourlyTokenUploads = Math.max(12, (submission.max_photos ?? 0) * 3 + 6);
+    const tokenRl = checkRateLimit({
+      namespace: "client-upload-token",
+      identifier: submission.id,
+      limit: maxHourlyTokenUploads,
+      windowMs: 60 * 60_000,
+    });
+    if (!tokenRl.allowed) {
+      return NextResponse.json(
+        { error: "Kuota unggah per jam untuk link ini tercapai. Silakan coba lagi nanti." },
+        { status: 429, headers: { "Retry-After": String(tokenRl.retryAfterSec) } }
+      );
+    }
+
     const clientFolderKey = (submission.client_slug || submission.id)
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "-");

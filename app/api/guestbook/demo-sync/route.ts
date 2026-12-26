@@ -43,6 +43,18 @@ function getBucket(rawToken: string): DemoSyncBucket {
 }
 
 export async function GET(req: Request) {
+  const rl = checkRateLimit({
+    namespace: "demo-sync-read",
+    identifier: getClientIp(req),
+    limit: 180,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests" },
+      { status: 429 }
+    );
+  }
   const { searchParams } = new URL(req.url);
   const token = searchParams.get("token") || "demo-dashboard-pro";
   const sinceRaw = searchParams.get("since");
@@ -93,13 +105,31 @@ export async function POST(req: Request) {
     }
 
     const bucket = getBucket(token);
+    const validCategories = new Set(["VIP", "Keluarga", "Sahabat", "Reguler"]);
+    const rawCat = String(body.guest.category ?? "");
+    // Whitelist fields & strictly bound lengths to prevent heap exhaustion
+    const safeGuest: ClientGuestItem = {
+      id: String(body.guest.id || `demo-${Date.now()}`).slice(0, 48),
+      name: String(body.guest.name).trim().slice(0, 120),
+      phone: "",
+      category: validCategories.has(rawCat)
+        ? (rawCat as ClientGuestItem["category"])
+        : "Reguler",
+      tableNumber: body.guest.tableNumber
+        ? String(body.guest.tableNumber).slice(0, 24)
+        : undefined,
+      qrCode: body.guest.qrCode ? String(body.guest.qrCode).slice(0, 24) : undefined,
+      checkedIn: true,
+      checkedInAt: new Date().toISOString(),
+      paxCheckedIn:
+        typeof body.guest.paxCheckedIn === "number"
+          ? Math.min(20, Math.max(1, Math.floor(body.guest.paxCheckedIn)))
+          : 1,
+    };
     const entry: DemoSyncEvent = {
-      guest: {
-        ...body.guest,
-        name: String(body.guest.name).slice(0, 120),
-      },
+      guest: safeGuest,
       seq: bucket.nextSeq++,
-      eventId: body.eventId || `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
+      eventId: String(body.eventId || `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`).slice(0, 64),
       at: new Date().toISOString(),
     };
     bucket.events.push(entry);
