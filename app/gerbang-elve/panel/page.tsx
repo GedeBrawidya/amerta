@@ -16,6 +16,7 @@ import {
   DEFAULT_REVIEWS,
   DEFAULT_SITE_SETTINGS,
 } from "@/lib/db/seed-data";
+import { PRODUCT_STYLES } from "@/lib/types";
 
 const ADMIN_QUERY_TIMEOUT_MS = 4000;
 
@@ -83,6 +84,8 @@ async function AdminContent() {
     timed("getRawDataBundle", getRawDataBundle(), {
       settings: structuredClone(DEFAULT_SITE_SETTINGS),
       products: structuredClone(DEFAULT_PRODUCTS),
+      catalogStyles: PRODUCT_STYLES.map((s) => ({ ...s })),
+      demoMusicTracks: [],
       reviews: structuredClone(DEFAULT_REVIEWS),
       faqs: structuredClone(DEFAULT_FAQS),
     }),
@@ -107,6 +110,8 @@ async function AdminContent() {
       session={session}
       settings={bundle.settings}
       products={bundle.products}
+      catalogStyles={bundle.catalogStyles}
+      demoMusicTracks={bundle.demoMusicTracks}
       featured={featured}
       reviews={bundle.reviews}
       faqs={bundle.faqs}

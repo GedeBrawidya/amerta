@@ -1,6 +1,12 @@
-export type ProductStyle = "luxury" | "clean" | "jawa" | "bali" | "custom";
+export type ProductStyle = string;
 
-export const PRODUCT_STYLES: { value: ProductStyle; label: string; group?: string }[] = [
+export interface ProductStyleItem {
+  value: string;
+  label: string;
+  group?: string;
+}
+
+export const PRODUCT_STYLES: ProductStyleItem[] = [
   { value: "luxury", label: "Luxury" },
   { value: "clean", label: "Clean" },
   { value: "jawa", label: "Style Jawa", group: "Daerah" },
@@ -47,11 +53,6 @@ export interface KeunggulanItem {
 
 export interface SiteSettings {
   id: string;
-  brand_name: string;
-  logo_url: string | null;
-  footer_logo_url: string | null;
-  favicon_url: string | null;
-  accent_color: string;
   tagline: string;
   hero_type: "image" | "video";
   hero_media_url: string;
@@ -119,10 +120,10 @@ export interface AnalyticsCounts {
 
 export interface FeaturedProductEntry {
   product: Product;
-  badgeType: "promo" | "best-seller";
+  badgeType: "promo" | "best-seller" | "new";
 }
 
-export type PriceSortOption = "popular" | "asc" | "desc";
+export type PriceSortOption = "popular" | "newest" | "asc" | "desc";
 
 export interface CatalogFilterState {
   styles: ProductStyle[];
@@ -275,9 +276,20 @@ export interface PortfolioItem {
   urutan: number;
 }
 
+export interface DemoMusicTrack {
+  id: string;
+  title: string;
+  audio_url: string;
+  style_keys: string[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PublicSiteBundle {
   settings: SiteSettings;
   products: Product[];
+  catalogStyles?: ProductStyleItem[];
+  demoMusicTracks?: DemoMusicTrack[];
   featured: {
     items: FeaturedProductEntry[];
     hasActivePromo: boolean;

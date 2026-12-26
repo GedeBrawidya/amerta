@@ -1,19 +1,52 @@
 import { z } from "zod";
 import { isSupportedVideoUrl, isValidMediaPathOrUrl } from "../media";
 
-export const productStyleSchema = z.enum([
-  "luxury",
-  "clean",
-  "jawa",
-  "bali",
-  "custom",
-]);
+export const productStyleSchema = z
+  .string()
+  .trim()
+  .min(1, "Gaya desain tidak boleh kosong")
+  .max(40, "Kode gaya maksimal 40 karakter")
+  .regex(
+    /^[a-z0-9-]+$/,
+    "Kode gaya hanya boleh huruf kecil, angka, dan tanda hubung"
+  );
+
+export const productStyleItemSchema = z.object({
+  value: z
+    .string()
+    .trim()
+    .min(2, "Kode gaya minimal 2 karakter")
+    .max(40, "Kode gaya maksimal 40 karakter")
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Kode gaya hanya boleh huruf kecil, angka, dan tanda hubung"
+    ),
+  label: z
+    .string()
+    .trim()
+    .min(2, "Nama gaya minimal 2 karakter")
+    .max(40, "Nama gaya maksimal 40 karakter"),
+  group: z.string().trim().max(30).optional(),
+});
 
 export const mediaUrlSchema = z
   .string()
   .trim()
   .min(1, "URL media wajib diisi")
   .refine(isValidMediaPathOrUrl, "URL harus diawali / atau https://");
+
+export const demoMusicTrackSchema = z.object({
+  id: z.string().trim().max(120).optional(),
+  title: z
+    .string()
+    .trim()
+    .min(2, "Judul lagu minimal 2 karakter")
+    .max(80, "Judul lagu maksimal 80 karakter"),
+  audio_url: mediaUrlSchema,
+  style_keys: z
+    .array(productStyleSchema)
+    .min(1, "Pilih minimal satu style untuk lagu ini"),
+});
 
 export const productMediaSchema = z.object({
   type: z.enum(["image", "video"]),
@@ -83,17 +116,6 @@ export const productFormSchema = z
       }
     }
   });
-
-export const brandSettingsSchema = z.object({
-  brand_name: z.string().trim().max(60),
-  logo_url: z.string().trim().nullable().optional(),
-  footer_logo_url: z.string().trim().nullable().optional(),
-  favicon_url: z.string().trim().nullable().optional(),
-  accent_color: z
-    .string()
-    .trim()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "Gunakan format warna hex (#RRGGBB)"),
-});
 
 export const heroSettingsSchema = z
   .object({

@@ -9,14 +9,18 @@ import {
   sendAdminPasswordReset,
   signOutAdmin,
 } from "@/lib/auth/session";
+import { isAllowedAdminEmail } from "@/lib/auth/token";
 import { slugifyDesignName } from "@/lib/catalog-logic";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import {
   DEFAULT_SITE_SETTINGS,
 } from "@/lib/db/seed-data";
 import {
   PUBLIC_CACHE_TAG,
   createClientSubmissionLink,
+  deleteCatalogStyleRecord,
   deleteClientSubmissionRecord,
+  deleteDemoMusicTrackRecord,
   deleteFaqRecord,
   deletePortfolioItemRecord,
   deleteProductRecord,
@@ -25,6 +29,9 @@ import {
   getPortfolioItems,
   getRawDataBundle,
   recordAdminLog,
+  resetAllProductPricesRecord,
+  saveCatalogStyleRecord,
+  saveDemoMusicTrackRecord,
   saveFaqRecord,
   savePortfolioItemRecord,
   saveProductRecord,
@@ -42,14 +49,15 @@ import {
 } from "@/lib/storage/cloudinary";
 import type { ClientSubmission, GuestSystemTier } from "@/lib/types";
 import {
-  brandSettingsSchema,
   ctaSettingsSchema,
+  demoMusicTrackSchema,
   faqFormSchema,
   footerSettingsSchema,
   heroSettingsSchema,
   keunggulanSchema,
   loginSchema,
   productFormSchema,
+  productStyleItemSchema,
   reviewFormSchema,
 } from "@/lib/validations/schemas";
 
@@ -66,39 +74,8 @@ function invalidatePublicSite(): void {
 }
 
 const LOGIN_MAX_ATTEMPTS = 5;
+const LOGIN_EMAIL_GLOBAL_MAX = 15;
 const LOGIN_WINDOW_MS = 5 * 60 * 1000;
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function getLoginAttemptKey(hdrs: Headers, email: string): string {
-  const forwarded = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  return `${forwarded}:${email.trim().toLowerCase()}`;
-}
-
-function checkLoginRateLimit(key: string): { allowed: boolean; retryAfterSec: number } {
-  const now = Date.now();
-  const entry = loginAttempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    loginAttempts.delete(key);
-    return { allowed: true, retryAfterSec: 0 };
-  }
-  if (entry.count >= LOGIN_MAX_ATTEMPTS) {
-    return {
-      allowed: false,
-      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
-    };
-  }
-  return { allowed: true, retryAfterSec: 0 };
-}
-
-function recordFailedLogin(key: string): void {
-  const now = Date.now();
-  const entry = loginAttempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
-    return;
-  }
-  entry.count += 1;
-}
 
 export async function loginAdminAction(
   _prevState: ActionResult | null,
@@ -118,10 +95,25 @@ export async function loginAdminAction(
   }
 
   const hdrs = await headers();
-  const rateKey = getLoginAttemptKey(hdrs, parsed.data.email);
-  const limit = checkLoginRateLimit(rateKey);
-  if (!limit.allowed) {
-    const mins = Math.ceil(limit.retryAfterSec / 60);
+  const ip = getClientIpFromHeaders(hdrs);
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  const ipLimit = checkRateLimit({
+    namespace: "admin-login-ip",
+    identifier: `${ip}:${normalizedEmail}`,
+    limit: LOGIN_MAX_ATTEMPTS,
+    windowMs: LOGIN_WINDOW_MS,
+  });
+  const emailLimit = checkRateLimit({
+    namespace: "admin-login-email",
+    identifier: normalizedEmail,
+    limit: LOGIN_EMAIL_GLOBAL_MAX,
+    windowMs: LOGIN_WINDOW_MS,
+  });
+
+  if (!ipLimit.allowed || !emailLimit.allowed) {
+    const retrySec = Math.max(ipLimit.retryAfterSec, emailLimit.retryAfterSec);
+    const mins = Math.max(1, Math.ceil(retrySec / 60));
     return {
       ok: false,
       message: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${mins} menit.`,
@@ -130,11 +122,9 @@ export async function loginAdminAction(
 
   const res = await authenticateAdmin(parsed.data.email, parsed.data.password);
   if (!res.ok) {
-    recordFailedLogin(rateKey);
     return { ok: false, message: res.error };
   }
 
-  loginAttempts.delete(rateKey);
   redirect("/gerbang-elve/panel");
 }
 
@@ -146,12 +136,39 @@ export async function requestPasswordResetAction(
   if (!emailCheck.success) {
     return { ok: false, message: "Masukkan alamat email yang valid." };
   }
+
   const hdrs = await headers();
-  const host = hdrs.get("host") || "localhost:3000";
-  const proto = hdrs.get("x-forwarded-proto") || "http";
+  const ip = getClientIpFromHeaders(hdrs);
+  const rl = checkRateLimit({
+    namespace: "admin-pw-reset",
+    identifier: ip,
+    limit: 3,
+    windowMs: 15 * 60_000,
+  });
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      message: "Terlalu banyak permintaan reset password. Coba lagi beberapa menit lagi.",
+    };
+  }
+
+  // Return a generic message without triggering external email quota if not an allowed admin
+  if (!isAllowedAdminEmail(emailCheck.data)) {
+    return {
+      ok: true,
+      message:
+        "Jika email terdaftar sebagai admin, tautan pemulihan password telah dikirim.",
+    };
+  }
+
+  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  const fallbackOrigin =
+    process.env.NODE_ENV === "production"
+      ? "https://byelve.id"
+      : `http://${hdrs.get("host") || "localhost:3000"}`;
   const result = await sendAdminPasswordReset(
     emailCheck.data,
-    `${proto}://${host}`
+    configuredOrigin || fallbackOrigin
   );
   return { ok: result.ok, message: result.message };
 }
@@ -159,47 +176,6 @@ export async function requestPasswordResetAction(
 export async function logoutAdminAction(): Promise<void> {
   await signOutAdmin();
   redirect("/gerbang-elve");
-}
-
-export async function updateBrandSettingsAction(
-  input: unknown
-): Promise<ActionResult> {
-  const session = await requireAdminSession();
-  const parsed = brandSettingsSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      message: parsed.error.issues[0]?.message ?? "Data brand tidak valid.",
-    };
-  }
-
-  const previousBundle = await getRawDataBundle();
-  const previousBrandUrls = collectCloudinaryUrls([
-    previousBundle.settings.logo_url,
-    previousBundle.settings.footer_logo_url,
-    previousBundle.settings.favicon_url,
-  ]);
-  const nextBrandUrls = collectCloudinaryUrls([
-    parsed.data.logo_url,
-    parsed.data.footer_logo_url,
-    parsed.data.favicon_url,
-  ]);
-
-  await updateSiteSettings(
-    {
-      brand_name: parsed.data.brand_name,
-      logo_url: parsed.data.logo_url || null,
-      footer_logo_url: parsed.data.footer_logo_url || null,
-      favicon_url: parsed.data.favicon_url || null,
-      accent_color: parsed.data.accent_color,
-    },
-    session.email
-  );
-  void deleteRemovedCloudinaryUrls(previousBrandUrls, nextBrandUrls);
-  invalidatePublicSite();
-  revalidatePath("/gerbang-elve/panel");
-
-  return { ok: true, message: "Pengaturan Brand disimpan & langsung tayang." };
 }
 
 export async function updateHeroSettingsAction(
@@ -297,23 +273,12 @@ export async function updateFooterSettingsAction(
 }
 
 export async function resetSettingsSectionAction(
-  section: "brand" | "hero" | "cta" | "keunggulan" | "footer"
+  section: "hero" | "cta" | "keunggulan" | "footer"
 ): Promise<ActionResult> {
   const session = await requireAdminSession();
   const d = DEFAULT_SITE_SETTINGS;
 
-  if (section === "brand") {
-    await updateSiteSettings(
-      {
-        brand_name: d.brand_name,
-        logo_url: d.logo_url,
-        footer_logo_url: d.footer_logo_url,
-        favicon_url: d.favicon_url,
-        accent_color: d.accent_color,
-      },
-      session.email
-    );
-  } else if (section === "hero") {
+  if (section === "hero") {
     await updateSiteSettings(
       {
         hero_type: d.hero_type,
@@ -479,6 +444,162 @@ export async function duplicateProductAction(
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: `Berhasil menduplikasi "${target.nama}" sebagai draft.` };
+}
+
+export async function saveCatalogStyleAction(
+  input: unknown
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const parsed = productStyleItemSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Data gaya tidak valid.",
+    };
+  }
+
+  const next = await saveCatalogStyleRecord(
+    {
+      value: parsed.data.value,
+      label: parsed.data.label,
+      group: parsed.data.group || undefined,
+    },
+    session.email
+  );
+  invalidatePublicSite();
+  revalidatePath("/gerbang-elve/panel");
+  return {
+    ok: true,
+    message: `Gaya "${parsed.data.label}" berhasil disimpan (${next.length} gaya tersedia).`,
+  };
+}
+
+export async function deleteCatalogStyleAction(
+  value: string
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const target = value.trim().toLowerCase();
+  if (!target) {
+    return { ok: false, message: "Kode gaya tidak valid." };
+  }
+
+  const { products, catalogStyles } = await getRawDataBundle();
+  if (catalogStyles.length <= 1) {
+    return { ok: false, message: "Minimal harus ada 1 gaya katalog." };
+  }
+
+  const usedBy = products.filter((p) => p.gaya.includes(target));
+  if (usedBy.length > 0) {
+    const names = usedBy.slice(0, 3).map((p) => p.nama).join(", ");
+    return {
+      ok: false,
+      message: `Gaya "${target}" masih dipakai oleh ${usedBy.length} desain (${names}). Lepas dulu dari desain terkait sebelum menghapus.`,
+    };
+  }
+
+  await deleteCatalogStyleRecord(target, session.email);
+  invalidatePublicSite();
+  revalidatePath("/gerbang-elve/panel");
+  return {
+    ok: true,
+    message: `Gaya "${target}" berhasil dihapus.`,
+  };
+}
+
+export async function saveDemoMusicTrackAction(
+  input: unknown
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const parsed = demoMusicTrackSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Data lagu demo tidak valid.",
+    };
+  }
+
+  try {
+    const { saved, previousAudioUrl } = await saveDemoMusicTrackRecord(
+      {
+        id: parsed.data.id || undefined,
+        title: parsed.data.title,
+        audio_url: parsed.data.audio_url,
+        style_keys: parsed.data.style_keys,
+      },
+      session.email
+    );
+    if (previousAudioUrl && previousAudioUrl !== saved.audio_url) {
+      await deleteCloudinaryUrls([previousAudioUrl], "elve/demo/audio/").catch(
+        () => {}
+      );
+    }
+    invalidatePublicSite();
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: `Lagu demo "${saved.title}" berhasil disimpan.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error ? err.message : "Gagal menyimpan lagu demo.",
+    };
+  }
+}
+
+export async function deleteDemoMusicTrackAction(
+  id: string
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const target = id.trim();
+  if (!target) {
+    return { ok: false, message: "ID lagu demo tidak valid." };
+  }
+
+  try {
+    const { deletedAudioUrl, deletedTitle } = await deleteDemoMusicTrackRecord(
+      target,
+      session.email
+    );
+    if (deletedAudioUrl) {
+      await deleteCloudinaryUrls([deletedAudioUrl], "elve/demo/audio/").catch(
+        () => {}
+      );
+    }
+    invalidatePublicSite();
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: deletedTitle
+        ? `Lagu demo "${deletedTitle}" berhasil dihapus. Style terkait kini bisa dipilih lagi.`
+        : "Lagu demo berhasil dihapus.",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error ? err.message : "Gagal menghapus lagu demo.",
+    };
+  }
+}
+
+export async function resetAllProductPricesAction(): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const { updatedCount } = await resetAllProductPricesRecord(session.email);
+  if (updatedCount === 0) {
+    return {
+      ok: true,
+      message: "Semua harga sudah sesuai paket dan tidak ada promo aktif.",
+    };
+  }
+  invalidatePublicSite();
+  revalidatePath("/gerbang-elve/panel");
+  return {
+    ok: true,
+    message: `Berhasil reset harga & menghapus promo pada ${updatedCount} desain.`,
+  };
 }
 
 export async function deleteProductAction(id: string): Promise<ActionResult> {

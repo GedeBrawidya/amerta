@@ -16,7 +16,7 @@ import {
   MessageCircle,
   MessageSquareQuote,
   MonitorSmartphone,
-  Palette,
+  Music,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
@@ -34,15 +34,18 @@ import {
   type ActionResult,
 } from "@/app/gerbang-elve/panel/actions";
 import type { AdminSession } from "@/lib/auth/session";
+import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
 import { isProductPromoActive } from "@/lib/catalog-logic";
 import type {
   AdminLogItem,
   AnalyticsCounts,
   ClientSubmission,
+  DemoMusicTrack,
   FaqItem,
   FeaturedProductEntry,
   PortfolioItem,
   Product,
+  ProductStyleItem,
   ReviewItem,
   SiteSettings,
 } from "@/lib/types";
@@ -51,6 +54,7 @@ import { CatalogManagerPanel } from "./CatalogManagerPanel";
 import { getClientLifecycleStatus } from "./client-lifecycle";
 import { ClientLinksPanel } from "./ClientLinksPanel";
 import { CommandPalette } from "./CommandPalette";
+import { DemoMusicManagerPanel } from "./DemoMusicManagerPanel";
 import { FaqManagerPanel, ReviewManagerPanel } from "./FaqReviewManager";
 import { PortfolioManagerPanel } from "./PortfolioManagerPanel";
 import { SettingsPanels } from "./SettingsPanels";
@@ -62,19 +66,21 @@ export type AdminTab =
   | "clients-dashboard"
   | "client-tracking"
   | "catalog"
+  | "demo-music"
   | "portfolios"
   | "reviews"
   | "hero"
   | "keunggulan"
   | "faq"
   | "cta"
-  | "footer"
-  | "brand";
+  | "footer";
 
 interface AdminDashboardShellProps {
   session: AdminSession;
   settings: SiteSettings;
   products: Product[];
+  catalogStyles?: ProductStyleItem[];
+  demoMusicTracks?: DemoMusicTrack[];
   featured: { items: FeaturedProductEntry[]; hasActivePromo: boolean };
   reviews: ReviewItem[];
   faqs: FaqItem[];
@@ -136,6 +142,11 @@ const NAV_GROUPS: NavGroup[] = [
         description: "Kelola daftar desain, harga, promo terjadwal, dan status tayang.",
       },
       {
+        id: "demo-music",
+        label: "Lagu Demo",
+        description: "Upload dan atur backsound demo katalog per style undangan.",
+      },
+      {
         id: "portfolios",
         label: "Portofolio Web & GB",
         description: "Atur contoh website dan dashboard guestbook yang ditampilkan.",
@@ -178,17 +189,6 @@ const NAV_GROUPS: NavGroup[] = [
       },
     ],
   },
-  {
-    id: "pengaturan",
-    label: "Pengaturan",
-    items: [
-      {
-        id: "brand",
-        label: "Brand & Warna",
-        description: "Atur nama brand, logo, favicon, dan warna aksen utama.",
-      },
-    ],
-  },
 ];
 
 const TAB_ICONS: Record<AdminTab, LucideIcon> = {
@@ -197,6 +197,7 @@ const TAB_ICONS: Record<AdminTab, LucideIcon> = {
   "clients-dashboard": QrCode,
   "client-tracking": Users,
   catalog: LayoutGrid,
+  "demo-music": Music,
   portfolios: MonitorSmartphone,
   reviews: MessageSquareQuote,
   hero: Sparkles,
@@ -204,7 +205,6 @@ const TAB_ICONS: Record<AdminTab, LucideIcon> = {
   faq: HelpCircle,
   cta: MessageCircle,
   footer: Contact,
-  brand: Palette,
 };
 
 const ALL_TABS = NAV_GROUPS.flatMap((g) =>
@@ -215,6 +215,8 @@ export function AdminDashboardShell({
   session,
   settings,
   products,
+  catalogStyles,
+  demoMusicTracks = [],
   featured,
   reviews,
   faqs,
@@ -334,7 +336,7 @@ export function AdminDashboardShell({
     [mergedClientSubmissions, referenceTime]
   );
 
-  const brandDisplay = settings.brand_name?.trim() || "Elve";
+  const brandDisplay = BRAND_NAME;
   const publishedCount = products.filter((p) => p.status === "published").length;
   const activePromoCount = products.filter((p) =>
     isProductPromoActive(p, referenceTime)
@@ -437,19 +439,14 @@ export function AdminDashboardShell({
         <div className={sidebarCollapsed ? "hidden" : "flex flex-1 flex-col justify-between"}>
           <div>
             <div className="flex items-center gap-2.5 border-b border-[#e7dccc]/15 px-3 pt-1 pb-4">
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#1c4d3c] font-serif text-[16px] font-semibold text-[#e7dccc] ring-1 ring-[var(--adm-accent-gold)]/60">
-                {settings.favicon_url?.trim() ? (
-                  <Image
-                    src={settings.favicon_url.trim()}
-                    alt={brandDisplay}
-                    fill
-                    unoptimized
-                    sizes="32px"
-                    className="object-contain p-1"
-                  />
-                ) : (
-                  brandDisplay.charAt(0)
-                )}
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#1c4d3c] ring-1 ring-[var(--adm-accent-gold)]/60">
+                <Image
+                  src={BRAND_LOGOS.darkSquare}
+                  alt={brandDisplay}
+                  fill
+                  sizes="32px"
+                  className="object-cover"
+                />
               </span>
               <div className="min-w-0">
                 <span className="block truncate font-serif text-[19px] font-semibold leading-none text-white">
@@ -695,10 +692,17 @@ export function AdminDashboardShell({
             ) : activeTab === "catalog" ? (
               <CatalogManagerPanel
                 products={products}
+                catalogStyles={catalogStyles}
                 settings={settings}
                 referenceTime={referenceTime}
                 onNotify={handleNotify}
                 onDirtyChange={setHasUnsavedChanges}
+              />
+            ) : activeTab === "demo-music" ? (
+              <DemoMusicManagerPanel
+                tracks={demoMusicTracks}
+                catalogStyles={catalogStyles}
+                onNotify={handleNotify}
               />
             ) : activeTab === "clients" ? (
               <ClientLinksPanel

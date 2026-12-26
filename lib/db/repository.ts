@@ -1,7 +1,11 @@
 import crypto from "node:crypto";
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { selectFeaturedCatalog } from "../catalog-logic";
+import {
+  getPackageDefaultPrice,
+  productNeedsPriceReset,
+  selectFeaturedCatalog,
+} from "../catalog-logic";
 import {
   deriveOperatorAccessKey,
   derivePublicEventCode,
@@ -9,21 +13,28 @@ import {
   makeTicketCodeFromSeed,
 } from "../guest-ticket";
 import { ensureGuestAccessTokens } from "../private-link";
-import type {
-  AdminLogItem,
-  AnalyticsCounts,
-  ClientGuestItem,
-  ClientPhotoItem,
-  ClientSubmission,
-  FaqItem,
-  GuestCategory,
-  GuestSystemTier,
-  InvitationWishItem,
-  PortfolioItem,
-  Product,
-  PublicSiteBundle,
-  ReviewItem,
-  SiteSettings,
+import {
+  getAssignedDemoMusicStyleMap,
+  normalizeDemoMusicStyleKey,
+} from "../demo-music";
+import {
+  PRODUCT_STYLES,
+  type AdminLogItem,
+  type AnalyticsCounts,
+  type ClientGuestItem,
+  type ClientPhotoItem,
+  type ClientSubmission,
+  type DemoMusicTrack,
+  type FaqItem,
+  type GuestCategory,
+  type GuestSystemTier,
+  type InvitationWishItem,
+  type PortfolioItem,
+  type Product,
+  type ProductStyleItem,
+  type PublicSiteBundle,
+  type ReviewItem,
+  type SiteSettings,
 } from "../types";
 import { getDb, getPgClient } from "./client";
 import { mutateLocalStore, readLocalStore } from "./local-store";
@@ -51,11 +62,6 @@ function mapDbSettings(
   if (!row) return structuredClone(DEFAULT_SITE_SETTINGS);
   return {
     id: row.id,
-    brand_name: row.brandName,
-    logo_url: row.logoUrl,
-    footer_logo_url: row.footerLogoUrl,
-    favicon_url: row.faviconUrl,
-    accent_color: row.accentColor,
     tagline: row.tagline,
     hero_type: row.heroType === "video" ? "video" : "image",
     hero_media_url: row.heroMediaUrl,
@@ -160,10 +166,74 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
+function normalizeCatalogStyles(
+  raw?: ProductStyleItem[] | null
+): ProductStyleItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return PRODUCT_STYLES.map((s) => ({ ...s }));
+  }
+  const seen = new Set<string>();
+  const cleaned: ProductStyleItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item.value !== "string" || typeof item.label !== "string") {
+      continue;
+    }
+    const value = item.value.trim().toLowerCase();
+    const label = item.label.trim();
+    if (!value || !label || seen.has(value)) continue;
+    seen.add(value);
+    const group = item.group?.trim();
+    cleaned.push(group ? { value, label, group } : { value, label });
+  }
+  return cleaned.length > 0 ? cleaned : PRODUCT_STYLES.map((s) => ({ ...s }));
+}
+
+function normalizeDemoMusicTracks(
+  raw?: DemoMusicTrack[] | null
+): DemoMusicTrack[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: DemoMusicTrack[] = [];
+  const seenIds = new Set<string>();
+  const usedKeys = new Set<string>();
+
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id ?? "").trim();
+    const title = String(item.title ?? "").trim();
+    const audioUrl = String(item.audio_url ?? "").trim();
+    if (!id || !title || !audioUrl || seenIds.has(id)) continue;
+
+    const styleKeys: string[] = [];
+    for (const rawKey of Array.isArray(item.style_keys) ? item.style_keys : []) {
+      const normalized = normalizeDemoMusicStyleKey(String(rawKey ?? ""));
+      if (!normalized || styleKeys.includes(normalized) || usedKeys.has(normalized)) {
+        continue;
+      }
+      styleKeys.push(normalized);
+      usedKeys.add(normalized);
+    }
+
+    if (styleKeys.length === 0) continue;
+    seenIds.add(id);
+    cleaned.push({
+      id,
+      title,
+      audio_url: audioUrl,
+      style_keys: styleKeys,
+      created_at: item.created_at || new Date().toISOString(),
+      updated_at: item.updated_at || new Date().toISOString(),
+    });
+  }
+
+  return cleaned;
+}
+
 function buildSeedDataBundle() {
   return {
     settings: structuredClone(DEFAULT_SITE_SETTINGS),
     products: structuredClone(DEFAULT_PRODUCTS),
+    catalogStyles: PRODUCT_STYLES.map((s) => ({ ...s })),
+    demoMusicTracks: [] as DemoMusicTrack[],
     reviews: structuredClone(DEFAULT_REVIEWS),
     faqs: structuredClone(DEFAULT_FAQS),
   };
@@ -198,12 +268,21 @@ export async function getRawDataBundle() {
           ...p,
           jumlah_terjual: clientCounts.get(p.id) ?? 0,
         })),
+      catalogStyles: normalizeCatalogStyles(store.product_styles),
+      demoMusicTracks: normalizeDemoMusicTracks(store.demo_music_tracks),
       reviews: [...store.reviews].sort((a, b) => a.urutan - b.urutan),
       faqs: [...store.faqs].sort((a, b) => a.urutan - b.urutan),
     };
   }
 
-  const [clientCountRows, settingsRows, productRows, reviewRows, faqRows] =
+  const [
+    clientCountRows,
+    kvStylesRows,
+    settingsRows,
+    productRows,
+    reviewRows,
+    faqRows,
+  ] =
     await Promise.all([
       pg<{ product_id: string; count: number }[]>`
         SELECT elem->>'product_id' AS product_id, COUNT(*)::int AS count
@@ -214,8 +293,15 @@ export async function getRawDataBundle() {
           AND elem->>'product_id' <> ''
         GROUP BY elem->>'product_id'
       `.catch(() => [] as { product_id: string; count: number }[]),
+      pg<{ product_styles: ProductStyleItem[] | null; demo_music_tracks: DemoMusicTrack[] | null }[]>`
+        SELECT value->'product_styles' AS product_styles,
+               value->'demo_music_tracks' AS demo_music_tracks
+        FROM amerta_kv
+        WHERE key = 'amerta_store'
+        LIMIT 1
+      `.catch(() => [] as { product_styles: ProductStyleItem[] | null; demo_music_tracks: DemoMusicTrack[] | null }[]),
       pg<SiteSettings[]>`
-        SELECT id, brand_name, logo_url, footer_logo_url, favicon_url, accent_color,
+        SELECT id,
                tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
                hero_subheadline, hero_scroll_label, whatsapp_number, cta_navbar_text,
                cta_footer_text, cta_modal_text, wa_template_general, wa_template_product,
@@ -298,6 +384,8 @@ export async function getRawDataBundle() {
   return {
     settings,
     products: mappedProducts,
+    catalogStyles: normalizeCatalogStyles(kvStylesRows[0]?.product_styles),
+    demoMusicTracks: normalizeDemoMusicTracks(kvStylesRows[0]?.demo_music_tracks),
     reviews: mappedReviews,
     faqs: mappedFaqs,
   };
@@ -337,6 +425,8 @@ export async function getPublicSiteBundle(): Promise<PublicSiteBundle> {
   return {
     settings: raw.settings,
     products: publishedProducts,
+    catalogStyles: raw.catalogStyles,
+    demoMusicTracks: raw.demoMusicTracks,
     featured,
     reviews: raw.reviews.filter((r) => r.is_published),
     faqs: raw.faqs.filter((f) => f.is_published),
@@ -461,11 +551,6 @@ export async function updateSiteSettings(
     .insert(siteSettings)
     .values({
       id: "default",
-      brandName: merged.brand_name,
-      logoUrl: merged.logo_url,
-      footerLogoUrl: merged.footer_logo_url,
-      faviconUrl: merged.favicon_url,
-      accentColor: merged.accent_color,
       tagline: merged.tagline,
       heroType: merged.hero_type,
       heroMediaUrl: merged.hero_media_url,
@@ -491,11 +576,6 @@ export async function updateSiteSettings(
     .onConflictDoUpdate({
       target: siteSettings.id,
       set: {
-        brandName: merged.brand_name,
-        logoUrl: merged.logo_url,
-        footerLogoUrl: merged.footer_logo_url,
-        faviconUrl: merged.favicon_url,
-        accentColor: merged.accent_color,
         tagline: merged.tagline,
         heroType: merged.hero_type,
         heroMediaUrl: merged.hero_media_url,
@@ -626,6 +706,266 @@ export async function saveProductRecord(
     created_at: now.toISOString(),
     updated_at: now.toISOString(),
   };
+}
+
+export async function resetAllProductPricesRecord(
+  actorEmail: string
+): Promise<{ updatedCount: number; totalCount: number }> {
+  const db = getDb();
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  if (!db) {
+    const result = await mutateLocalStore((store) => {
+      let updatedCount = 0;
+      for (let i = 0; i < store.products.length; i++) {
+        const p = store.products[i];
+        if (!productNeedsPriceReset(p)) continue;
+        store.products[i] = {
+          ...p,
+          harga: getPackageDefaultPrice(p),
+          promo_aktif: false,
+          harga_promo: null,
+          promo_mulai: null,
+          promo_selesai: null,
+          label_promo: null,
+          featured_promo: false,
+          updated_at: nowIso,
+        };
+        updatedCount += 1;
+      }
+      return { updatedCount, totalCount: store.products.length };
+    });
+
+    if (result.updatedCount > 0) {
+      await recordAdminLog({
+        actor_email: actorEmail,
+        action: "RESET_PRICES",
+        entity_type: "product",
+        entity_label: `Reset harga & hapus promo (${result.updatedCount} desain)`,
+      });
+    }
+    return result;
+  }
+
+  const rows = await db.select().from(products);
+  const toUpdate = rows
+    .map((row) => {
+      const candidate = {
+        gaya: (row.gaya ?? []) as Product["gaya"],
+        fitur: (row.fitur ?? []) as string[],
+        harga: row.harga,
+        promo_aktif: row.promoAktif,
+        harga_promo: row.hargaPromo,
+        promo_mulai: row.promoMulai ? row.promoMulai.toISOString() : null,
+        promo_selesai: row.promoSelesai ? row.promoSelesai.toISOString() : null,
+        label_promo: row.labelPromo,
+        featured_promo: row.featuredPromo,
+      };
+      if (!productNeedsPriceReset(candidate)) return null;
+      return { id: row.id, harga: getPackageDefaultPrice(candidate) };
+    })
+    .filter((item): item is { id: string; harga: number } => item !== null);
+
+  if (toUpdate.length > 0) {
+    await db.transaction(async (tx) => {
+      for (const item of toUpdate) {
+        await tx
+          .update(products)
+          .set({
+            harga: item.harga,
+            hargaPromo: null,
+            promoAktif: false,
+            promoMulai: null,
+            promoSelesai: null,
+            labelPromo: null,
+            featuredPromo: false,
+            updatedAt: now,
+          })
+          .where(eq(products.id, item.id));
+      }
+    });
+
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "RESET_PRICES",
+      entity_type: "product",
+      entity_label: `Reset harga & hapus promo (${toUpdate.length} desain)`,
+    });
+  }
+
+  return { updatedCount: toUpdate.length, totalCount: rows.length };
+}
+
+export async function saveCatalogStyleRecord(
+  input: ProductStyleItem,
+  actorEmail: string
+): Promise<ProductStyleItem[]> {
+  const value = input.value.trim().toLowerCase();
+  const label = input.label.trim();
+  const group = input.group?.trim();
+  const entry: ProductStyleItem = group
+    ? { value, label, group }
+    : { value, label };
+
+  const updated = await mutateLocalStore((store) => {
+    const current = normalizeCatalogStyles(store.product_styles);
+    const idx = current.findIndex((item) => item.value === value);
+    if (idx >= 0) {
+      current[idx] = entry;
+    } else {
+      current.push(entry);
+    }
+    store.product_styles = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "UPSERT_STYLE",
+    entity_type: "catalog_style",
+    entity_label: `${entry.label} (${entry.value})`,
+  });
+
+  return updated;
+}
+
+export async function deleteCatalogStyleRecord(
+  value: string,
+  actorEmail: string
+): Promise<ProductStyleItem[]> {
+  const target = value.trim().toLowerCase();
+  const updated = await mutateLocalStore((store) => {
+    const current = normalizeCatalogStyles(store.product_styles);
+    const next = current.filter((item) => item.value !== target);
+    store.product_styles = next.length > 0 ? next : PRODUCT_STYLES.map((s) => ({ ...s }));
+    return store.product_styles;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "DELETE_STYLE",
+    entity_type: "catalog_style",
+    entity_label: target,
+  });
+
+  return updated;
+}
+
+export async function saveDemoMusicTrackRecord(
+  input: {
+    id?: string;
+    title: string;
+    audio_url: string;
+    style_keys: string[];
+  },
+  actorEmail: string
+): Promise<{
+  tracks: DemoMusicTrack[];
+  saved: DemoMusicTrack;
+  previousAudioUrl?: string;
+}> {
+  const nowIso = new Date().toISOString();
+  const id = input.id?.trim() || `dmusic-${crypto.randomUUID()}`;
+  const title = input.title.trim();
+  const audioUrl = input.audio_url.trim();
+  const normalizedKeys = Array.from(
+    new Set(
+      input.style_keys
+        .map((k) => normalizeDemoMusicStyleKey(k))
+        .filter(Boolean)
+    )
+  );
+
+  if (normalizedKeys.length === 0) {
+    throw new Error("Pilih minimal satu style untuk lagu ini.");
+  }
+
+  let savedTrack!: DemoMusicTrack;
+  let previousAudioUrl: string | undefined;
+
+  const tracks = await mutateLocalStore((store) => {
+    const current = normalizeDemoMusicTracks(store.demo_music_tracks);
+    const assignedMap = getAssignedDemoMusicStyleMap(current, id);
+
+    for (const key of normalizedKeys) {
+      const conflict = assignedMap.get(key);
+      if (conflict) {
+        throw new Error(
+          `Style "${key}" sudah dipakai oleh lagu "${conflict.title}". Lepas atau hapus lagu tersebut terlebih dahulu.`
+        );
+      }
+    }
+
+    const idx = current.findIndex((item) => item.id === id);
+    if (idx >= 0) {
+      if (current[idx].audio_url !== audioUrl) {
+        previousAudioUrl = current[idx].audio_url;
+      }
+      savedTrack = {
+        ...current[idx],
+        title,
+        audio_url: audioUrl,
+        style_keys: normalizedKeys,
+        updated_at: nowIso,
+      };
+      current[idx] = savedTrack;
+    } else {
+      savedTrack = {
+        id,
+        title,
+        audio_url: audioUrl,
+        style_keys: normalizedKeys,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      current.push(savedTrack);
+    }
+
+    store.demo_music_tracks = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "UPSERT_DEMO_MUSIC",
+    entity_type: "demo_music",
+    entity_label: `${savedTrack.title} [${savedTrack.style_keys.join(", ")}]`,
+  });
+
+  return { tracks, saved: savedTrack, previousAudioUrl };
+}
+
+export async function deleteDemoMusicTrackRecord(
+  id: string,
+  actorEmail: string
+): Promise<{ tracks: DemoMusicTrack[]; deletedAudioUrl?: string; deletedTitle?: string }> {
+  const targetId = id.trim();
+  let deletedAudioUrl: string | undefined;
+  let deletedTitle: string | undefined;
+
+  const tracks = await mutateLocalStore((store) => {
+    const current = normalizeDemoMusicTracks(store.demo_music_tracks);
+    const target = current.find((item) => item.id === targetId);
+    if (target) {
+      deletedAudioUrl = target.audio_url;
+      deletedTitle = target.title;
+    }
+    const next = current.filter((item) => item.id !== targetId);
+    store.demo_music_tracks = next;
+    return next;
+  });
+
+  if (deletedTitle) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "DELETE_DEMO_MUSIC",
+      entity_type: "demo_music",
+      entity_label: deletedTitle,
+    });
+  }
+
+  return { tracks, deletedAudioUrl, deletedTitle };
 }
 
 export async function deleteProductRecord(

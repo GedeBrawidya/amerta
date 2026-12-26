@@ -8,6 +8,7 @@ import {
 } from "@/components/templates/core/template-registry";
 import type { InvitationData } from "@/components/templates/core/invitation-types";
 import { getProductBySlug, getPublicSiteBundle } from "@/lib/db/repository";
+import { resolveDemoMusicUrlForProduct } from "@/lib/demo-music";
 
 export async function generateStaticParams() {
   const { products } = await getPublicSiteBundle();
@@ -21,12 +22,18 @@ async function DemoContent({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ to?: string | string[] }>;
 }) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const [{ slug }, query, { settings, demoMusicTracks }] = await Promise.all([
+    params,
+    searchParams,
+    getPublicSiteBundle(),
+  ]);
   const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
+
+  const demoAudioUrl = resolveDemoMusicUrlForProduct(product, demoMusicTracks);
 
   if (!hasTemplateInCode(product.slug, product.id)) {
     return (
@@ -306,6 +313,7 @@ async function DemoContent({
     liveStreamSchedule: "Minggu, 20 Desember 2026 · Pukul 08.30 WIB",
     liveStreamUrl: "https://youtube.com",
     videoUrl,
+    ...(demoAudioUrl ? { audioUrl: demoAudioUrl } : {}),
     galleryPhotos: isCasaBellini
       ? []
       : Array.from({ length: isChateauSolis ? 9 : 12 }, (_, i) => {
@@ -343,7 +351,7 @@ async function DemoContent({
       : isChinese
       ? "BCA · 8820194821 · a.n. Kevin Wijaya"
       : "BCA · 1234567890 · a.n. Nadia Kusuma",
-    giftConfirmWaNumber: "6281234567890",
+    giftConfirmWaNumber: settings.whatsapp_number || "6285190044083",
     backHref: "/catalog",
     backLabel: "Kembali ke Katalog",
   };
@@ -416,6 +424,7 @@ async function DemoContent({
       productName={product.nama}
       initialData={{ ...demoData, ...nilaOverrides }}
       product={product}
+      adminWhatsappNumber={settings.whatsapp_number}
     />
   );
 }

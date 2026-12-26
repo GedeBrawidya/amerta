@@ -4,11 +4,13 @@ import { getPgClient } from "./client";
 import type {
   AdminLogItem,
   ClientSubmission,
+  DemoMusicTrack,
   FaqItem,
   GuestAccessRequest,
   InvitationWishItem,
   PortfolioItem,
   Product,
+  ProductStyleItem,
   ReviewItem,
   SiteSettings,
   WaSendJob,
@@ -39,6 +41,8 @@ export interface LocalStoreData {
   guest_access_requests?: GuestAccessRequest[];
   wa_send_jobs?: WaSendJob[];
   invitation_wishes?: InvitationWishItem[];
+  product_styles?: ProductStyleItem[];
+  demo_music_tracks?: DemoMusicTrack[];
 }
 
 const STORE_FILE_PATH = process.env.VERCEL
@@ -47,7 +51,15 @@ const STORE_FILE_PATH = process.env.VERCEL
 
 const g = globalThis as unknown as {
   __amertaKvEnsured?: Promise<void> | null;
+  __amertaKvCache?: { json: string; expiresAt: number } | null;
+  __amertaKvInflight?: Promise<LocalStoreData> | null;
 };
+
+const KV_READ_CACHE_TTL_MS = 1_500;
+
+export function invalidateLocalStoreCache(): void {
+  g.__amertaKvCache = null;
+}
 
 async function ensurePgKvTable(): Promise<void> {
   const pg = getPgClient();
@@ -112,12 +124,18 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
     invitation_wishes: Array.isArray(parsed.invitation_wishes)
       ? parsed.invitation_wishes
       : [],
+    product_styles: Array.isArray(parsed.product_styles)
+      ? parsed.product_styles
+      : undefined,
+    demo_music_tracks: Array.isArray(parsed.demo_music_tracks)
+      ? parsed.demo_music_tracks
+      : [],
   };
 }
 
 let writeLock: Promise<void> = Promise.resolve();
 
-export async function readLocalStore(options?: {
+async function readLocalStoreUncached(options?: {
   strict?: boolean;
 }): Promise<LocalStoreData> {
   const pg = getPgClient();
@@ -171,24 +189,67 @@ export async function readLocalStore(options?: {
   }
 }
 
+export async function readLocalStore(options?: {
+  strict?: boolean;
+}): Promise<LocalStoreData> {
+  if (!options?.strict) {
+    const cached = g.__amertaKvCache;
+    if (cached && cached.expiresAt > Date.now()) {
+      return JSON.parse(cached.json) as LocalStoreData;
+    }
+    if (g.__amertaKvInflight) {
+      const shared = await g.__amertaKvInflight;
+      return structuredClone(shared);
+    }
+  }
+
+  const fetchPromise = readLocalStoreUncached(options)
+    .then((store) => {
+      g.__amertaKvCache = {
+        json: JSON.stringify(store),
+        expiresAt: Date.now() + KV_READ_CACHE_TTL_MS,
+      };
+      return store;
+    })
+    .finally(() => {
+      g.__amertaKvInflight = null;
+    });
+
+  if (!options?.strict) {
+    g.__amertaKvInflight = fetchPromise;
+  }
+
+  const fresh = await fetchPromise;
+  return structuredClone(fresh);
+}
+
 async function writeLocalStoreUnlocked(data: LocalStoreData): Promise<void> {
   const pg = getPgClient();
+  const jsonStr = JSON.stringify(data);
   if (pg) {
     await ensurePgKvTable();
-    const jsonStr = JSON.stringify(data);
     await pg`
       INSERT INTO amerta_kv (key, value, updated_at)
       VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `;
+    g.__amertaKvCache = {
+      json: jsonStr,
+      expiresAt: Date.now() + KV_READ_CACHE_TTL_MS,
+    };
     return;
   }
 
   await fs.mkdir(path.dirname(STORE_FILE_PATH), { recursive: true });
   await fs.writeFile(STORE_FILE_PATH, JSON.stringify(data, null, 2), "utf8");
+  g.__amertaKvCache = {
+    json: jsonStr,
+    expiresAt: Date.now() + KV_READ_CACHE_TTL_MS,
+  };
 }
 
 export async function writeLocalStore(data: LocalStoreData): Promise<void> {
+  invalidateLocalStoreCache();
   const run = writeLock.then(() => writeLocalStoreUnlocked(data));
   writeLock = run.catch(() => {});
   return run;
@@ -215,13 +276,20 @@ export async function mutateLocalStore<T>(
                 : rows[0].value
             )
           : createInitialStore();
+        const beforeJson = rows[0]?.value ? JSON.stringify(current) : "";
         const res = await updater(current);
         const jsonStr = JSON.stringify(current);
-        await sqlTx`
-          INSERT INTO amerta_kv (key, value, updated_at)
-          VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
-          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-        `;
+        if (jsonStr !== beforeJson) {
+          await sqlTx`
+            INSERT INTO amerta_kv (key, value, updated_at)
+            VALUES ('amerta_store', ${jsonStr}::jsonb, NOW())
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+          `;
+        }
+        g.__amertaKvCache = {
+          json: jsonStr,
+          expiresAt: Date.now() + KV_READ_CACHE_TTL_MS,
+        };
         return res;
       });
     });
@@ -234,9 +302,18 @@ export async function mutateLocalStore<T>(
 
   let result!: T;
   const run = writeLock.then(async () => {
-    const current = await readLocalStore({ strict: true });
+    const current = await readLocalStoreUncached({ strict: true });
+    const beforeJson = JSON.stringify(current);
     result = await updater(current);
-    await writeLocalStoreUnlocked(current);
+    const afterJson = JSON.stringify(current);
+    if (afterJson !== beforeJson) {
+      await writeLocalStoreUnlocked(current);
+    } else {
+      g.__amertaKvCache = {
+        json: afterJson,
+        expiresAt: Date.now() + KV_READ_CACHE_TTL_MS,
+      };
+    }
   });
   writeLock = run.catch(() => {});
   await run;
