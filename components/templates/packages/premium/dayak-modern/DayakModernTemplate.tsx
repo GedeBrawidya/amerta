@@ -813,32 +813,34 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             </div>
           </div>
 
-          {/* Cover Text & TAP TO OPEN (z-60) */}
+          {/* Cover Text & TAP TO OPEN (z-60) — dark ink + soft cream wash over light carved gate */}
           <div
             ref={coverTextRef}
-            className="absolute inset-x-0 bottom-[7%] z-60 flex flex-col items-center px-6 text-center"
+            className="absolute inset-x-0 bottom-[6%] z-60 flex flex-col items-center px-6 text-center"
           >
-            <p className="font-serif text-sm italic tracking-wide text-[#C2934B]">
-              You are invited
-            </p>
-            <h2 className="mt-1 font-serif text-3xl font-medium tracking-tight text-[#F4EDE1]">
-              {data.coupleTitle}
-            </h2>
-            <div className="mt-3 border-t border-[#C2934B]/40 pt-2.5">
-              <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-[#E6D9C7]/85">
-                Kepada Yth.
+            <div className="flex flex-col items-center rounded-full bg-[radial-gradient(ellipse_at_center,rgba(244,237,225,0.94)_0%,rgba(244,237,225,0.78)_52%,transparent_80%)] px-8 py-6">
+              <p className="font-serif text-sm italic tracking-wide text-[#9B2C2C]">
+                You are invited
               </p>
-              <p className="mt-0.5 font-serif text-lg font-medium text-[#F4EDE1]">
-                {data.guestName || "Tamu Undangan"}
-              </p>
+              <h2 className="mt-0.5 font-serif text-[2rem] font-semibold leading-tight tracking-tight text-[#231B18]">
+                {data.coupleTitle}
+              </h2>
+              <div className="mt-2.5 border-t border-[#C2934B]/60 pt-2">
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2F4A3C]">
+                  Kepada Yth.
+                </p>
+                <p className="mt-0.5 font-serif text-lg font-medium text-[#231B18]">
+                  {data.guestName || "Tamu Undangan"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenGate}
+                className="mt-4 cursor-pointer border border-[#C2934B] bg-[#231B18] px-7 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F4EDE1] transition-colors hover:bg-[#C2934B] hover:text-[#231B18]"
+              >
+                Tap to Open
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleOpenGate}
-              className="mt-5 cursor-pointer border border-[#C2934B] bg-[#231B18]/80 px-7 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F4EDE1] transition-colors hover:bg-[#C2934B] hover:text-[#231B18]"
-            >
-              Tap to Open
-            </button>
           </div>
         </section>
 
