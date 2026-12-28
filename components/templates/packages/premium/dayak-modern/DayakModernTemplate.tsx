@@ -849,20 +849,20 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         ============================================================ */}
         <section
           id="dm-countdown"
-          className="dm-countdown-section relative bg-[#231B18] text-center text-[#F4EDE1]"
+          className="dm-countdown-section relative overflow-hidden bg-[#231B18] text-center text-[#F4EDE1]"
         >
-          {/* Hedge divider overlapping cleanly onto the Hero→Dark seam */}
-          <div className="pointer-events-none relative -mt-24 w-full overflow-hidden">
+          {/* Hedge divider cleanly cropped at top edge (no negative margin pulling dark bg into Hero!) */}
+          <div className="pointer-events-none relative w-full overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ASSETS.hedgeDivider}
               alt=""
               aria-hidden="true"
-              className="block w-full object-cover object-bottom"
+              className="block max-h-[120px] w-full object-cover object-bottom"
             />
           </div>
 
-          <div className="px-6 pt-8 pb-20">
+          <div className="px-6 pt-10 pb-20">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Menuju Hari Bahagia
             </p>
