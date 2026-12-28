@@ -69,6 +69,7 @@ export function toPublicPromoTeaser(
     target_type: coupon.target_type,
     target_values: [...coupon.target_values],
     expires_at: coupon.expires_at,
+    popup_image_url: coupon.popup_image_url ?? null,
   };
 }
 

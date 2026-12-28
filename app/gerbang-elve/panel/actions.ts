@@ -28,6 +28,7 @@ import {
   deleteReviewRecord,
   getClientSubmissions,
   getPortfolioItems,
+  getPromoCouponsStrict,
   getRawDataBundle,
   recordAdminLog,
   resetAllProductPricesRecord,
@@ -42,6 +43,7 @@ import {
   toggleClientUrlPausedRecord,
   togglePromoCouponActiveRecord,
   updateClientGuestSystemRecord,
+  updatePromoCouponImageRecord,
   updateSiteSettings,
   upsertPromoCouponRecord,
 } from "@/lib/db/repository";
@@ -1106,9 +1108,7 @@ export async function getPromoCouponsAction(): Promise<
   import("@/lib/types").PromoCoupon[]
 > {
   await requireAdminSession();
-  const { readLocalStore } = await import("@/lib/db/local-store");
-  const store = await readLocalStore();
-  return Array.isArray(store.promo_coupons) ? store.promo_coupons : [];
+  return getPromoCouponsStrict();
 }
 
 export async function savePromoCouponAction(
@@ -1137,6 +1137,7 @@ export async function savePromoCouponAction(
         starts_at: parsed.data.starts_at || null,
         expires_at: parsed.data.expires_at,
         is_active: parsed.data.is_active,
+        popup_image_url: parsed.data.popup_image_url || null,
       },
       session.email
     );
@@ -1151,10 +1152,44 @@ export async function savePromoCouponAction(
       coupons,
     };
   } catch (err) {
+    const latestCoupons = await getPromoCouponsStrict().catch(() => undefined);
     return {
       ok: false,
       message:
         err instanceof Error ? err.message : "Gagal menyimpan kupon promo.",
+      coupons: latestCoupons,
+    };
+  }
+}
+
+export async function updatePromoCouponImageAction(
+  id: string,
+  popupImageUrl: string | null
+): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
+  const session = await requireAdminSession();
+  try {
+    const coupons = await updatePromoCouponImageRecord(
+      id,
+      popupImageUrl,
+      session.email
+    );
+    invalidatePublicSite();
+    revalidatePath("/");
+    revalidatePath("/catalog");
+    revalidatePath("/product");
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: "Gambar popup promo berhasil diperbarui.",
+      coupons,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui gambar popup promo.",
     };
   }
 }

@@ -299,6 +299,7 @@ export interface PromoCoupon {
   starts_at: string | null;
   expires_at: string;
   is_active: boolean;
+  popup_image_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -311,6 +312,7 @@ export interface PublicPromoTeaser {
   target_type: PromoTargetType;
   target_values: string[];
   expires_at: string;
+  popup_image_url?: string | null;
 }
 
 export interface PublicSiteBundle {

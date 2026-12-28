@@ -16,8 +16,10 @@ import {
   getPromoCouponsAction,
   savePromoCouponAction,
   togglePromoCouponActiveAction,
+  updatePromoCouponImageAction,
   type ActionResult,
 } from "@/app/gerbang-elve/panel/actions";
+import { ImageUploadField } from "./ImageUploadField";
 import {
   PROMO_PACKAGE_TIERS,
   formatCouponBenefit,
@@ -121,6 +123,7 @@ export function PromoCouponManagerPanel({
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
   const [startsAt, setStartsAt] = useState<string>("");
   const [expiresAt, setExpiresAt] = useState<string>(getDefaultExpiryLocal);
+  const [popupImageUrl, setPopupImageUrl] = useState<string>("");
   const [pendingDelete, setPendingDelete] = useState<PromoCoupon | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -156,6 +159,7 @@ export function PromoCouponManagerPanel({
         starts_at: startsAt ? new Date(startsAt).toISOString() : null,
         expires_at: expiresAt ? new Date(expiresAt).toISOString() : "",
         is_active: true,
+        popup_image_url: popupImageUrl.trim() || null,
       });
       onResult(res);
       if (res.coupons) {
@@ -168,6 +172,23 @@ export function PromoCouponManagerPanel({
         setSelectedTargets([]);
         setStartsAt("");
         setExpiresAt(getDefaultExpiryLocal());
+        setPopupImageUrl("");
+        router.refresh();
+      }
+    });
+  };
+
+  const handleUpdateBannerImage = (couponId: string, nextUrl: string) => {
+    startTransition(async () => {
+      const res = await updatePromoCouponImageAction(
+        couponId,
+        nextUrl.trim() || null
+      );
+      if (res.coupons) {
+        setLocalCoupons(res.coupons);
+      }
+      onResult(res);
+      if (res.ok) {
         router.refresh();
       }
     });
@@ -235,6 +256,18 @@ export function PromoCouponManagerPanel({
                 membuka website dan mengarahkan mereka ke Instagram untuk
                 melihat kode promo.
               </p>
+              <div className="mt-3 max-w-md rounded-lg border border-white/15 bg-white/95 p-3 text-midnight">
+                <ImageUploadField
+                  label="Gambar Poster Popup"
+                  helper="Format potret (4:5 atau 9:16). Langsung tampil saat pengunjung pertama kali membuka website."
+                  value={blockingPromo.popup_image_url ?? ""}
+                  onChange={(url) =>
+                    handleUpdateBannerImage(blockingPromo.id, url)
+                  }
+                  folder="hero"
+                  placeholder="Unggah poster promo..."
+                />
+              </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -497,6 +530,16 @@ export function PromoCouponManagerPanel({
                 />
               </div>
             </div>
+
+            {/* Poster Popup Image */}
+            <ImageUploadField
+              label="Gambar Poster Popup (Rekomendasi 4:5 atau 9:16)"
+              helper="Poster ini yang akan langsung muncul saat pengunjung pertama kali membuka website, lengkap dengan tombol arah ke Instagram."
+              value={popupImageUrl}
+              onChange={setPopupImageUrl}
+              folder="hero"
+              placeholder="Unggah gambar poster promo..."
+            />
 
             <div className="flex justify-end pt-2">
               <Button

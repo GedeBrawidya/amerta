@@ -219,6 +219,7 @@ export const promoCouponSchema = z
     starts_at: z.string().trim().nullable().optional(),
     expires_at: z.string().trim().min(1, "Masa berlaku promo wajib diisi"),
     is_active: z.boolean().default(true),
+    popup_image_url: z.string().trim().nullable().optional(),
   })
   .superRefine((val, ctx) => {
     if (val.discount_type === "percent" && val.discount_value > 99) {

@@ -294,6 +294,10 @@ function normalizePromoCoupons(raw: unknown): PromoCoupon[] {
           : null,
       expires_at,
       is_active: Boolean(obj.is_active),
+      popup_image_url:
+        typeof obj.popup_image_url === "string" && obj.popup_image_url.trim()
+          ? obj.popup_image_url.trim()
+          : null,
       created_at:
         typeof obj.created_at === "string"
           ? obj.created_at
@@ -1067,6 +1071,11 @@ export async function deleteDemoMusicTrackRecord(
   return { tracks, deletedAudioUrl, deletedTitle };
 }
 
+export async function getPromoCouponsStrict(): Promise<PromoCoupon[]> {
+  const store = await readLocalStore({ strict: true });
+  return normalizePromoCoupons(store.promo_coupons);
+}
+
 export async function upsertPromoCouponRecord(
   input: {
     id?: string;
@@ -1079,6 +1088,7 @@ export async function upsertPromoCouponRecord(
     starts_at?: string | null;
     expires_at: string;
     is_active: boolean;
+    popup_image_url?: string | null;
   },
   actorEmail: string
 ): Promise<{ coupons: PromoCoupon[]; saved: PromoCoupon }> {
@@ -1094,6 +1104,7 @@ export async function upsertPromoCouponRecord(
     ? new Date(input.starts_at.trim()).toISOString()
     : null;
   const expiresAt = new Date(input.expires_at.trim()).toISOString();
+  const popupImageUrl = input.popup_image_url?.trim() || null;
 
   let savedCoupon!: PromoCoupon;
 
@@ -1126,6 +1137,7 @@ export async function upsertPromoCouponRecord(
         starts_at: startsAt,
         expires_at: expiresAt,
         is_active: input.is_active,
+        popup_image_url: popupImageUrl,
         updated_at: nowIso,
       };
       current[idx] = savedCoupon;
@@ -1141,6 +1153,7 @@ export async function upsertPromoCouponRecord(
         starts_at: startsAt,
         expires_at: expiresAt,
         is_active: input.is_active,
+        popup_image_url: popupImageUrl,
         created_at: nowIso,
         updated_at: nowIso,
       };
@@ -1232,6 +1245,38 @@ export async function deletePromoCouponRecord(
       entity_label: deletedCode,
     });
   }
+
+  return coupons;
+}
+
+export async function updatePromoCouponImageRecord(
+  id: string,
+  popupImageUrl: string | null,
+  actorEmail: string
+): Promise<PromoCoupon[]> {
+  const nowIso = new Date().toISOString();
+  let label = id;
+  const normalizedUrl = popupImageUrl?.trim() || null;
+
+  const coupons = await mutateLocalStore((store) => {
+    const current = normalizePromoCoupons(store.promo_coupons);
+    const target = current.find((c) => c.id === id);
+    if (!target) {
+      throw new Error("Kupon promo tidak ditemukan.");
+    }
+    label = target.code;
+    target.popup_image_url = normalizedUrl;
+    target.updated_at = nowIso;
+    store.promo_coupons = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "UPDATE_PROMO_IMAGE",
+    entity_type: "promo_coupon",
+    entity_label: label,
+  });
 
   return coupons;
 }
