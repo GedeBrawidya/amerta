@@ -22,6 +22,7 @@ import {
   QrCode,
   Search,
   Sparkles,
+  TicketPercent,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -46,6 +47,7 @@ import type {
   PortfolioItem,
   Product,
   ProductStyleItem,
+  PromoCoupon,
   ReviewItem,
   SiteSettings,
 } from "@/lib/types";
@@ -57,6 +59,7 @@ import { CommandPalette } from "./CommandPalette";
 import { DemoMusicManagerPanel } from "./DemoMusicManagerPanel";
 import { FaqManagerPanel, ReviewManagerPanel } from "./FaqReviewManager";
 import { PortfolioManagerPanel } from "./PortfolioManagerPanel";
+import { PromoCouponManagerPanel } from "./PromoCouponManagerPanel";
 import { SettingsPanels } from "./SettingsPanels";
 import { Button, ConfirmDialog, Drawer, PageHeader, Toast } from "./ui";
 
@@ -66,6 +69,7 @@ export type AdminTab =
   | "clients-dashboard"
   | "client-tracking"
   | "catalog"
+  | "promos"
   | "demo-music"
   | "portfolios"
   | "reviews"
@@ -81,6 +85,7 @@ interface AdminDashboardShellProps {
   products: Product[];
   catalogStyles?: ProductStyleItem[];
   demoMusicTracks?: DemoMusicTrack[];
+  promoCoupons?: PromoCoupon[];
   featured: { items: FeaturedProductEntry[]; hasActivePromo: boolean };
   reviews: ReviewItem[];
   faqs: FaqItem[];
@@ -142,6 +147,11 @@ const NAV_GROUPS: NavGroup[] = [
         description: "Kelola daftar desain, harga, promo terjadwal, dan status tayang.",
       },
       {
+        id: "promos",
+        label: "Kupon Promo",
+        description: "Kelola 1 kupon promo aktif (diskon/potongan, target style/paket, dan masa berlaku).",
+      },
+      {
         id: "demo-music",
         label: "Lagu Demo",
         description: "Upload dan atur backsound demo katalog per style undangan.",
@@ -197,6 +207,7 @@ const TAB_ICONS: Record<AdminTab, LucideIcon> = {
   "clients-dashboard": QrCode,
   "client-tracking": Users,
   catalog: LayoutGrid,
+  promos: TicketPercent,
   "demo-music": Music,
   portfolios: MonitorSmartphone,
   reviews: MessageSquareQuote,
@@ -217,6 +228,7 @@ export function AdminDashboardShell({
   products,
   catalogStyles,
   demoMusicTracks = [],
+  promoCoupons = [],
   featured,
   reviews,
   faqs,
@@ -697,6 +709,13 @@ export function AdminDashboardShell({
                 referenceTime={referenceTime}
                 onNotify={handleNotify}
                 onDirtyChange={setHasUnsavedChanges}
+              />
+            ) : activeTab === "promos" ? (
+              <PromoCouponManagerPanel
+                coupons={promoCoupons}
+                catalogStyles={catalogStyles}
+                referenceTime={referenceTime}
+                onResult={(res) => handleNotify(res)}
               />
             ) : activeTab === "demo-music" ? (
               <DemoMusicManagerPanel

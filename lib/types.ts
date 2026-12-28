@@ -285,11 +285,40 @@ export interface DemoMusicTrack {
   updated_at: string;
 }
 
+export type PromoDiscountType = "percent" | "fixed";
+export type PromoTargetType = "all" | "style" | "package";
+
+export interface PromoCoupon {
+  id: string;
+  code: string;
+  title: string;
+  discount_type: PromoDiscountType;
+  discount_value: number;
+  target_type: PromoTargetType;
+  target_values: string[];
+  starts_at: string | null;
+  expires_at: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicPromoTeaser {
+  id: string;
+  title: string;
+  discount_type: PromoDiscountType;
+  discount_value: number;
+  target_type: PromoTargetType;
+  target_values: string[];
+  expires_at: string;
+}
+
 export interface PublicSiteBundle {
   settings: SiteSettings;
   products: Product[];
   catalogStyles?: ProductStyleItem[];
   demoMusicTracks?: DemoMusicTrack[];
+  activePromoTeaser?: PublicPromoTeaser | null;
   featured: {
     items: FeaturedProductEntry[];
     hasActivePromo: boolean;

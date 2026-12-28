@@ -9,7 +9,13 @@ import {
   isProductNewCatalog,
   isProductPromoActive,
 } from "@/lib/catalog-logic";
-import type { Product, ProductStyleItem, SiteSettings } from "@/lib/types";
+import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
+import type {
+  Product,
+  ProductStyleItem,
+  PromoCoupon,
+  SiteSettings,
+} from "@/lib/types";
 import {
   buildWhatsAppUrl,
   formatRupiah,
@@ -27,6 +33,7 @@ interface CatalogCardProps {
   referenceTime?: string;
   badgeOverride?: "promo" | "best-seller" | "new" | null;
   badgeLabelOverride?: string;
+  appliedCoupon?: PromoCoupon | null;
   compactMobile?: boolean;
   onSelect: (
     product: Product,
@@ -44,13 +51,26 @@ export function CatalogCard({
   referenceTime,
   badgeOverride = null,
   badgeLabelOverride,
+  appliedCoupon = null,
   compactMobile = false,
   onSelect,
 }: CatalogCardProps) {
   const layoutId = `catalog-card-${layoutScope}-${product.id}`;
   const promoActive = isProductPromoActive(product, referenceTime);
   const isNewCatalog = isProductNewCatalog(product, referenceTime);
-  const effectivePrice = getEffectivePrice(product, referenceTime);
+  const baseEffectivePrice = getEffectivePrice(product, referenceTime);
+  const couponResult = computeCouponDiscountedPrice(
+    baseEffectivePrice,
+    product,
+    appliedCoupon
+  );
+  const effectivePrice = couponResult.eligible
+    ? couponResult.finalPrice
+    : baseEffectivePrice;
+  const hasAnyDiscount = promoActive || couponResult.eligible;
+  const crossedOutPrice = couponResult.eligible
+    ? baseEffectivePrice
+    : product.harga;
   const primaryImage =
     product.media.find((m) => m.type === "image")?.url ??
     "/images/catalog-ivory-clean.jpg";
@@ -79,12 +99,18 @@ export function CatalogCard({
       ? `/demo/${product.slug}`
       : product.link_demo;
 
-  const waHref = settings
-    ? getProductWhatsAppUrl(settings, product, referenceTime)
-    : buildWhatsAppUrl(
-        "6285190044083",
-        `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* (*Rp${formatRupiahNumber(effectivePrice)}*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
-      );
+  const waHref =
+    couponResult.eligible && appliedCoupon
+      ? buildWhatsAppUrl(
+          settings?.whatsapp_number || "6285190044083",
+          `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* dengan kode promo *${appliedCoupon.code}* (harga setelah promo: *Rp${formatRupiahNumber(effectivePrice)}*, normal Rp${formatRupiahNumber(baseEffectivePrice)}). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+        )
+      : settings
+        ? getProductWhatsAppUrl(settings, product, referenceTime)
+        : buildWhatsAppUrl(
+            "6285190044083",
+            `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* (*Rp${formatRupiahNumber(effectivePrice)}*). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+          );
 
   const isDark = surface === "dark";
 
@@ -208,13 +234,18 @@ export function CatalogCard({
             >
               {formatRupiah(effectivePrice)}
             </span>
-            {promoActive ? (
+            {hasAnyDiscount ? (
               <span
                 className={`line-through ${
                   compactMobile ? "text-[10px] sm:text-xs" : "text-xs"
                 } ${isDark ? "text-white/45" : "text-ink-muted"}`}
               >
-                {formatRupiah(product.harga)}
+                {formatRupiah(crossedOutPrice)}
+              </span>
+            ) : null}
+            {couponResult.eligible && appliedCoupon ? (
+              <span className="rounded-[2px] border border-accent/40 bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-accent">
+                {appliedCoupon.code}
               </span>
             ) : null}
           </div>

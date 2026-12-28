@@ -198,3 +198,65 @@ export const loginSchema = z.object({
   email: z.string().trim().email("Email tidak valid"),
   password: z.string().min(6, "Password minimal 6 karakter"),
 });
+
+export const promoCouponSchema = z
+  .object({
+    id: z.string().trim().optional(),
+    code: z
+      .string()
+      .trim()
+      .min(3, "Kode promo minimal 3 karakter")
+      .max(32, "Kode promo maksimal 32 karakter")
+      .transform((v) => v.toUpperCase().replace(/\s+/g, "")),
+    title: z.string().trim().min(3, "Judul promo minimal 3 karakter").max(80),
+    discount_type: z.enum(["percent", "fixed"]),
+    discount_value: z.coerce
+      .number()
+      .finite()
+      .positive("Nilai diskon/potongan harus lebih dari 0"),
+    target_type: z.enum(["all", "style", "package"]),
+    target_values: z.array(z.string().trim().min(1)).default([]),
+    starts_at: z.string().trim().nullable().optional(),
+    expires_at: z.string().trim().min(1, "Masa berlaku promo wajib diisi"),
+    is_active: z.boolean().default(true),
+  })
+  .superRefine((val, ctx) => {
+    if (val.discount_type === "percent" && val.discount_value > 99) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Diskon persen maksimal 99%",
+        path: ["discount_value"],
+      });
+    }
+    if (val.target_type !== "all" && val.target_values.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pilih minimal 1 style atau paket target promo",
+        path: ["target_values"],
+      });
+    }
+    const expMs = new Date(val.expires_at).getTime();
+    if (!Number.isFinite(expMs)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Format tanggal berakhir tidak valid",
+        path: ["expires_at"],
+      });
+    }
+    if (val.starts_at) {
+      const startMs = new Date(val.starts_at).getTime();
+      if (!Number.isFinite(startMs)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Format tanggal mulai tidak valid",
+          path: ["starts_at"],
+        });
+      } else if (Number.isFinite(expMs) && expMs <= startMs) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Tanggal berakhir harus setelah tanggal mulai",
+          path: ["expires_at"],
+        });
+      }
+    }
+  });

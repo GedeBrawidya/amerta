@@ -11,6 +11,7 @@ import type {
   PortfolioItem,
   Product,
   ProductStyleItem,
+  PromoCoupon,
   ReviewItem,
   SiteSettings,
   WaSendJob,
@@ -43,6 +44,7 @@ export interface LocalStoreData {
   invitation_wishes?: InvitationWishItem[];
   product_styles?: ProductStyleItem[];
   demo_music_tracks?: DemoMusicTrack[];
+  promo_coupons?: PromoCoupon[];
 }
 
 const STORE_FILE_PATH = process.env.VERCEL
@@ -129,6 +131,9 @@ function normalizeStore(parsed: Partial<LocalStoreData>): LocalStoreData {
       : undefined,
     demo_music_tracks: Array.isArray(parsed.demo_music_tracks)
       ? parsed.demo_music_tracks
+      : [],
+    promo_coupons: Array.isArray(parsed.promo_coupons)
+      ? parsed.promo_coupons
       : [],
   };
 }

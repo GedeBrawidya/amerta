@@ -86,6 +86,7 @@ async function AdminContent() {
       products: structuredClone(DEFAULT_PRODUCTS),
       catalogStyles: PRODUCT_STYLES.map((s) => ({ ...s })),
       demoMusicTracks: [],
+      promoCoupons: [],
       reviews: structuredClone(DEFAULT_REVIEWS),
       faqs: structuredClone(DEFAULT_FAQS),
     }),
@@ -112,6 +113,7 @@ async function AdminContent() {
       products={bundle.products}
       catalogStyles={bundle.catalogStyles}
       demoMusicTracks={bundle.demoMusicTracks}
+      promoCoupons={bundle.promoCoupons}
       featured={featured}
       reviews={bundle.reviews}
       faqs={bundle.faqs}

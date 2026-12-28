@@ -18,6 +18,12 @@ import {
   normalizeDemoMusicStyleKey,
 } from "../demo-music";
 import {
+  getRunningPromoCoupon,
+  isCouponBlockingNewPromo,
+  normalizePromoCode,
+  toPublicPromoTeaser,
+} from "../promo-coupon";
+import {
   PRODUCT_STYLES,
   type AdminLogItem,
   type AnalyticsCounts,
@@ -32,6 +38,7 @@ import {
   type PortfolioItem,
   type Product,
   type ProductStyleItem,
+  type PromoCoupon,
   type PublicSiteBundle,
   type ReviewItem,
   type SiteSettings,
@@ -228,12 +235,80 @@ function normalizeDemoMusicTracks(
   return cleaned;
 }
 
+function normalizePromoCoupons(raw: unknown): PromoCoupon[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: PromoCoupon[] = [];
+  const seenIds = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Partial<PromoCoupon>;
+    const id = typeof obj.id === "string" ? obj.id.trim() : "";
+    const code =
+      typeof obj.code === "string" ? normalizePromoCode(obj.code) : "";
+    const expires_at =
+      typeof obj.expires_at === "string" ? obj.expires_at.trim() : "";
+    if (!id || !code || !expires_at || seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const discount_type =
+      obj.discount_type === "percent" ? "percent" : "fixed";
+    const discount_value = Number(obj.discount_value);
+    if (!Number.isFinite(discount_value) || discount_value <= 0) continue;
+
+    const target_type =
+      obj.target_type === "style" || obj.target_type === "package"
+        ? obj.target_type
+        : "all";
+    const target_values = Array.isArray(obj.target_values)
+      ? Array.from(
+          new Set(
+            obj.target_values
+              .map((v) => (typeof v === "string" ? v.trim() : ""))
+              .filter(Boolean)
+          )
+        )
+      : [];
+
+    cleaned.push({
+      id,
+      code,
+      title:
+        typeof obj.title === "string" && obj.title.trim()
+          ? obj.title.trim()
+          : "Promo Spesial",
+      discount_type,
+      discount_value,
+      target_type,
+      target_values: target_type === "all" ? [] : target_values,
+      starts_at:
+        typeof obj.starts_at === "string" && obj.starts_at.trim()
+          ? obj.starts_at.trim()
+          : null,
+      expires_at,
+      is_active: Boolean(obj.is_active),
+      created_at:
+        typeof obj.created_at === "string"
+          ? obj.created_at
+          : new Date().toISOString(),
+      updated_at:
+        typeof obj.updated_at === "string"
+          ? obj.updated_at
+          : new Date().toISOString(),
+    });
+  }
+  return cleaned.sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+}
+
 function buildSeedDataBundle() {
   return {
     settings: structuredClone(DEFAULT_SITE_SETTINGS),
     products: structuredClone(DEFAULT_PRODUCTS),
     catalogStyles: PRODUCT_STYLES.map((s) => ({ ...s })),
     demoMusicTracks: [] as DemoMusicTrack[],
+    promoCoupons: [] as PromoCoupon[],
     reviews: structuredClone(DEFAULT_REVIEWS),
     faqs: structuredClone(DEFAULT_FAQS),
   };
@@ -270,6 +345,7 @@ export async function getRawDataBundle() {
         })),
       catalogStyles: normalizeCatalogStyles(store.product_styles),
       demoMusicTracks: normalizeDemoMusicTracks(store.demo_music_tracks),
+      promoCoupons: normalizePromoCoupons(store.promo_coupons),
       reviews: [...store.reviews].sort((a, b) => a.urutan - b.urutan),
       faqs: [...store.faqs].sort((a, b) => a.urutan - b.urutan),
     };
@@ -293,13 +369,25 @@ export async function getRawDataBundle() {
           AND elem->>'product_id' <> ''
         GROUP BY elem->>'product_id'
       `.catch(() => [] as { product_id: string; count: number }[]),
-      pg<{ product_styles: ProductStyleItem[] | null; demo_music_tracks: DemoMusicTrack[] | null }[]>`
+      pg<{
+        product_styles: ProductStyleItem[] | null;
+        demo_music_tracks: DemoMusicTrack[] | null;
+        promo_coupons: PromoCoupon[] | null;
+      }[]>`
         SELECT value->'product_styles' AS product_styles,
-               value->'demo_music_tracks' AS demo_music_tracks
+               value->'demo_music_tracks' AS demo_music_tracks,
+               value->'promo_coupons' AS promo_coupons
         FROM amerta_kv
         WHERE key = 'amerta_store'
         LIMIT 1
-      `.catch(() => [] as { product_styles: ProductStyleItem[] | null; demo_music_tracks: DemoMusicTrack[] | null }[]),
+      `.catch(
+        () =>
+          [] as {
+            product_styles: ProductStyleItem[] | null;
+            demo_music_tracks: DemoMusicTrack[] | null;
+            promo_coupons: PromoCoupon[] | null;
+          }[]
+      ),
       pg<SiteSettings[]>`
         SELECT id,
                tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,
@@ -386,6 +474,7 @@ export async function getRawDataBundle() {
     products: mappedProducts,
     catalogStyles: normalizeCatalogStyles(kvStylesRows[0]?.product_styles),
     demoMusicTracks: normalizeDemoMusicTracks(kvStylesRows[0]?.demo_music_tracks),
+    promoCoupons: normalizePromoCoupons(kvStylesRows[0]?.promo_coupons),
     reviews: mappedReviews,
     faqs: mappedFaqs,
   };
@@ -421,12 +510,14 @@ export async function getPublicSiteBundle(): Promise<PublicSiteBundle> {
   const now = new Date();
   const publishedProducts = raw.products.filter((p) => p.status === "published");
   const featured = selectFeaturedCatalog(publishedProducts, now);
+  const runningCoupon = getRunningPromoCoupon(raw.promoCoupons, now);
 
   return {
     settings: raw.settings,
     products: publishedProducts,
     catalogStyles: raw.catalogStyles,
     demoMusicTracks: raw.demoMusicTracks,
+    activePromoTeaser: toPublicPromoTeaser(runningCoupon),
     featured,
     reviews: raw.reviews.filter((r) => r.is_published),
     faqs: raw.faqs.filter((f) => f.is_published),
@@ -966,6 +1057,210 @@ export async function deleteDemoMusicTrackRecord(
   }
 
   return { tracks, deletedAudioUrl, deletedTitle };
+}
+
+export async function upsertPromoCouponRecord(
+  input: {
+    id?: string;
+    code: string;
+    title: string;
+    discount_type: "percent" | "fixed";
+    discount_value: number;
+    target_type: "all" | "style" | "package";
+    target_values: string[];
+    starts_at?: string | null;
+    expires_at: string;
+    is_active: boolean;
+  },
+  actorEmail: string
+): Promise<{ coupons: PromoCoupon[]; saved: PromoCoupon }> {
+  const nowIso = new Date().toISOString();
+  const id = input.id?.trim() || `promo-${crypto.randomUUID().slice(0, 8)}`;
+  const code = normalizePromoCode(input.code);
+  const title = input.title.trim();
+  const targetValues =
+    input.target_type === "all"
+      ? []
+      : Array.from(new Set(input.target_values.map((v) => v.trim()).filter(Boolean)));
+  const startsAt = input.starts_at?.trim()
+    ? new Date(input.starts_at.trim()).toISOString()
+    : null;
+  const expiresAt = new Date(input.expires_at.trim()).toISOString();
+
+  let savedCoupon!: PromoCoupon;
+
+  const coupons = await mutateLocalStore((store) => {
+    const current = normalizePromoCoupons(store.promo_coupons);
+    const blockingOther = current.find(
+      (c) => c.id !== id && isCouponBlockingNewPromo(c, nowIso)
+    );
+
+    const willBeBlocking =
+      input.is_active &&
+      new Date(expiresAt).getTime() > new Date(nowIso).getTime();
+
+    if (willBeBlocking && blockingOther) {
+      throw new Error(
+        `Masih ada promo aktif yang berjalan (${blockingOther.code}). Nonaktifkan atau hapus promo tersebut terlebih dahulu karena hanya boleh ada 1 promo berjalan.`
+      );
+    }
+
+    const idx = current.findIndex((c) => c.id === id);
+    if (idx >= 0) {
+      savedCoupon = {
+        ...current[idx],
+        code,
+        title,
+        discount_type: input.discount_type,
+        discount_value: input.discount_value,
+        target_type: input.target_type,
+        target_values: targetValues,
+        starts_at: startsAt,
+        expires_at: expiresAt,
+        is_active: input.is_active,
+        updated_at: nowIso,
+      };
+      current[idx] = savedCoupon;
+    } else {
+      savedCoupon = {
+        id,
+        code,
+        title,
+        discount_type: input.discount_type,
+        discount_value: input.discount_value,
+        target_type: input.target_type,
+        target_values: targetValues,
+        starts_at: startsAt,
+        expires_at: expiresAt,
+        is_active: input.is_active,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      current.unshift(savedCoupon);
+    }
+
+    store.promo_coupons = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "UPSERT_PROMO_COUPON",
+    entity_type: "promo_coupon",
+    entity_label: `${savedCoupon.code} (${savedCoupon.title})`,
+  });
+
+  return { coupons, saved: savedCoupon };
+}
+
+export async function togglePromoCouponActiveRecord(
+  id: string,
+  isActive: boolean,
+  actorEmail: string
+): Promise<PromoCoupon[]> {
+  const nowIso = new Date().toISOString();
+  let label = id;
+
+  const coupons = await mutateLocalStore((store) => {
+    const current = normalizePromoCoupons(store.promo_coupons);
+    const target = current.find((c) => c.id === id);
+    if (!target) {
+      throw new Error("Kupon promo tidak ditemukan.");
+    }
+    label = target.code;
+
+    if (isActive) {
+      if (new Date(target.expires_at).getTime() <= new Date(nowIso).getTime()) {
+        throw new Error(
+          `Promo ${target.code} sudah melewati masa berlaku. Ubah tanggal berakhirnya terlebih dahulu.`
+        );
+      }
+      const blockingOther = current.find(
+        (c) => c.id !== id && isCouponBlockingNewPromo(c, nowIso)
+      );
+      if (blockingOther) {
+        throw new Error(
+          `Masih ada promo aktif yang berjalan (${blockingOther.code}). Nonaktifkan terlebih dahulu.`
+        );
+      }
+    }
+
+    target.is_active = isActive;
+    target.updated_at = nowIso;
+    store.promo_coupons = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: isActive ? "ACTIVATE_PROMO_COUPON" : "DEACTIVATE_PROMO_COUPON",
+    entity_type: "promo_coupon",
+    entity_label: label,
+  });
+
+  return coupons;
+}
+
+export async function deletePromoCouponRecord(
+  id: string,
+  actorEmail: string
+): Promise<PromoCoupon[]> {
+  let deletedCode: string | undefined;
+
+  const coupons = await mutateLocalStore((store) => {
+    const current = normalizePromoCoupons(store.promo_coupons);
+    const target = current.find((c) => c.id === id);
+    deletedCode = target?.code;
+    const next = current.filter((c) => c.id !== id);
+    store.promo_coupons = next;
+    return next;
+  });
+
+  if (deletedCode) {
+    await recordAdminLog({
+      actor_email: actorEmail,
+      action: "DELETE_PROMO_COUPON",
+      entity_type: "promo_coupon",
+      entity_label: deletedCode,
+    });
+  }
+
+  return coupons;
+}
+
+export async function validatePromoCouponByCode(
+  rawCode: string,
+  referenceTime?: string
+): Promise<
+  | { valid: true; coupon: PromoCoupon }
+  | { valid: false; message: string }
+> {
+  const code = normalizePromoCode(rawCode);
+  if (!code) {
+    return { valid: false, message: "Masukkan kode promo terlebih dahulu." };
+  }
+
+  const raw = await getRawDataBundle();
+  const now = referenceTime ? new Date(referenceTime).getTime() : Date.now();
+  const matched = raw.promoCoupons.find((c) => normalizePromoCode(c.code) === code);
+
+  if (!matched) {
+    return { valid: false, message: `Kode promo "${code}" tidak ditemukan.` };
+  }
+  if (!matched.is_active) {
+    return { valid: false, message: `Promo "${code}" sedang tidak aktif.` };
+  }
+  if (matched.starts_at && now < new Date(matched.starts_at).getTime()) {
+    return { valid: false, message: `Promo "${code}" belum mulai berlaku.` };
+  }
+  if (now > new Date(matched.expires_at).getTime()) {
+    return {
+      valid: false,
+      message: `Masa berlaku promo "${code}" sudah berakhir.`,
+    };
+  }
+
+  return { valid: true, coupon: matched };
 }
 
 export async function deleteProductRecord(

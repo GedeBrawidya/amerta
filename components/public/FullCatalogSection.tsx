@@ -8,10 +8,12 @@ import {
   MessageCircle,
   RotateCcw,
   SlidersHorizontal,
+  TicketPercent,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { claimPromoCouponAction } from "@/app/(public)/catalog/promo-actions";
 import { trackAmertaEvent } from "@/lib/analytics";
 import {
   computeAutoCatalogBadges,
@@ -20,11 +22,16 @@ import {
   getStyleLabel,
 } from "@/lib/catalog-logic";
 import {
+  formatCouponBenefit,
+  formatCouponScope,
+} from "@/lib/promo-coupon";
+import {
   PRODUCT_STYLES,
   type PriceSortOption,
   type Product,
   type ProductStyle,
   type ProductStyleItem,
+  type PromoCoupon,
   type SiteSettings,
 } from "@/lib/types";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -93,9 +100,74 @@ export function FullCatalogSection({
     product: Product;
     layoutId: string;
   } | null>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<PromoCoupon | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [claimingPromo, setClaimingPromo] = useState(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const { setLocked, scrollToId } = useSmoothScroll();
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    try {
+      const savedCode = window.sessionStorage.getItem("elve_claimed_promo_code");
+      if (!savedCode) return;
+      void claimPromoCouponAction(savedCode).then((res) => {
+        if (res.valid) {
+          setAppliedCoupon(res.coupon);
+          setPromoInput(res.coupon.code);
+        } else {
+          window.sessionStorage.removeItem("elve_claimed_promo_code");
+        }
+      });
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleClaimPromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = promoInput.trim().toUpperCase();
+    if (!cleaned) {
+      setPromoError("Masukkan kode promo terlebih dahulu.");
+      return;
+    }
+    setClaimingPromo(true);
+    setPromoError(null);
+    try {
+      const res = await claimPromoCouponAction(cleaned);
+      if (res.valid) {
+        setAppliedCoupon(res.coupon);
+        setPromoInput(res.coupon.code);
+        try {
+          window.sessionStorage.setItem(
+            "elve_claimed_promo_code",
+            res.coupon.code
+          );
+        } catch {
+          // ignore storage errors
+        }
+      } else {
+        setAppliedCoupon(null);
+        setPromoError(res.message);
+      }
+    } catch {
+      setPromoError("Gagal memeriksa kode promo. Coba lagi sebentar.");
+    } finally {
+      setClaimingPromo(false);
+    }
+  };
+
+  const handleClearPromo = () => {
+    setAppliedCoupon(null);
+    setPromoInput("");
+    setPromoError(null);
+    try {
+      window.sessionStorage.removeItem("elve_claimed_promo_code");
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const top10PopularProducts = useMemo(() => {
     return filterAndSortProducts(
@@ -550,6 +622,85 @@ export function FullCatalogSection({
 
           {/* Main Grid / Empty State */}
           <div>
+            {/* Claim Promo Bar */}
+            <div className="mb-7 rounded-[14px] border border-hairline bg-white p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper text-accent">
+                    <TicketPercent className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
+                      Klaim Kupon Promo
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      Punya kode dari Instagram kami? Masukkan di sini untuk
+                      potongan otomatis.
+                    </p>
+                  </div>
+                </div>
+
+                {appliedCoupon ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-midnight px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wider text-ice">
+                      <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                      <span>{appliedCoupon.code}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearPromo}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-hairline px-3 text-xs font-medium text-ink-muted transition-colors hover:border-deep hover:text-midnight"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handleClaimPromo}
+                    className="flex w-full gap-2 sm:w-auto"
+                  >
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => {
+                        setPromoInput(
+                          e.target.value.toUpperCase().replace(/\s+/g, "")
+                        );
+                        if (promoError) setPromoError(null);
+                      }}
+                      placeholder="Masukkan kode promo"
+                      aria-label="Kode promo"
+                      className="min-h-[40px] w-full rounded-full border border-hairline bg-paper px-4 font-mono text-xs uppercase tracking-wider text-midnight outline-none transition-colors placeholder:normal-case placeholder:tracking-normal focus:border-accent sm:w-48"
+                    />
+                    <button
+                      type="submit"
+                      disabled={claimingPromo}
+                      className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-deep px-5 font-sans text-xs font-semibold text-white transition-colors hover:bg-accent disabled:opacity-60"
+                    >
+                      {claimingPromo ? "Cek..." : "Klaim"}
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              {appliedCoupon ? (
+                <p className="mt-3 border-t border-hairline pt-2.5 text-xs text-deep">
+                  <strong>{formatCouponBenefit(appliedCoupon)}</strong> aktif —{" "}
+                  {formatCouponScope(appliedCoupon, availableStyles)}.{" "}
+                  <span className="text-ink-muted">
+                    Harga katalog yang sesuai otomatis dipotong 1x (tidak double).
+                  </span>
+                </p>
+              ) : null}
+
+              {promoError ? (
+                <p className="mt-2.5 text-xs font-medium text-red-700">
+                  {promoError}
+                </p>
+              ) : null}
+            </div>
+
             {filteredProducts.length > 0 ? (
               <>
                 <div className="grid grid-cols-2 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
@@ -562,6 +713,7 @@ export function FullCatalogSection({
                         product={product}
                         settings={settings}
                         catalogStyles={availableStyles}
+                        appliedCoupon={appliedCoupon}
                         surface="light"
                         referenceTime={referenceTime}
                         badgeOverride={autoBadge?.kind ?? null}
@@ -855,6 +1007,7 @@ export function FullCatalogSection({
         layoutId={selectedModal?.layoutId ?? null}
         settings={settings}
         referenceTime={referenceTime}
+        appliedCoupon={appliedCoupon}
         onClose={closeModal}
       />
     </section>

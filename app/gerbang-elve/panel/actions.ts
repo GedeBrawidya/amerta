@@ -24,6 +24,7 @@ import {
   deleteFaqRecord,
   deletePortfolioItemRecord,
   deleteProductRecord,
+  deletePromoCouponRecord,
   deleteReviewRecord,
   getClientSubmissions,
   getPortfolioItems,
@@ -39,8 +40,10 @@ import {
   setClientPublishedUrlRecord,
   toggleClientUnlockRecord,
   toggleClientUrlPausedRecord,
+  togglePromoCouponActiveRecord,
   updateClientGuestSystemRecord,
   updateSiteSettings,
+  upsertPromoCouponRecord,
 } from "@/lib/db/repository";
 import {
   collectCloudinaryUrls,
@@ -58,6 +61,7 @@ import {
   loginSchema,
   productFormSchema,
   productStyleItemSchema,
+  promoCouponSchema,
   reviewFormSchema,
 } from "@/lib/validations/schemas";
 
@@ -1096,4 +1100,104 @@ export async function deleteClientLinkAction(id: string): Promise<ActionResult> 
   invalidatePublicSite();
   revalidatePath("/gerbang-elve/panel");
   return { ok: true, message: "Link klien berhasil dihapus." };
+}
+
+export async function savePromoCouponAction(
+  input: unknown
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  const parsed = promoCouponSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Data kupon promo tidak valid.",
+    };
+  }
+
+  try {
+    const { saved } = await upsertPromoCouponRecord(
+      {
+        id: parsed.data.id || undefined,
+        code: parsed.data.code,
+        title: parsed.data.title,
+        discount_type: parsed.data.discount_type,
+        discount_value: parsed.data.discount_value,
+        target_type: parsed.data.target_type,
+        target_values: parsed.data.target_values,
+        starts_at: parsed.data.starts_at || null,
+        expires_at: parsed.data.expires_at,
+        is_active: parsed.data.is_active,
+      },
+      session.email
+    );
+    invalidatePublicSite();
+    revalidatePath("/");
+    revalidatePath("/catalog");
+    revalidatePath("/product");
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: `Kupon promo "${saved.code}" berhasil disimpan.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error ? err.message : "Gagal menyimpan kupon promo.",
+    };
+  }
+}
+
+export async function togglePromoCouponActiveAction(
+  id: string,
+  isActive: boolean
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  try {
+    await togglePromoCouponActiveRecord(id, isActive, session.email);
+    invalidatePublicSite();
+    revalidatePath("/");
+    revalidatePath("/catalog");
+    revalidatePath("/product");
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: isActive
+        ? "Kupon promo berhasil diaktifkan."
+        : "Kupon promo berhasil dinonaktifkan.",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui status kupon promo.",
+    };
+  }
+}
+
+export async function deletePromoCouponAction(
+  id: string
+): Promise<ActionResult> {
+  const session = await requireAdminSession();
+  try {
+    await deletePromoCouponRecord(id, session.email);
+    invalidatePublicSite();
+    revalidatePath("/");
+    revalidatePath("/catalog");
+    revalidatePath("/product");
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: "Kupon promo berhasil dihapus.",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error ? err.message : "Gagal menghapus kupon promo.",
+    };
+  }
 }

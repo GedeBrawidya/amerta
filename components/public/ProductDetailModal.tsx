@@ -18,8 +18,14 @@ import {
   isProductPromoActive,
 } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
-import type { Product, SiteSettings } from "@/lib/types";
-import { formatRupiah, getProductWhatsAppUrl } from "@/lib/whatsapp";
+import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
+import type { Product, PromoCoupon, SiteSettings } from "@/lib/types";
+import {
+  buildWhatsAppUrl,
+  formatRupiah,
+  formatRupiahNumber,
+  getProductWhatsAppUrl,
+} from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
 interface ProductDetailModalProps {
@@ -27,6 +33,7 @@ interface ProductDetailModalProps {
   layoutId: string | null;
   settings: SiteSettings;
   referenceTime?: string;
+  appliedCoupon?: PromoCoupon | null;
   onClose: () => void;
 }
 
@@ -35,6 +42,7 @@ export function ProductDetailModal({
   layoutId,
   settings,
   referenceTime,
+  appliedCoupon = null,
   onClose,
 }: ProductDetailModalProps) {
   const [mediaSelection, setMediaSelection] = useState<{
@@ -106,8 +114,24 @@ export function ProductDetailModal({
   }, [activeMedia]);
 
   const promoActive = product ? isProductPromoActive(product, referenceTime) : false;
-  const effectivePrice = product ? getEffectivePrice(product, referenceTime) : 0;
-  const waUrl = product ? getProductWhatsAppUrl(settings, product, referenceTime) : "";
+  const baseEffectivePrice = product
+    ? getEffectivePrice(product, referenceTime)
+    : 0;
+  const couponResult = product
+    ? computeCouponDiscountedPrice(baseEffectivePrice, product, appliedCoupon)
+    : null;
+  const effectivePrice =
+    couponResult && couponResult.eligible
+      ? couponResult.finalPrice
+      : baseEffectivePrice;
+  const waUrl = product
+    ? couponResult?.eligible && appliedCoupon
+      ? buildWhatsAppUrl(
+          settings.whatsapp_number,
+          `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* dengan kode promo *${appliedCoupon.code}* (harga setelah promo: *Rp${formatRupiahNumber(effectivePrice)}*, normal Rp${formatRupiahNumber(baseEffectivePrice)}). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+        )
+      : getProductWhatsAppUrl(settings, product, referenceTime)
+    : "";
 
   return (
     <AnimatePresence>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FooterSection } from "@/components/public/FooterSection";
 import { Navbar } from "@/components/public/Navbar";
+import { PromoWelcomePopup } from "@/components/public/PromoWelcomePopup";
 import { PublicMotionRoot } from "@/components/public/PublicMotionRoot";
 import { SiteVisitTracker } from "@/components/public/SiteVisitTracker";
 import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
@@ -11,7 +12,8 @@ export default async function PublicLayout({
 }: {
   children: ReactNode;
 }) {
-  const { settings } = await getPublicSiteBundle();
+  const { settings, activePromoTeaser, catalogStyles } =
+    await getPublicSiteBundle();
 
   return (
     <PublicMotionRoot
@@ -20,6 +22,11 @@ export default async function PublicLayout({
     >
       <div className="flex min-h-screen flex-col">
         <SiteVisitTracker />
+        <PromoWelcomePopup
+          teaser={activePromoTeaser ?? null}
+          instagramUrl={settings.instagram_url}
+          catalogStyles={catalogStyles}
+        />
         <Navbar settings={settings} />
         <main className="flex-1">{children}</main>
         <FooterSection settings={settings} />
