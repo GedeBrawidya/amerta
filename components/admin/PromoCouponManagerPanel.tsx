@@ -82,7 +82,9 @@ export function PromoCouponManagerPanel({
   const [localCoupons, setLocalCoupons] = useState<PromoCoupon[]>(coupons);
 
   useEffect(() => {
-    setLocalCoupons(coupons);
+    if (coupons.length > 0) {
+      setLocalCoupons(coupons);
+    }
   }, [coupons]);
 
   const availableStyles = useMemo(

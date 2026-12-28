@@ -381,24 +381,14 @@ export async function getRawDataBundle() {
           AND elem->>'product_id' <> ''
         GROUP BY elem->>'product_id'
       `.catch(() => [] as { product_id: string; count: number }[]),
-      pg<{
-        product_styles: ProductStyleItem[] | null;
-        demo_music_tracks: DemoMusicTrack[] | null;
-        promo_coupons: PromoCoupon[] | null;
-      }[]>`
-        SELECT value->'product_styles' AS product_styles,
-               value->'demo_music_tracks' AS demo_music_tracks,
-               value->'promo_coupons' AS promo_coupons
+      pg<{ value: unknown }[]>`
+        SELECT value
         FROM amerta_kv
         WHERE key = 'amerta_store'
         LIMIT 1
       `.catch((err) => {
         console.error("[amerta/db] kvStylesRows query failed:", err);
-        return [] as {
-          product_styles: ProductStyleItem[] | null;
-          demo_music_tracks: DemoMusicTrack[] | null;
-          promo_coupons: PromoCoupon[] | null;
-        }[];
+        return [] as { value: unknown }[];
       }),
       pg<SiteSettings[]>`
         SELECT id,
@@ -481,12 +471,31 @@ export async function getRawDataBundle() {
         }))
       : structuredClone(DEFAULT_FAQS);
 
+  const rawKvValue = kvStylesRows[0]?.value;
+  let kvStoreObj: Record<string, unknown> = {};
+  if (typeof rawKvValue === "string") {
+    try {
+      const parsed = JSON.parse(rawKvValue);
+      if (parsed && typeof parsed === "object") {
+        kvStoreObj = parsed as Record<string, unknown>;
+      }
+    } catch {
+      kvStoreObj = {};
+    }
+  } else if (rawKvValue && typeof rawKvValue === "object") {
+    kvStoreObj = rawKvValue as Record<string, unknown>;
+  }
+
   return {
     settings,
     products: mappedProducts,
-    catalogStyles: normalizeCatalogStyles(kvStylesRows[0]?.product_styles),
-    demoMusicTracks: normalizeDemoMusicTracks(kvStylesRows[0]?.demo_music_tracks),
-    promoCoupons: normalizePromoCoupons(kvStylesRows[0]?.promo_coupons),
+    catalogStyles: normalizeCatalogStyles(
+      kvStoreObj.product_styles as ProductStyleItem[] | null | undefined
+    ),
+    demoMusicTracks: normalizeDemoMusicTracks(
+      kvStoreObj.demo_music_tracks as DemoMusicTrack[] | null | undefined
+    ),
+    promoCoupons: normalizePromoCoupons(kvStoreObj.promo_coupons),
     reviews: mappedReviews,
     faqs: mappedFaqs,
   };
@@ -1074,13 +1083,27 @@ export async function deleteDemoMusicTrackRecord(
 export async function getPromoCouponsStrict(): Promise<PromoCoupon[]> {
   const pg = getPgClient();
   if (pg) {
-    const rows = await pg<{ promo_coupons: unknown }[]>`
-      SELECT value->'promo_coupons' AS promo_coupons
+    const rows = await pg<{ value: unknown }[]>`
+      SELECT value
       FROM amerta_kv
       WHERE key = 'amerta_store'
       LIMIT 1
     `;
-    return normalizePromoCoupons(rows[0]?.promo_coupons);
+    const rawVal = rows[0]?.value;
+    let obj: Record<string, unknown> = {};
+    if (typeof rawVal === "string") {
+      try {
+        const parsed = JSON.parse(rawVal);
+        if (parsed && typeof parsed === "object") {
+          obj = parsed as Record<string, unknown>;
+        }
+      } catch {
+        obj = {};
+      }
+    } else if (rawVal && typeof rawVal === "object") {
+      obj = rawVal as Record<string, unknown>;
+    }
+    return normalizePromoCoupons(obj.promo_coupons);
   }
   const store = await readLocalStore({ strict: true });
   return normalizePromoCoupons(store.promo_coupons);
