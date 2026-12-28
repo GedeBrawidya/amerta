@@ -4,7 +4,6 @@ import {
   AlertCircle,
   CalendarClock,
   Check,
-  Lock,
   Power,
   TicketPercent,
   Trash2,
@@ -86,20 +85,6 @@ export function PromoCouponManagerPanel({
     setLocalCoupons(coupons);
   }, [coupons]);
 
-  useEffect(() => {
-    let active = true;
-    void getPromoCouponsAction()
-      .then((fresh) => {
-        if (active && Array.isArray(fresh)) {
-          setLocalCoupons(fresh);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const availableStyles = useMemo(
     () =>
       catalogStyles && catalogStyles.length > 0
@@ -125,7 +110,34 @@ export function PromoCouponManagerPanel({
   const [expiresAt, setExpiresAt] = useState<string>(getDefaultExpiryLocal);
   const [popupImageUrl, setPopupImageUrl] = useState<string>("");
   const [pendingDelete, setPendingDelete] = useState<PromoCoupon | null>(null);
+  const [replacePrompt, setReplacePrompt] = useState<{
+    activeCode: string;
+  } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    let active = true;
+    void getPromoCouponsAction()
+      .then((fresh) => {
+        if (active && Array.isArray(fresh)) {
+          setLocalCoupons(fresh);
+          setLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : "Gagal memuat daftar kupon promo terbaru."
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleTargetValue = (val: string) => {
     setSelectedTargets((prev) =>
@@ -138,33 +150,32 @@ export function PromoCouponManagerPanel({
     setSelectedTargets([]);
   };
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (blockingPromo) {
-      onResult({
-        ok: false,
-        message: `Masih ada promo aktif (${blockingPromo.code}). Nonaktifkan atau hapus terlebih dahulu.`,
-      });
-      return;
-    }
-
+  const submitPromo = (replaceActive: boolean) => {
     startTransition(async () => {
-      const res = await savePromoCouponAction({
-        code,
-        title,
-        discount_type: discountType,
-        discount_value: Number(discountValue),
-        target_type: targetType,
-        target_values: targetType === "all" ? [] : selectedTargets,
-        starts_at: startsAt ? new Date(startsAt).toISOString() : null,
-        expires_at: expiresAt ? new Date(expiresAt).toISOString() : "",
-        is_active: true,
-        popup_image_url: popupImageUrl.trim() || null,
-      });
-      onResult(res);
+      const res = await savePromoCouponAction(
+        {
+          code,
+          title,
+          discount_type: discountType,
+          discount_value: Number(discountValue),
+          target_type: targetType,
+          target_values: targetType === "all" ? [] : selectedTargets,
+          starts_at: startsAt ? new Date(startsAt).toISOString() : null,
+          expires_at: expiresAt ? new Date(expiresAt).toISOString() : "",
+          is_active: true,
+          popup_image_url: popupImageUrl.trim() || null,
+        },
+        { replaceActive }
+      );
       if (res.coupons) {
         setLocalCoupons(res.coupons);
       }
+      if (res.requiresReplace && res.activeCode) {
+        setReplacePrompt({ activeCode: res.activeCode });
+        return;
+      }
+      onResult(res);
+      setReplacePrompt(null);
       if (res.ok) {
         setCode("");
         setDiscountValue(discountType === "percent" ? "10" : "25000");
@@ -176,6 +187,15 @@ export function PromoCouponManagerPanel({
         router.refresh();
       }
     });
+  };
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (blockingPromo) {
+      setReplacePrompt({ activeCode: blockingPromo.code });
+      return;
+    }
+    submitPromo(false);
   };
 
   const handleUpdateBannerImage = (couponId: string, nextUrl: string) => {
@@ -313,22 +333,24 @@ export function PromoCouponManagerPanel({
         title="Buat Kupon Promo Baru"
         description={
           blockingPromo
-            ? "Form dikunci karena masih ada 1 promo aktif berjalan. Nonaktifkan atau hapus promo di atas untuk membuat yang baru."
-            : "Tentukan kode, jenis potongan, target style/paket, dan masa berlaku kupon."
+            ? `Promo "${blockingPromo.code}" sedang aktif. Jika kamu simpan promo baru, sistem akan memberi alert konfirmasi untuk menonaktifkan promo lama otomatis.`
+            : "Tentukan kode, jenis potongan, target style/paket, masa berlaku, dan gambar poster popup."
         }
       >
         <form onSubmit={handleCreate} className="space-y-5">
           {blockingPromo ? (
             <div className="flex items-center gap-2.5 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-xs font-medium text-deep">
-              <Lock className="h-4 w-4 shrink-0 text-accent" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-accent" />
               <span>
-                Tidak bisa menambah promo baru selama promo{" "}
-                <strong>{blockingPromo.code}</strong> masih aktif berjalan.
+                Promo <strong>{blockingPromo.code}</strong> sedang berjalan.
+                Menyimpan promo baru akan memunculkan konfirmasi untuk{" "}
+                <strong>menonaktifkan promo lama otomatis</strong> dan
+                menggantinya dengan yang baru.
               </span>
             </div>
           ) : null}
 
-          <fieldset disabled={Boolean(blockingPromo) || isPending} className="space-y-5 disabled:opacity-60">
+          <fieldset disabled={isPending} className="space-y-5 disabled:opacity-60">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
@@ -542,13 +564,13 @@ export function PromoCouponManagerPanel({
             />
 
             <div className="flex justify-end pt-2">
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={Boolean(blockingPromo) || isPending}
-              >
+              <Button type="submit" variant="primary" disabled={isPending}>
                 <TicketPercent className="h-4 w-4" />
-                <span>Simpan & Aktifkan Promo</span>
+                <span>
+                  {blockingPromo
+                    ? "Ganti & Aktifkan Promo Baru"
+                    : "Simpan & Aktifkan Promo"}
+                </span>
               </Button>
             </div>
           </fieldset>
@@ -560,6 +582,11 @@ export function PromoCouponManagerPanel({
         title="Riwayat Kupon Promo"
         description="Daftar kupon yang pernah dibuat (hanya 1 kupon yang boleh aktif dalam satu waktu)."
       >
+        {loadError ? (
+          <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {loadError}
+          </p>
+        ) : null}
         {localCoupons.length === 0 ? (
           <p className="py-6 text-center text-sm text-ink-muted">
             Belum ada kupon promo tersimpan.
@@ -635,6 +662,21 @@ export function PromoCouponManagerPanel({
           </div>
         )}
       </SectionCard>
+
+      <ConfirmDialog
+        open={Boolean(replacePrompt)}
+        title="Ganti promo yang sedang berjalan?"
+        description={
+          replacePrompt
+            ? `Promo "${replacePrompt.activeCode}" masih aktif berjalan. Jika kamu melanjutkan, promo lama akan langsung dinonaktifkan otomatis dan diganti dengan "${code.trim().toUpperCase()}".`
+            : ""
+        }
+        confirmLabel="Ya, Nonaktifkan & Ganti"
+        cancelLabel="Batal"
+        loading={isPending}
+        onConfirm={() => submitPromo(true)}
+        onClose={() => setReplacePrompt(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

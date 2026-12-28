@@ -1072,8 +1072,31 @@ export async function deleteDemoMusicTrackRecord(
 }
 
 export async function getPromoCouponsStrict(): Promise<PromoCoupon[]> {
+  const pg = getPgClient();
+  if (pg) {
+    const rows = await pg<{ promo_coupons: unknown }[]>`
+      SELECT value->'promo_coupons' AS promo_coupons
+      FROM amerta_kv
+      WHERE key = 'amerta_store'
+      LIMIT 1
+    `;
+    return normalizePromoCoupons(rows[0]?.promo_coupons);
+  }
   const store = await readLocalStore({ strict: true });
   return normalizePromoCoupons(store.promo_coupons);
+}
+
+export class ActivePromoConflictError extends Error {
+  public readonly activeCode: string;
+  public readonly coupons: PromoCoupon[];
+  constructor(activeCode: string, coupons: PromoCoupon[]) {
+    super(
+      `Masih ada promo aktif yang berjalan (${activeCode}). Nonaktifkan otomatis dan ganti dengan promo baru?`
+    );
+    this.name = "ActivePromoConflictError";
+    this.activeCode = activeCode;
+    this.coupons = coupons;
+  }
 }
 
 export async function upsertPromoCouponRecord(
@@ -1089,9 +1112,10 @@ export async function upsertPromoCouponRecord(
     expires_at: string;
     is_active: boolean;
     popup_image_url?: string | null;
+    replace_active?: boolean;
   },
   actorEmail: string
-): Promise<{ coupons: PromoCoupon[]; saved: PromoCoupon }> {
+): Promise<{ coupons: PromoCoupon[]; saved: PromoCoupon; replacedCodes: string[] }> {
   const nowIso = new Date().toISOString();
   const id = input.id?.trim() || `promo-${crypto.randomUUID().slice(0, 8)}`;
   const code = normalizePromoCode(input.code);
@@ -1107,10 +1131,11 @@ export async function upsertPromoCouponRecord(
   const popupImageUrl = input.popup_image_url?.trim() || null;
 
   let savedCoupon!: PromoCoupon;
+  const replacedCodes: string[] = [];
 
   const coupons = await mutateLocalStore((store) => {
     const current = normalizePromoCoupons(store.promo_coupons);
-    const blockingOther = current.find(
+    const blockingOthers = current.filter(
       (c) => c.id !== id && isCouponBlockingNewPromo(c, nowIso)
     );
 
@@ -1118,10 +1143,15 @@ export async function upsertPromoCouponRecord(
       input.is_active &&
       new Date(expiresAt).getTime() > new Date(nowIso).getTime();
 
-    if (willBeBlocking && blockingOther) {
-      throw new Error(
-        `Masih ada promo aktif yang berjalan (${blockingOther.code}). Nonaktifkan atau hapus promo tersebut terlebih dahulu karena hanya boleh ada 1 promo berjalan.`
-      );
+    if (willBeBlocking && blockingOthers.length > 0) {
+      if (!input.replace_active) {
+        throw new ActivePromoConflictError(blockingOthers[0].code, current);
+      }
+      for (const prev of blockingOthers) {
+        prev.is_active = false;
+        prev.updated_at = nowIso;
+        replacedCodes.push(prev.code);
+      }
     }
 
     const idx = current.findIndex((c) => c.id === id);
@@ -1166,12 +1196,18 @@ export async function upsertPromoCouponRecord(
 
   await recordAdminLog({
     actor_email: actorEmail,
-    action: "UPSERT_PROMO_COUPON",
+    action:
+      replacedCodes.length > 0
+        ? "REPLACE_PROMO_COUPON"
+        : "UPSERT_PROMO_COUPON",
     entity_type: "promo_coupon",
-    entity_label: `${savedCoupon.code} (${savedCoupon.title})`,
+    entity_label:
+      replacedCodes.length > 0
+        ? `${savedCoupon.code} (gantikan: ${replacedCodes.join(", ")})`
+        : `${savedCoupon.code} (${savedCoupon.title})`,
   });
 
-  return { coupons, saved: savedCoupon };
+  return { coupons, saved: savedCoupon, replacedCodes };
 }
 
 export async function togglePromoCouponActiveRecord(

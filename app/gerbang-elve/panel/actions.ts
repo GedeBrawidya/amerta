@@ -16,6 +16,7 @@ import {
   DEFAULT_SITE_SETTINGS,
 } from "@/lib/db/seed-data";
 import {
+  ActivePromoConflictError,
   PUBLIC_CACHE_TAG,
   createClientSubmissionLink,
   deleteCatalogStyleRecord,
@@ -1112,8 +1113,15 @@ export async function getPromoCouponsAction(): Promise<
 }
 
 export async function savePromoCouponAction(
-  input: unknown
-): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
+  input: unknown,
+  options?: { replaceActive?: boolean }
+): Promise<
+  ActionResult & {
+    coupons?: import("@/lib/types").PromoCoupon[];
+    requiresReplace?: boolean;
+    activeCode?: string;
+  }
+> {
   const session = await requireAdminSession();
   const parsed = promoCouponSchema.safeParse(input);
   if (!parsed.success) {
@@ -1125,7 +1133,7 @@ export async function savePromoCouponAction(
   }
 
   try {
-    const { coupons, saved } = await upsertPromoCouponRecord(
+    const { coupons, saved, replacedCodes } = await upsertPromoCouponRecord(
       {
         id: parsed.data.id || undefined,
         code: parsed.data.code,
@@ -1138,6 +1146,7 @@ export async function savePromoCouponAction(
         expires_at: parsed.data.expires_at,
         is_active: parsed.data.is_active,
         popup_image_url: parsed.data.popup_image_url || null,
+        replace_active: Boolean(options?.replaceActive),
       },
       session.email
     );
@@ -1148,10 +1157,22 @@ export async function savePromoCouponAction(
     revalidatePath("/gerbang-elve/panel");
     return {
       ok: true,
-      message: `Kupon promo "${saved.code}" berhasil disimpan.`,
+      message:
+        replacedCodes.length > 0
+          ? `Promo lama (${replacedCodes.join(", ")}) dinonaktifkan otomatis. Promo baru "${saved.code}" sekarang aktif!`
+          : `Kupon promo "${saved.code}" berhasil disimpan & aktif.`,
       coupons,
     };
   } catch (err) {
+    if (err instanceof ActivePromoConflictError) {
+      return {
+        ok: false,
+        requiresReplace: true,
+        activeCode: err.activeCode,
+        message: err.message,
+        coupons: err.coupons,
+      };
+    }
     const latestCoupons = await getPromoCouponsStrict().catch(() => undefined);
     return {
       ok: false,
