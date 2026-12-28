@@ -1085,7 +1085,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
           src={NILA_PENDOPO_ASSETS.gebyokFrame}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[4%] left-1/2 h-[108%] w-[116%] max-w-none -translate-x-1/2 select-none object-fill grayscale invert contrast-125 opacity-[0.28] mix-blend-screen"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-[1.06] select-none object-cover object-top grayscale invert contrast-125 opacity-[0.28] mix-blend-screen"
         />
 
         <div className="relative z-10 max-w-xl px-14 text-center">
