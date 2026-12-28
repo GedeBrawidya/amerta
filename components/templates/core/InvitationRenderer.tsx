@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
-import { ArunaAtelierTemplate } from "../packages/premium/aruna-atelier/ArunaAtelierTemplate";
+import { DayakModernTemplate } from "../packages/premium/dayak-modern/DayakModernTemplate";
 import { SekarKedatonTemplate } from "../packages/premium/sekar-kedaton/SekarKedatonTemplate";
 import { PuriUdayanaTemplate } from "../packages/premium/puri-udayana/PuriUdayanaTemplate";
 import { VillaOlivaTemplate } from "../packages/premium/villa-oliva/VillaOlivaTemplate";
@@ -42,6 +42,7 @@ export function InvitationRenderer({
   }
 
   const skipSmoothScroll =
+    resolvedKey === "dayak-modern" ||
     resolvedKey === "puri-udayana" ||
     resolvedKey === "villa-oliva" ||
     resolvedKey === "nila-pendopo" ||
@@ -51,8 +52,8 @@ export function InvitationRenderer({
     resolvedKey === "yunshan-pavilion";
 
   let template = <SekarKedatonTemplate data={data} />;
-  if (resolvedKey === "aruna-atelier") {
-    template = <ArunaAtelierTemplate data={data} />;
+  if (resolvedKey === "dayak-modern") {
+    template = <DayakModernTemplate data={data} />;
   } else if (resolvedKey === "puri-udayana") {
     template = <PuriUdayanaTemplate data={data} />;
   } else if (resolvedKey === "villa-oliva") {

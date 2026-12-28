@@ -1,7 +1,7 @@
 export type TemplatePackageTier = "classic" | "premium" | "custom";
 
 export type TemplateKey =
-  | "aruna-atelier"
+  | "dayak-modern"
   | "sekar-kedaton"
   | "puri-udayana"
   | "villa-oliva"
@@ -34,11 +34,11 @@ export interface RegisteredTemplate extends TemplateCapabilities {
  */
 export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
   {
-    key: "aruna-atelier",
-    label: "Aruna Atelier",
+    key: "dayak-modern",
+    label: "Dayak Modern",
     packageTier: "premium",
-    slugs: ["aruna-atelier", "svara-editorial", "svara"],
-    productIds: ["prod-svara-editorial"],
+    slugs: ["dayak-modern", "aruna-atelier", "svara-editorial", "svara"],
+    productIds: ["prod-dayak-modern", "prod-svara-editorial"],
     defaultMaxPhotos: 20,
     supportsCoverVideo: true,
     supportsDressCode: true,

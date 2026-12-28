@@ -235,7 +235,7 @@ export function buildDemoGuestSubmission(
     token: `demo-${tier}`,
     client_label: isPro ? "Adrian & Clarissa" : "Nadia & Raka",
     product_id: "prod-svara-editorial",
-    product_name: isPro ? "Villa Oliva" : "Aruna Atelier",
+    product_name: isPro ? "Villa Oliva" : "Dayak Modern",
     package_id: "premium",
     package_name: "Premium",
     guest_system_tier: tier,

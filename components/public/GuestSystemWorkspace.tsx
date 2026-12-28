@@ -359,7 +359,7 @@ export function GuestSystemWorkspace({
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
       if (mode === "demo") {
-        return `${origin}/demo/aruna-atelier?to=${encodeURIComponent(
+        return `${origin}/demo/dayak-modern?to=${encodeURIComponent(
           guest.name
         )}`;
       }
