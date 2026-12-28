@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AmertaWatermarkFooter } from "@/components/templates/core/AmertaWatermarkFooter";
 import type {
   InvitationData,
   InvitationServerWish,
@@ -1597,17 +1598,17 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
           </div>
         </section>
 
-        {/* Credit Bar */}
-        <footer className="border-t border-[#A27A41]/20 bg-[#061812] px-6 py-5 text-[#E7DCCC]">
-          <div className="flex items-center justify-between gap-4">
-            <span className="font-serif text-lg tracking-wide text-[#E7DCCC]">
-              elve
-            </span>
-            <p className="text-right font-sans text-[10px] tracking-wider text-[#768772]">
-              Made with love for {data.coupleTitle}
-            </p>
-          </div>
-        </footer>
+        <AmertaWatermarkFooter
+          coupleTitle={data.coupleTitle}
+          theme={{
+            bg: "#061812",
+            text: "#E7DCCC",
+            muted: "#768772",
+            accent: "#A27A41",
+            border: "rgba(162,122,65,0.2)",
+            isDark: true,
+          }}
+        />
       </main>
     </div>
   );
