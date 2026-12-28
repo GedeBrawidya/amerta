@@ -44,6 +44,21 @@ const ASSETS = {
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798435483/13-accommodation-building.webp",
   closingCrest:
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798435488/14-closing-crest.webp",
+  // Borrowed cohesive watercolor botanical accents from Taman Botanical
+  botanicalHills:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/02-far-bg.webp",
+  botanicalTreesLeft:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/04-midground-left.webp",
+  botanicalTreesRight:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/05-midground-right.webp",
+  botanicalTopFraming:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/06-top-framing.webp",
+  botanicalBottomFlorals:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/07-bottom-florals.webp",
+  botanicalBirds:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/10-ambient-element.webp",
+  botanicalCrest:
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437212/11-text-crest.webp",
 } as const;
 
 const PAPER_GRAIN_BG =
@@ -340,6 +355,16 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           start: "top 82%",
           once: true,
         },
+      });
+
+      gsap.to(".dm-bird-float", {
+        y: -7,
+        x: 5,
+        rotation: 1.5,
+        duration: 5.5,
+        yoyo: true,
+        repeat: -1,
+        ease: "sine.inOut",
       });
     }, rootRef);
 
@@ -842,7 +867,16 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           id="dm-countdown"
           className="dm-countdown-section relative overflow-hidden bg-[#231B18] pt-20 text-center text-[#F4EDE1]"
         >
-          <div className="px-6 pb-8">
+          {/* Hanging botanical top framing */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTopFraming}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-[0.18]"
+          />
+
+          <div className="relative z-10 px-6 pb-8">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Menuju Hari Bahagia
             </p>
@@ -926,55 +960,91 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         ============================================================ */}
         <section
           id="dm-couple"
-          className="bg-[#F4EDE1] px-6 py-20 text-center text-[#231B18]"
+          className="relative overflow-hidden bg-[#F4EDE1] px-6 pt-20 pb-24 text-center text-[#231B18]"
           style={{
             backgroundImage: PAPER_GRAIN_BG,
             backgroundSize: "18px 18px, 23px 23px",
           }}
         >
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#2F4A3C]">
-            Jendela Kenangan
-          </p>
-          <h2 className="mt-2 font-serif text-2xl italic font-medium text-[#231B18]">
-            Gosok jendela untuk melihat kami
-          </h2>
+          {/* Grounded botanical trees flanking bottom edges */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTreesLeft}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 h-[220px] w-auto select-none object-contain object-left-bottom opacity-[0.18]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTreesRight}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 bottom-0 h-[220px] w-auto select-none object-contain object-right-bottom opacity-[0.18]"
+          />
+          {/* Subtle drifting birds in upper corner */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalBirds}
+            alt=""
+            aria-hidden="true"
+            className="dm-bird-float pointer-events-none absolute top-14 right-3 w-20 select-none opacity-35"
+          />
 
-          <div className="mt-7">
-            <ScratchWindow
-              photoUrl={scratchPhoto}
-              photoAlt={`Potret ${data.coupleTitle}`}
-              frameUrl={ASSETS.archWindowFrame}
-            />
-          </div>
+          <div className="relative z-10">
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#2F4A3C]">
+              Jendela Kenangan
+            </p>
+            <h2 className="mt-2 font-serif text-2xl italic font-medium text-[#231B18]">
+              Gosok jendela untuk melihat kami
+            </h2>
 
-          <div className="mx-auto my-12 h-[1px] w-16 bg-[#C2934B]/50" />
-
-          {/* Editorial Couple Section */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="font-serif text-3xl font-medium tracking-tight text-[#231B18]">
-                {data.groomName}
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-[300px] font-sans text-xs leading-relaxed text-[#2F4A3C]">
-                {data.groomParents}
-              </p>
+            <div className="mt-7">
+              <ScratchWindow
+                photoUrl={scratchPhoto}
+                photoAlt={`Potret ${data.coupleTitle}`}
+                frameUrl={ASSETS.archWindowFrame}
+              />
             </div>
 
-            <div className="flex items-center justify-center gap-4">
-              <span className="h-px w-8 bg-[#C2934B]/40" aria-hidden="true" />
-              <span className="font-serif text-2xl italic text-[#C2934B]">
-                &amp;
-              </span>
-              <span className="h-px w-8 bg-[#C2934B]/40" aria-hidden="true" />
+            <div className="mx-auto my-10 flex items-center justify-center gap-3">
+              <span className="h-[1px] w-10 bg-[#C2934B]/45" aria-hidden="true" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.botanicalCrest}
+                alt=""
+                aria-hidden="true"
+                className="w-14 select-none opacity-75"
+              />
+              <span className="h-[1px] w-10 bg-[#C2934B]/45" aria-hidden="true" />
             </div>
 
-            <div>
-              <h3 className="font-serif text-3xl font-medium tracking-tight text-[#231B18]">
-                {data.brideName}
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-[300px] font-sans text-xs leading-relaxed text-[#2F4A3C]">
-                {data.brideParents}
-              </p>
+            {/* Editorial Couple Section */}
+            <div className="space-y-6">
+              <div>
+                <h3 className="font-serif text-3xl font-medium tracking-tight text-[#231B18]">
+                  {data.groomName}
+                </h3>
+                <p className="mx-auto mt-1.5 max-w-[300px] font-sans text-xs leading-relaxed text-[#2F4A3C]">
+                  {data.groomParents}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-4">
+                <span className="h-px w-8 bg-[#C2934B]/40" aria-hidden="true" />
+                <span className="font-serif text-2xl italic text-[#C2934B]">
+                  &amp;
+                </span>
+                <span className="h-px w-8 bg-[#C2934B]/40" aria-hidden="true" />
+              </div>
+
+              <div>
+                <h3 className="font-serif text-3xl font-medium tracking-tight text-[#231B18]">
+                  {data.brideName}
+                </h3>
+                <p className="mx-auto mt-1.5 max-w-[300px] font-sans text-xs leading-relaxed text-[#2F4A3C]">
+                  {data.brideParents}
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -982,58 +1052,92 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             SECTION 3 — OUR STORY STAIRCASE (DARK SOLID #2F4A3C)
         ============================================================ */}
-        <section id="dm-story" className="bg-[#2F4A3C] px-6 py-20 text-center text-[#F4EDE1]">
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
-            Kisah Kami
-          </p>
-          <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#F4EDE1]">
-            Langkah demi Langkah
-          </h2>
-
-          <div className="mx-auto mt-8 max-w-[330px]">
+        <section
+          id="dm-story"
+          className="relative overflow-hidden bg-[#2F4A3C] px-6 pt-20 pb-24 text-center text-[#F4EDE1]"
+        >
+          {/* Hanging botanical top framing */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTopFraming}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-[0.16]"
+          />
+          {/* Subtle birds drifting near top-left */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalBirds}
+            alt=""
+            aria-hidden="true"
+            className="dm-bird-float pointer-events-none absolute top-14 left-3 w-20 -scale-x-100 select-none opacity-30"
+          />
+          {/* Misty Borneo hills cropped flush at bottom */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[145px] overflow-hidden opacity-[0.18]"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={ASSETS.storyStaircase}
-              alt="Tangga arsitektur kisah cinta Dayak"
-              className="block w-full"
+              src={ASSETS.botanicalHills}
+              alt=""
+              className="h-full w-full select-none object-cover object-top"
             />
           </div>
 
-          {/* Bold Interactive Year Tabs */}
-          <div className="mx-auto mt-7 flex w-fit items-center gap-6 border-b border-[#F4EDE1]/20">
-            {stories.map((st, idx) => {
-              const active = idx === activeStoryIndex;
-              return (
-                <button
-                  key={st.year}
-                  type="button"
-                  onClick={() => handleStorySelect(idx)}
-                  className={`cursor-pointer border-b-2 px-3 pb-2.5 font-serif text-xl font-medium transition-colors ${
-                    active
-                      ? "border-[#C2934B] text-[#F4EDE1]"
-                      : "border-transparent text-[#F4EDE1]/55 hover:text-[#F4EDE1]"
-                  }`}
-                >
-                  {st.year}
-                </button>
-              );
-            })}
-          </div>
+          <div className="relative z-10">
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
+              Kisah Kami
+            </p>
+            <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#F4EDE1]">
+              Langkah demi Langkah
+            </h2>
 
-          <div
-            ref={storyPanelRef}
-            className="mx-auto mt-7 max-w-[320px] py-2"
-          >
-            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C2934B]">
-              Bab {String(activeStoryIndex + 1).padStart(2, "0")} ·{" "}
-              {activeStory.year}
-            </p>
-            <h3 className="mt-2 font-serif text-2xl font-medium text-[#F4EDE1]">
-              {activeStory.title}
-            </h3>
-            <p className="mt-3 font-serif text-base italic leading-relaxed text-[#E6D9C7]">
-              {activeStory.body}
-            </p>
+            <div className="mx-auto mt-8 max-w-[330px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.storyStaircase}
+                alt="Tangga arsitektur kisah cinta Dayak"
+                className="block w-full"
+              />
+            </div>
+
+            {/* Bold Interactive Year Tabs */}
+            <div className="mx-auto mt-7 flex w-fit items-center gap-6 border-b border-[#F4EDE1]/20">
+              {stories.map((st, idx) => {
+                const active = idx === activeStoryIndex;
+                return (
+                  <button
+                    key={st.year}
+                    type="button"
+                    onClick={() => handleStorySelect(idx)}
+                    className={`cursor-pointer border-b-2 px-3 pb-2.5 font-serif text-xl font-medium transition-colors ${
+                      active
+                        ? "border-[#C2934B] text-[#F4EDE1]"
+                        : "border-transparent text-[#F4EDE1]/55 hover:text-[#F4EDE1]"
+                    }`}
+                  >
+                    {st.year}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              ref={storyPanelRef}
+              className="mx-auto mt-7 max-w-[320px] py-2"
+            >
+              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C2934B]">
+                Bab {String(activeStoryIndex + 1).padStart(2, "0")} ·{" "}
+                {activeStory.year}
+              </p>
+              <h3 className="mt-2 font-serif text-2xl font-medium text-[#F4EDE1]">
+                {activeStory.title}
+              </h3>
+              <p className="mt-3 font-serif text-base italic leading-relaxed text-[#E6D9C7]">
+                {activeStory.body}
+              </p>
+            </div>
           </div>
         </section>
 
@@ -1042,137 +1146,166 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         ============================================================ */}
         <section
           id="dm-venue"
-          className="dm-venue-section bg-[#F4EDE1] px-6 py-20 text-center text-[#231B18]"
+          className="dm-venue-section relative overflow-hidden bg-[#F4EDE1] px-6 pt-20 pb-28 text-center text-[#231B18]"
           style={{
             backgroundImage: PAPER_GRAIN_BG,
             backgroundSize: "18px 18px, 23px 23px",
           }}
         >
+          {/* Grounded cream roses & ferns along bottom edge */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={ASSETS.closingCrest}
+            src={ASSETS.botanicalBottomFlorals}
             alt=""
             aria-hidden="true"
-            className="mx-auto mb-6 w-40"
+            className="pointer-events-none absolute inset-x-0 bottom-0 w-full select-none object-contain object-bottom opacity-[0.24]"
           />
 
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#2F4A3C]">
-            Rangkaian Acara
-          </p>
-          <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#231B18]">
-            Lokasi &amp; Waktu
-          </h2>
-
-          {/* Cameo Medallion */}
-          <div className="dm-venue-bloom relative mx-auto mt-8 aspect-square w-full max-w-[270px]">
-            <div className="absolute inset-[16%] overflow-hidden rounded-full bg-[#231B18]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={ASSETS.heroVenue}
-                alt="Lokasi acara pernikahan"
-                className="h-full w-full object-cover"
-              />
-            </div>
+          <div className="relative z-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={ASSETS.venueMedallionFrame}
+              src={ASSETS.closingCrest}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none relative z-10 h-full w-full object-contain"
+              className="mx-auto mb-6 w-40"
             />
-          </div>
 
-          {/* Structured 01 / 02 Event Blocks */}
-          <div className="mx-auto mt-10 max-w-[330px] divide-y divide-[#C2934B]/40 border-y border-[#C2934B]/40">
-            {data.event1Enabled !== false ? (
-              <div className="py-7">
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9B2C2C]">
-                  01 / {data.akadTitle || "Akad Nikah"}
-                </p>
-                <p className="mt-2 font-serif text-2xl font-medium text-[#231B18]">
-                  {data.event1Date || data.eventDateLabel}
-                </p>
-                <p className="mt-1 font-sans text-xs text-[#2F4A3C]">
-                  {data.event1Time || data.akadInfo}
-                </p>
-                {data.event1Venue ? (
-                  <p className="mt-1.5 font-sans text-xs text-[#231B18]/80">
-                    {data.event1Venue}
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#2F4A3C]">
+              Rangkaian Acara
+            </p>
+            <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#231B18]">
+              Lokasi &amp; Waktu
+            </h2>
+
+            {/* Cameo Medallion */}
+            <div className="dm-venue-bloom relative mx-auto mt-8 aspect-square w-full max-w-[270px]">
+              <div className="absolute inset-[16%] overflow-hidden rounded-full bg-[#231B18]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ASSETS.heroVenue}
+                  alt="Lokasi acara pernikahan"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.venueMedallionFrame}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none relative z-10 h-full w-full object-contain"
+              />
+            </div>
+
+            {/* Structured 01 / 02 Event Blocks */}
+            <div className="mx-auto mt-10 max-w-[330px] divide-y divide-[#C2934B]/40 border-y border-[#C2934B]/40">
+              {data.event1Enabled !== false ? (
+                <div className="py-7">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9B2C2C]">
+                    01 / {data.akadTitle || "Akad Nikah"}
                   </p>
-                ) : null}
-              </div>
-            ) : null}
+                  <p className="mt-2 font-serif text-2xl font-medium text-[#231B18]">
+                    {data.event1Date || data.eventDateLabel}
+                  </p>
+                  <p className="mt-1 font-sans text-xs text-[#2F4A3C]">
+                    {data.event1Time || data.akadInfo}
+                  </p>
+                  {data.event1Venue ? (
+                    <p className="mt-1.5 font-sans text-xs text-[#231B18]/80">
+                      {data.event1Venue}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
 
-            {data.event2Enabled !== false ? (
-              <div className="py-7">
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9B2C2C]">
-                  02 / {data.resepsiTitle || "Resepsi"}
-                </p>
-                <p className="mt-2 font-serif text-2xl font-medium text-[#231B18]">
-                  {data.event2Date || data.eventDateLabel}
-                </p>
-                <p className="mt-1 font-sans text-xs text-[#2F4A3C]">
-                  {data.event2Time || data.resepsiInfo}
-                </p>
-                <p className="mt-1.5 font-sans text-xs text-[#231B18]/80">
-                  {data.event2Venue || venueName}
-                </p>
-              </div>
-            ) : null}
+              {data.event2Enabled !== false ? (
+                <div className="py-7">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9B2C2C]">
+                    02 / {data.resepsiTitle || "Resepsi"}
+                  </p>
+                  <p className="mt-2 font-serif text-2xl font-medium text-[#231B18]">
+                    {data.event2Date || data.eventDateLabel}
+                  </p>
+                  <p className="mt-1 font-sans text-xs text-[#2F4A3C]">
+                    {data.event2Time || data.resepsiInfo}
+                  </p>
+                  <p className="mt-1.5 font-sans text-xs text-[#231B18]/80">
+                    {data.event2Venue || venueName}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <a
+              href={mapsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-flex items-center gap-2 border border-[#C2934B] px-6 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#231B18] transition-colors hover:bg-[#C2934B] hover:text-[#F4EDE1]"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              <span>Lihat Lokasi</span>
+            </a>
           </div>
-
-          <a
-            href={mapsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-8 inline-flex items-center gap-2 border border-[#C2934B] px-6 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#231B18] transition-colors hover:bg-[#C2934B] hover:text-[#F4EDE1]"
-          >
-            <MapPin className="h-3.5 w-3.5" />
-            <span>Lihat Lokasi</span>
-          </a>
         </section>
 
         {/* ============================================================
             SECTION 5 — GETTING THERE (DARK SOLID #231B18)
         ============================================================ */}
-        <section className="dm-signpost-section bg-[#231B18] px-6 py-20 text-center text-[#F4EDE1]">
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
-            Panduan Rute
-          </p>
-          <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#F4EDE1]">
-            Menuju Lokasi
-          </h2>
+        <section className="dm-signpost-section relative overflow-hidden bg-[#231B18] px-6 pt-20 pb-24 text-center text-[#F4EDE1]">
+          {/* Grounded subtle foliage framing lower corners */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTreesLeft}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 h-[180px] w-auto select-none object-contain object-left-bottom opacity-[0.15]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTreesRight}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 bottom-0 h-[180px] w-auto select-none object-contain object-right-bottom opacity-[0.15]"
+          />
 
-          <div className="dm-signpost-rise relative mx-auto mt-8 max-w-[270px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ASSETS.signpost}
-              alt="Penunjuk arah menuju lokasi"
-              className="block w-full object-contain"
-            />
-            {/* Exact labels centered on each wooden arrow board */}
-            <span className="pointer-events-none absolute top-[32%] left-[29%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[9px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
-              Bandara
-            </span>
-            <span className="pointer-events-none absolute top-[48%] left-[71%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[9px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
-              Shuttle
-            </span>
-            <span className="pointer-events-none absolute top-[63%] left-[29%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[9px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
-              Parkir
-            </span>
-          </div>
+          <div className="relative z-10">
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
+              Panduan Rute
+            </p>
+            <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#F4EDE1]">
+              Menuju Lokasi
+            </h2>
 
-          <div className="mx-auto mt-8 max-w-[340px] divide-y divide-[#F4EDE1]/15 border-y border-[#F4EDE1]/15 text-left">
-            {SIGNPOST_ROUTES.map((route) => (
-              <div key={route.num} className="py-4">
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C2934B]">
-                  {route.num} / {route.label}
-                </p>
-                <p className="mt-1.5 font-sans text-xs leading-relaxed text-[#E6D9C7]/85">
-                  {route.detail}
-                </p>
-              </div>
-            ))}
+            <div className="dm-signpost-rise relative mx-auto mt-8 max-w-[270px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.signpost}
+                alt="Penunjuk arah menuju lokasi"
+                className="relative z-10 block w-full object-contain"
+              />
+              {/* Exact labels centered on each wooden arrow board */}
+              <span className="pointer-events-none absolute top-[27.5%] left-[34%] z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
+                Bandara
+              </span>
+              <span className="pointer-events-none absolute top-[38.5%] left-[67%] z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
+                Shuttle
+              </span>
+              <span className="pointer-events-none absolute top-[51%] left-[34%] z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
+                Parkir
+              </span>
+            </div>
+
+            <div className="mx-auto mt-8 max-w-[340px] divide-y divide-[#F4EDE1]/15 border-y border-[#F4EDE1]/15 text-left">
+              {SIGNPOST_ROUTES.map((route) => (
+                <div key={route.num} className="py-4">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C2934B]">
+                    {route.num} / {route.label}
+                  </p>
+                  <p className="mt-1.5 font-sans text-xs leading-relaxed text-[#E6D9C7]/85">
+                    {route.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -1181,26 +1314,52 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         ============================================================ */}
         <section
           id="dm-gift"
-          className="bg-[#F4EDE1] px-6 py-20 text-center text-[#231B18]"
+          className="relative overflow-hidden bg-[#F4EDE1] px-6 pt-20 pb-28 text-center text-[#231B18]"
           style={{
             backgroundImage: PAPER_GRAIN_BG,
             backgroundSize: "18px 18px, 23px 23px",
           }}
         >
-          {/* Clean Header Illustration (NO text crammed inside!) */}
+          {/* Grounded cream roses & ferns along bottom edge */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={ASSETS.pavilionTower}
-            alt="Ilustrasi Paviliun Dayak"
-            className="mx-auto mb-8 block max-w-[240px]"
+            src={ASSETS.botanicalBottomFlorals}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 w-full select-none object-contain object-bottom opacity-[0.2]"
           />
 
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9B2C2C]">
-            Tanda Kasih &amp; Menginap
-          </p>
-          <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#231B18]">
-            Wedding Gift &amp; Akomodasi
-          </h2>
+          <div className="relative z-10">
+            {/* Pavilion Tower flanked by soft grounded foliage so it doesn't float */}
+            <div className="relative mx-auto mb-8 flex max-w-[300px] items-end justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.botanicalTreesLeft}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 h-[125px] w-auto select-none object-contain object-left-bottom opacity-35"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.botanicalTreesRight}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 bottom-0 h-[125px] w-auto select-none object-contain object-right-bottom opacity-35"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.pavilionTower}
+                alt="Ilustrasi Paviliun Dayak"
+                className="relative z-10 block max-w-[230px]"
+              />
+            </div>
+
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9B2C2C]">
+              Tanda Kasih &amp; Menginap
+            </p>
+            <h2 className="mt-1.5 font-serif text-3xl font-medium text-[#231B18]">
+              Wedding Gift &amp; Akomodasi
+            </h2>
 
           {/* Minimalist Tab Switch */}
           <div className="mx-auto mt-7 flex w-fit items-center gap-8 border-b border-[#C2934B]/40">
@@ -1275,12 +1434,34 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
               </div>
             )}
           </div>
+          </div>
         </section>
 
         {/* ============================================================
             SECTION 7 — RSVP, WISHES & CLOSING (DARK SOLID #231B18)
         ============================================================ */}
-        <section id="dm-rsvp" className="bg-[#231B18] px-6 py-20 text-[#F4EDE1]">
+        <section
+          id="dm-rsvp"
+          className="relative overflow-hidden bg-[#231B18] px-6 pt-20 pb-28 text-[#F4EDE1]"
+        >
+          {/* Subtle top hanging botanicals */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalTopFraming}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-[0.14]"
+          />
+          {/* Grounded florals framing the closing edge */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.botanicalBottomFlorals}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 w-full select-none object-contain object-bottom opacity-[0.22]"
+          />
+
+          <div className="relative z-10">
           <div className="text-center">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Konfirmasi &amp; Doa
@@ -1402,6 +1583,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
               <ArrowUp className="h-3.5 w-3.5" />
               <span>Kembali ke Atas</span>
             </button>
+          </div>
           </div>
         </section>
 
