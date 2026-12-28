@@ -845,17 +845,22 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             SECTION 1 — COUNTDOWN (DARK SOLID #231B18)
         ============================================================ */}
-        <section id="dm-countdown" className="dm-countdown-section bg-[#231B18] text-center text-[#F4EDE1]">
-          {/* Hedge divider right at top transition */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.hedgeDivider}
-            alt=""
-            aria-hidden="true"
-            className="block w-full object-cover"
-          />
+        <section
+          id="dm-countdown"
+          className="dm-countdown-section relative bg-[#231B18] text-center text-[#F4EDE1]"
+        >
+          {/* Hedge divider overlapping cleanly onto the Hero→Dark seam */}
+          <div className="pointer-events-none relative -mt-24 w-full overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={ASSETS.hedgeDivider}
+              alt=""
+              aria-hidden="true"
+              className="block w-full object-cover object-bottom"
+            />
+          </div>
 
-          <div className="px-6 py-20">
+          <div className="px-6 pt-8 pb-20">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Menuju Hari Bahagia
             </p>
@@ -869,16 +874,18 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
                 className="dm-wreath-anim block w-full object-contain"
               />
 
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-16 text-center">
-                <p className="font-serif text-sm italic text-[#C2934B]">
-                  Save the Date
-                </p>
-                <p className="mt-1 font-serif text-lg font-medium leading-snug text-[#F4EDE1]">
-                  {data.eventDateLabel}
-                </p>
-                <p className="mt-1.5 font-sans text-[9px] leading-relaxed text-[#E6D9C7]/75">
-                  Dengan restu leluhur &amp; keluarga tercinta
-                </p>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <div className="max-w-[160px] px-1">
+                  <p className="font-serif text-sm italic text-[#C2934B]">
+                    Save the Date
+                  </p>
+                  <p className="mt-1 font-serif text-lg font-medium leading-tight text-[#F4EDE1]">
+                    {data.eventDateLabel}
+                  </p>
+                  <p className="mt-1.5 font-sans text-[9.5px] leading-snug text-[#E6D9C7]/75">
+                    Dengan restu keluarga tercinta
+                  </p>
+                </div>
               </div>
             </div>
 
