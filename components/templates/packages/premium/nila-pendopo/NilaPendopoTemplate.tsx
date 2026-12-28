@@ -1295,7 +1295,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               aria-hidden="true"
               {...heroAnim(
                 { opacity: 0, scale: 1.03 },
-                { opacity: 0.36, scale: 1 },
+                { opacity: 0.72, scale: 1 },
                 1.05,
                 0.08
               )}
@@ -1335,14 +1335,14 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
                 1.0,
                 0.34
               )}
-              className="pointer-events-none absolute inset-x-0 bottom-[3%] z-[3] flex justify-center"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] flex justify-center"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={NILA_PENDOPO_ASSETS.jogloPendopo}
                 alt=""
                 aria-hidden="true"
-                className="h-auto w-[112%] max-w-[500px] select-none object-contain object-bottom mix-blend-multiply"
+                className="block h-auto w-[116%] max-w-[520px] select-none object-contain object-bottom mix-blend-multiply"
               />
             </motion.div>
 
@@ -1354,7 +1354,7 @@ export function NilaPendopoTemplate({ data }: { data: InvitationData }) {
               delay={0.46}
               targetOpacity={0.85}
               insideArch
-              className="z-[4] pb-[3%]"
+              className="z-[4] pb-0"
             />
 
             {/* Layer 5 — Typography centered cleanly inside the open Gapura arch sky */}
