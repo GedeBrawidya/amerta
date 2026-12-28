@@ -1104,7 +1104,7 @@ export async function deleteClientLinkAction(id: string): Promise<ActionResult> 
 
 export async function savePromoCouponAction(
   input: unknown
-): Promise<ActionResult> {
+): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
   const session = await requireAdminSession();
   const parsed = promoCouponSchema.safeParse(input);
   if (!parsed.success) {
@@ -1116,7 +1116,7 @@ export async function savePromoCouponAction(
   }
 
   try {
-    const { saved } = await upsertPromoCouponRecord(
+    const { coupons, saved } = await upsertPromoCouponRecord(
       {
         id: parsed.data.id || undefined,
         code: parsed.data.code,
@@ -1139,6 +1139,7 @@ export async function savePromoCouponAction(
     return {
       ok: true,
       message: `Kupon promo "${saved.code}" berhasil disimpan.`,
+      coupons,
     };
   } catch (err) {
     return {
@@ -1152,10 +1153,14 @@ export async function savePromoCouponAction(
 export async function togglePromoCouponActiveAction(
   id: string,
   isActive: boolean
-): Promise<ActionResult> {
+): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
   const session = await requireAdminSession();
   try {
-    await togglePromoCouponActiveRecord(id, isActive, session.email);
+    const coupons = await togglePromoCouponActiveRecord(
+      id,
+      isActive,
+      session.email
+    );
     invalidatePublicSite();
     revalidatePath("/");
     revalidatePath("/catalog");
@@ -1166,6 +1171,7 @@ export async function togglePromoCouponActiveAction(
       message: isActive
         ? "Kupon promo berhasil diaktifkan."
         : "Kupon promo berhasil dinonaktifkan.",
+      coupons,
     };
   } catch (err) {
     return {
@@ -1180,10 +1186,10 @@ export async function togglePromoCouponActiveAction(
 
 export async function deletePromoCouponAction(
   id: string
-): Promise<ActionResult> {
+): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
   const session = await requireAdminSession();
   try {
-    await deletePromoCouponRecord(id, session.email);
+    const coupons = await deletePromoCouponRecord(id, session.email);
     invalidatePublicSite();
     revalidatePath("/");
     revalidatePath("/catalog");
@@ -1192,6 +1198,7 @@ export async function deletePromoCouponAction(
     return {
       ok: true,
       message: "Kupon promo berhasil dihapus.",
+      coupons,
     };
   } catch (err) {
     return {

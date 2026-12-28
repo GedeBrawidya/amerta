@@ -9,7 +9,8 @@ import {
   TicketPercent,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   deletePromoCouponAction,
   savePromoCouponAction,
@@ -75,6 +76,13 @@ export function PromoCouponManagerPanel({
   referenceTime,
   onResult,
 }: PromoCouponManagerPanelProps) {
+  const router = useRouter();
+  const [localCoupons, setLocalCoupons] = useState<PromoCoupon[]>(coupons);
+
+  useEffect(() => {
+    setLocalCoupons(coupons);
+  }, [coupons]);
+
   const availableStyles = useMemo(
     () =>
       catalogStyles && catalogStyles.length > 0
@@ -85,8 +93,9 @@ export function PromoCouponManagerPanel({
 
   const blockingPromo = useMemo(
     () =>
-      coupons.find((c) => isCouponBlockingNewPromo(c, referenceTime)) ?? null,
-    [coupons, referenceTime]
+      localCoupons.find((c) => isCouponBlockingNewPromo(c, referenceTime)) ??
+      null,
+    [localCoupons, referenceTime]
   );
 
   const [code, setCode] = useState("");
@@ -134,6 +143,9 @@ export function PromoCouponManagerPanel({
         is_active: true,
       });
       onResult(res);
+      if (res.coupons) {
+        setLocalCoupons(res.coupons);
+      }
       if (res.ok) {
         setCode("");
         setDiscountValue(discountType === "percent" ? "10" : "25000");
@@ -141,6 +153,7 @@ export function PromoCouponManagerPanel({
         setSelectedTargets([]);
         setStartsAt("");
         setExpiresAt(getDefaultExpiryLocal());
+        router.refresh();
       }
     });
   };
@@ -148,7 +161,13 @@ export function PromoCouponManagerPanel({
   const handleToggle = (coupon: PromoCoupon, nextActive: boolean) => {
     startTransition(async () => {
       const res = await togglePromoCouponActiveAction(coupon.id, nextActive);
+      if (res.coupons) {
+        setLocalCoupons(res.coupons);
+      }
       onResult(res);
+      if (res.ok) {
+        router.refresh();
+      }
     });
   };
 
@@ -157,8 +176,14 @@ export function PromoCouponManagerPanel({
     const id = pendingDelete.id;
     startTransition(async () => {
       const res = await deletePromoCouponAction(id);
+      if (res.coupons) {
+        setLocalCoupons(res.coupons);
+      }
       onResult(res);
       setPendingDelete(null);
+      if (res.ok) {
+        router.refresh();
+      }
     });
   };
 
@@ -461,6 +486,7 @@ export function PromoCouponManagerPanel({
             <div className="flex justify-end pt-2">
               <Button
                 type="submit"
+                variant="primary"
                 disabled={Boolean(blockingPromo) || isPending}
               >
                 <TicketPercent className="h-4 w-4" />
@@ -476,13 +502,13 @@ export function PromoCouponManagerPanel({
         title="Riwayat Kupon Promo"
         description="Daftar kupon yang pernah dibuat (hanya 1 kupon yang boleh aktif dalam satu waktu)."
       >
-        {coupons.length === 0 ? (
+        {localCoupons.length === 0 ? (
           <p className="py-6 text-center text-sm text-ink-muted">
             Belum ada kupon promo tersimpan.
           </p>
         ) : (
           <div className="divide-y divide-hairline">
-            {coupons.map((coupon) => {
+            {localCoupons.map((coupon) => {
               const expired = isCouponExpired(coupon, referenceTime);
               const running = isCouponCurrentlyRunning(coupon, referenceTime);
               return (
