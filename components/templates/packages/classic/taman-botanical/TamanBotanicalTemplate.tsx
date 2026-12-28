@@ -801,7 +801,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             <ChevronDown className="h-4 w-4 animate-bounce text-[#A27A41]" />
           </div>
 
-          {/* z-80: 3D Swing-Open Gate Panels (2px overlap prevents center seam!) */}
+          {/* z-80: 3D Swing-Open Gate Panels (2px overlap + slight scale fills top/bottom cleanly) */}
           <div
             className="pointer-events-none absolute inset-0 z-80"
             style={{ perspective: "1400px", transformStyle: "preserve-3d" }}
@@ -820,7 +820,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
                 src={ASSETS.gateLeft}
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none block h-full w-full select-none border-0 object-cover object-right outline-none backface-hidden"
+                className="pointer-events-none block h-full w-full origin-right scale-[1.14] select-none border-0 object-cover object-right outline-none backface-hidden"
               />
             </div>
             <div
@@ -837,7 +837,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
                 src={ASSETS.gateRight}
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none block h-full w-full select-none border-0 object-cover object-left outline-none backface-hidden"
+                className="pointer-events-none block h-full w-full origin-left scale-[1.14] select-none border-0 object-cover object-left outline-none backface-hidden"
               />
             </div>
           </div>
@@ -1174,33 +1174,35 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <div className="relative z-10 mt-12 grid grid-cols-1 divide-y divide-[#A27A41]/30 border-y border-[#A27A41]/30 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <div className="tb-reveal-text py-8 text-center sm:px-4">
-              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A27A41]">
+          <div className="relative z-10 mt-10 divide-y divide-[#A27A41]/30 border-y border-[#A27A41]/30">
+            <div className="tb-reveal-text py-8 text-center">
+              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#A27A41]">
                 01 / {data.akadTitle || "Akad Nikah"}
               </p>
-              <p className="mt-3 font-serif text-xl font-medium text-[#E7DCCC]">
+              <p className="mt-2.5 font-serif text-2xl font-medium text-[#E7DCCC]">
                 {data.event1Date || data.eventDateLabel}
               </p>
-              <p className="mt-1 font-sans text-xs text-[#768772]">
+              <p className="mx-auto mt-1.5 max-w-[300px] font-sans text-xs leading-relaxed text-[#E7DCCC]/80">
                 {data.event1Time || data.akadInfo}
               </p>
-              <p className="mt-3 font-sans text-xs leading-relaxed text-[#E7DCCC]/80">
-                {data.event1Venue || venueLocation}
-              </p>
+              {data.event1Venue ? (
+                <p className="mt-1.5 font-sans text-xs font-medium text-[#A27A41]/90">
+                  {data.event1Venue}
+                </p>
+              ) : null}
             </div>
 
-            <div className="tb-reveal-text py-8 text-center sm:px-4">
-              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A27A41]">
+            <div className="tb-reveal-text py-8 text-center">
+              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#A27A41]">
                 02 / {data.resepsiTitle || "Resepsi"}
               </p>
-              <p className="mt-3 font-serif text-xl font-medium text-[#E7DCCC]">
+              <p className="mt-2.5 font-serif text-2xl font-medium text-[#E7DCCC]">
                 {data.event2Date || data.eventDateLabel}
               </p>
-              <p className="mt-1 font-sans text-xs text-[#768772]">
+              <p className="mx-auto mt-1.5 max-w-[300px] font-sans text-xs leading-relaxed text-[#E7DCCC]/80">
                 {data.event2Time || data.resepsiInfo}
               </p>
-              <p className="mt-3 font-sans text-xs leading-relaxed text-[#E7DCCC]/80">
+              <p className="mt-1.5 font-sans text-xs font-medium text-[#A27A41]/90">
                 {data.event2Venue || venueLocation}
               </p>
             </div>
@@ -1229,14 +1231,14 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             src={ASSETS.midgroundLeft}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 h-[55%] w-auto select-none object-contain object-left-bottom opacity-25"
+            className="pointer-events-none absolute bottom-0 left-0 h-[55%] w-auto select-none object-contain object-left-bottom opacity-[0.18]"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ASSETS.midgroundRight}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 h-[55%] w-auto select-none object-contain object-right-bottom opacity-25"
+            className="pointer-events-none absolute right-0 bottom-0 h-[55%] w-auto select-none object-contain object-right-bottom opacity-[0.18]"
           />
 
           <div className="tb-reveal-text relative z-10 text-center">
@@ -1248,17 +1250,19 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <div className="relative z-10 mx-auto mt-14 max-w-[340px]">
-            <div
-              aria-hidden="true"
-              className="absolute top-2 bottom-2 left-1/2 w-px -translate-x-1/2 bg-[#A27A41]/40"
-            />
-            <div className="space-y-12">
+          <div className="relative z-10 mx-auto mt-14 max-w-[320px]">
+            <div className="space-y-10">
               {stories.map((st, idx) => (
                 <div
                   key={`${st.year}-${idx}`}
-                  className="tb-reveal-text relative bg-[#E7DCCC]/90 py-2 text-center"
+                  className="tb-reveal-text relative py-2 text-center"
                 >
+                  {idx > 0 ? (
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mb-6 h-8 w-px bg-[#A27A41]/45"
+                    />
+                  ) : null}
                   <span
                     aria-hidden="true"
                     className="mx-auto mb-3 block h-2.5 w-2.5 rounded-full border border-[#A27A41] bg-[#092119]"
@@ -1269,7 +1273,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
                   <h3 className="mt-1 font-serif text-2xl font-medium text-[#092119]">
                     {st.title}
                   </h3>
-                  <p className="mx-auto mt-2 max-w-[290px] font-sans text-xs leading-relaxed text-[#1C4D3C]">
+                  <p className="mx-auto mt-2 max-w-[280px] font-sans text-xs leading-relaxed text-[#1C4D3C]">
                     {st.body}
                   </p>
                 </div>
@@ -1291,15 +1295,15 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <div className="mt-12 space-y-3">
-            {/* Row 1: Featured Wide Photo with double gold hairline */}
+          <div className="mt-10 space-y-3">
+            {/* Row 1: Clean Wide Hero Photo */}
             {gallery[0] ? (
               <button
                 type="button"
                 onClick={() => setLightboxUrl(gallery[0])}
-                className="tb-reveal-media group relative block w-full border border-[#A27A41]/40 p-1.5 text-left"
+                className="tb-reveal-media group relative block w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#A27A41]/25 bg-[#1C4D3C]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={gallery[0]}
@@ -1313,83 +1317,64 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
               </button>
             ) : null}
 
-            {/* Row 2: Asymmetric Pair (7 cols tall arch + 5 cols stacked pair) */}
-            <div className="grid grid-cols-12 items-stretch gap-3">
+            {/* Row 2: Clean Staggered Portrait Pair */}
+            <div className="grid grid-cols-2 items-start gap-3">
               {gallery[1] ? (
                 <button
                   type="button"
                   onClick={() => setLightboxUrl(gallery[1])}
-                  className="tb-reveal-media group col-span-7 overflow-hidden rounded-t-full border border-[#A27A41]/35 bg-[#1C4D3C]"
+                  className="tb-reveal-media group aspect-[3/4] w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
                 >
-                  <div className="aspect-[3/4] h-full w-full overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={gallery[1]}
-                      alt="Galeri 02"
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                    />
-                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={gallery[1]}
+                    alt="Galeri 02"
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
                 </button>
               ) : null}
-
-              <div className="col-span-5 flex flex-col gap-3">
-                {gallery[2] ? (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxUrl(gallery[2])}
-                    className="tb-reveal-media group aspect-[4/5] w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={gallery[2]}
-                      alt="Galeri 03"
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                    />
-                  </button>
-                ) : null}
-                {gallery[3] ? (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxUrl(gallery[3])}
-                    className="tb-reveal-media group aspect-[4/5] w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={gallery[3]}
-                      alt="Galeri 04"
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                    />
-                  </button>
-                ) : null}
-              </div>
+              {gallery[2] ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(gallery[2])}
+                  className="tb-reveal-media group mt-5 aspect-[4/5] w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={gallery[2]}
+                    alt="Galeri 03"
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </button>
+              ) : null}
             </div>
 
-            {/* Row 3: Staggered Arch Pair */}
+            {/* Row 3: Reverse Staggered Pair */}
             <div className="grid grid-cols-2 items-start gap-3">
+              {gallery[3] ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(gallery[3])}
+                  className="tb-reveal-media group aspect-[4/5] w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={gallery[3]}
+                    alt="Galeri 04"
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </button>
+              ) : null}
               {gallery[4] ? (
                 <button
                   type="button"
                   onClick={() => setLightboxUrl(gallery[4])}
-                  className="tb-reveal-media group aspect-[4/5] w-full overflow-hidden rounded-[2px] border border-[#A27A41]/35 bg-[#1C4D3C]"
+                  className="tb-reveal-media group -mt-4 aspect-[3/4] w-full overflow-hidden border border-[#A27A41]/30 bg-[#1C4D3C]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={gallery[4]}
                     alt="Galeri 05"
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
-                </button>
-              ) : null}
-              {gallery[5] ? (
-                <button
-                  type="button"
-                  onClick={() => setLightboxUrl(gallery[5])}
-                  className="tb-reveal-media group mt-6 aspect-[3/4] w-full overflow-hidden rounded-t-full border border-[#A27A41]/35 bg-[#1C4D3C]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={gallery[5]}
-                    alt="Galeri 06"
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
                 </button>
