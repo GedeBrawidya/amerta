@@ -9,7 +9,7 @@ export type TemplateKey =
   | "yunshan-noir"
   | "yunshan-pavilion"
   | "casa-bellini"
-  | "chateau-solis";
+  | "taman-botanical";
 
 export interface TemplateCapabilities {
   defaultMaxPhotos: number;
@@ -122,11 +122,11 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     supportsStoryPhotos: false,
   },
   {
-    key: "chateau-solis",
-    label: "Chateau Solis",
+    key: "taman-botanical",
+    label: "Taman Botanical",
     packageTier: "classic",
-    slugs: ["chateau-solis"],
-    productIds: ["prod-chateau-solis"],
+    slugs: ["taman-botanical", "chateau-solis"],
+    productIds: ["prod-taman-botanical", "prod-chateau-solis"],
     defaultMaxPhotos: 9,
     supportsCoverVideo: false,
     supportsDressCode: true,

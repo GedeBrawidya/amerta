@@ -62,7 +62,7 @@ async function DemoContent({
   const isJawa = resolvedKey === "sekar-kedaton";
   const isVillaOliva = resolvedKey === "villa-oliva";
   const isCasaBellini = resolvedKey === "casa-bellini";
-  const isChateauSolis = resolvedKey === "chateau-solis";
+  const isChateauSolis = resolvedKey === "taman-botanical";
   const isNilaPendopo = resolvedKey === "nila-pendopo";
   const isChinese =
     resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
@@ -138,7 +138,7 @@ async function DemoContent({
       : isCasaBellini
       ? "Casa Bellini · Issue 01"
       : isChateauSolis
-      ? "Chateau Solis · 35mm Notes"
+      ? "Taman Botanical"
       : undefined,
     groomName: isVillaOliva
       ? "Adrian Pratama, B.Arch."

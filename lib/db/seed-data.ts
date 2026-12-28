@@ -293,8 +293,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
   },
   {
     "id": "prod-chateau-solis",
-    "nama": "Chateau Solis",
-    "slug": "chateau-solis",
+    "nama": "Taman Botanical",
+    "slug": "taman-botanical",
     "gaya": [
       "clean",
       "luxury"
@@ -324,7 +324,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       "Dress Code Bullet Warna Interaktif & Countdown",
       "RSVP Underline-Only & Amplop Digital"
     ],
-    "link_demo": "/demo/chateau-solis",
+    "link_demo": "/demo/taman-botanical",
     "status": "published",
     "urutan": 6,
     "created_at": "2026-12-24T00:00:00.000Z",
