@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { claimPromoCouponAction } from "@/app/(public)/catalog/promo-actions";
 import { BRAND_NAME } from "@/lib/brand";
 import { trackAmertaEvent } from "@/lib/analytics";
 import {
@@ -19,12 +20,19 @@ import {
   getStyleLabel,
   isProductPromoActive,
 } from "@/lib/catalog-logic";
+import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
 import type {
   FeaturedProductEntry,
   Product,
+  PromoCoupon,
   SiteSettings,
 } from "@/lib/types";
-import { formatRupiah, getProductWhatsAppUrl } from "@/lib/whatsapp";
+import {
+  buildWhatsAppUrl,
+  formatRupiah,
+  formatRupiahNumber,
+  getProductWhatsAppUrl,
+} from "@/lib/whatsapp";
 import { CatalogCard } from "./CatalogCard";
 import { ProductDetailModal } from "./ProductDetailModal";
 import { useSmoothScroll } from "./SmoothScrollProvider";
@@ -54,8 +62,25 @@ export function CatalogShowcaseSection({
     product: Product;
     layoutId: string;
   } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<PromoCoupon | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const { scrollToY } = useSmoothScroll();
+
+  useEffect(() => {
+    try {
+      const savedCode = window.sessionStorage.getItem("elve_claimed_promo_code");
+      if (!savedCode) return;
+      void claimPromoCouponAction(savedCode).then((res) => {
+        if (res.valid) {
+          setAppliedCoupon(res.coupon);
+        } else {
+          window.sessionStorage.removeItem("elve_claimed_promo_code");
+        }
+      });
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useGSAP(
     () => {
@@ -213,18 +238,31 @@ export function CatalogShowcaseSection({
             {items.map((entry, idx) => {
               const product = entry.product;
               const promoActive = isProductPromoActive(product, referenceTime);
-              const effectivePrice = getEffectivePrice(product, referenceTime);
+              const baseEffectivePrice = getEffectivePrice(
+                product,
+                referenceTime
+              );
+              const couponResult = computeCouponDiscountedPrice(
+                baseEffectivePrice,
+                product,
+                appliedCoupon
+              );
+              const effectivePrice = couponResult.eligible
+                ? couponResult.finalPrice
+                : baseEffectivePrice;
               const primaryImage =
                 product.media.find((m) => m.type === "image")?.url ??
                 "/images/catalog-ivory-clean.jpg";
               const secondaryImage =
                 product.media.filter((m) => m.type === "image")[1]?.url ??
                 primaryImage;
-              const waUrl = getProductWhatsAppUrl(
-                settings,
-                product,
-                referenceTime
-              );
+              const waUrl =
+                couponResult.eligible && appliedCoupon
+                  ? buildWhatsAppUrl(
+                      settings.whatsapp_number,
+                      `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* dengan kode promo *${appliedCoupon.code}* (harga setelah promo: *Rp${formatRupiahNumber(effectivePrice)}*, normal Rp${formatRupiahNumber(baseEffectivePrice)}). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+                    )
+                  : getProductWhatsAppUrl(settings, product, referenceTime);
 
               return (
                 <div
@@ -321,7 +359,16 @@ export function CatalogShowcaseSection({
                       <span className="text-2xl font-semibold text-ice">
                         {formatRupiah(effectivePrice)}
                       </span>
-                      {promoActive ? (
+                      {couponResult.eligible && appliedCoupon ? (
+                        <>
+                          <span className="text-sm text-white/45 line-through">
+                            {formatRupiah(baseEffectivePrice)}
+                          </span>
+                          <span className="rounded-[2px] border border-ice/40 bg-accent px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
+                            Kupon {appliedCoupon.code}
+                          </span>
+                        </>
+                      ) : promoActive ? (
                         <span className="text-sm text-white/45 line-through">
                           {formatRupiah(product.harga)}
                         </span>
@@ -402,6 +449,7 @@ export function CatalogShowcaseSection({
                   settings={settings}
                   surface="dark"
                   referenceTime={referenceTime}
+                  appliedCoupon={appliedCoupon}
                   badgeOverride={entry.badgeType}
                   layoutScope="featured"
                   onSelect={handleSelect}
@@ -431,6 +479,7 @@ export function CatalogShowcaseSection({
         layoutId={selected?.layoutId ?? null}
         settings={settings}
         referenceTime={referenceTime}
+        appliedCoupon={appliedCoupon}
         onClose={handleClose}
       />
     </section>

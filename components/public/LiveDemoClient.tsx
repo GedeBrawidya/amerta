@@ -12,10 +12,17 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { claimPromoCouponAction } from "@/app/(public)/catalog/promo-actions";
 import { getEffectivePrice, getStyleLabel } from "@/lib/catalog-logic";
-import type { Product, SiteSettings } from "@/lib/types";
-import { formatRupiah, getProductWhatsAppUrl } from "@/lib/whatsapp";
+import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
+import type { Product, PromoCoupon, SiteSettings } from "@/lib/types";
+import {
+  buildWhatsAppUrl,
+  formatRupiah,
+  formatRupiahNumber,
+  getProductWhatsAppUrl,
+} from "@/lib/whatsapp";
 
 interface LiveDemoClientProps {
   product: Product;
@@ -34,6 +41,23 @@ export function LiveDemoClient({
   const [guestName, setGuestName] = useState("");
   const [attendance, setAttendance] = useState("Hadir");
   const [wish, setWish] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<PromoCoupon | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedCode = window.sessionStorage.getItem("elve_claimed_promo_code");
+      if (!savedCode) return;
+      void claimPromoCouponAction(savedCode).then((res) => {
+        if (res.valid) {
+          setAppliedCoupon(res.coupon);
+        } else {
+          window.sessionStorage.removeItem("elve_claimed_promo_code");
+        }
+      });
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const isDarkTheme =
     product.gaya.includes("luxury") ||
@@ -43,7 +67,22 @@ export function LiveDemoClient({
   const primaryImage =
     product.media.find((m) => m.type === "image")?.url ??
     "/images/catalog-ivory-clean.jpg";
-  const waUrl = getProductWhatsAppUrl(settings, product, referenceTime);
+  const baseEffectivePrice = getEffectivePrice(product, referenceTime);
+  const couponResult = computeCouponDiscountedPrice(
+    baseEffectivePrice,
+    product,
+    appliedCoupon
+  );
+  const effectivePrice = couponResult.eligible
+    ? couponResult.finalPrice
+    : baseEffectivePrice;
+  const waUrl =
+    couponResult.eligible && appliedCoupon
+      ? buildWhatsAppUrl(
+          settings.whatsapp_number,
+          `Halo Tim Elve, saya tertarik memesan undangan pernikahan digital desain *${product.nama}* dengan kode promo *${appliedCoupon.code}* (harga setelah promo: *Rp${formatRupiahNumber(effectivePrice)}*, normal Rp${formatRupiahNumber(baseEffectivePrice)}). Mohon informasi langkah pemesanan selanjutnya. Terima kasih.`
+        )
+      : getProductWhatsAppUrl(settings, product, referenceTime);
 
   return (
     <div
@@ -62,7 +101,18 @@ export function LiveDemoClient({
             </span>
             <span>
               Tema <strong>{product.nama}</strong> ·{" "}
-              {formatRupiah(getEffectivePrice(product, referenceTime))}
+              {formatRupiah(effectivePrice)}
+              {couponResult.eligible && appliedCoupon ? (
+                <>
+                  {" "}
+                  <span className="text-ice/60 line-through">
+                    {formatRupiah(baseEffectivePrice)}
+                  </span>{" "}
+                  <span className="rounded bg-accent/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                    {appliedCoupon.code}
+                  </span>
+                </>
+              ) : null}
             </span>
           </div>
           <div className="flex items-center gap-2">

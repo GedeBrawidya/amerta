@@ -331,7 +331,17 @@ export function ProductDetailModal({
                   <span className="font-sans text-2xl font-semibold leading-none tracking-tight text-midnight sm:text-[1.75rem]">
                     {formatRupiah(effectivePrice)}
                   </span>
-                  {promoActive ? (
+                  {couponResult?.eligible && appliedCoupon ? (
+                    <>
+                      <span className="text-sm text-ink-muted line-through">
+                        {formatRupiah(baseEffectivePrice)}
+                      </span>
+                      <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                        Kupon {appliedCoupon.code} · Hemat{" "}
+                        {formatRupiah(couponResult.discountAmount)}
+                      </span>
+                    </>
+                  ) : promoActive ? (
                     <>
                       <span className="text-sm text-ink-muted line-through">
                         {formatRupiah(product.harga)}
