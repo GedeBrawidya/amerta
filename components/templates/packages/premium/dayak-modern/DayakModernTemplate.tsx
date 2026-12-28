@@ -849,20 +849,9 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         ============================================================ */}
         <section
           id="dm-countdown"
-          className="dm-countdown-section relative overflow-hidden bg-[#231B18] text-center text-[#F4EDE1]"
+          className="dm-countdown-section relative overflow-hidden bg-[#231B18] pt-20 text-center text-[#F4EDE1]"
         >
-          {/* Hedge divider cleanly cropped at top edge (no negative margin pulling dark bg into Hero!) */}
-          <div className="pointer-events-none relative w-full overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ASSETS.hedgeDivider}
-              alt=""
-              aria-hidden="true"
-              className="block max-h-[120px] w-full object-cover object-bottom"
-            />
-          </div>
-
-          <div className="px-6 pt-10 pb-20">
+          <div className="px-6 pb-8">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Menuju Hari Bahagia
             </p>
@@ -930,6 +919,15 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
               <span>Simpan Tanggal</span>
             </button>
           </div>
+
+          {/* Hedge divider anchored flush at the bottom of Countdown section */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.hedgeDivider}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none mt-4 block w-full select-none object-cover object-bottom"
+          />
         </section>
 
         {/* ============================================================
@@ -1154,13 +1152,23 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             Menuju Lokasi
           </h2>
 
-          <div className="dm-signpost-rise mx-auto mt-8 max-w-[250px]">
+          <div className="dm-signpost-rise relative mx-auto mt-8 max-w-[270px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ASSETS.signpost}
               alt="Penunjuk arah menuju lokasi"
               className="block w-full object-contain"
             />
+            {/* Exact labels centered on each wooden arrow board */}
+            <span className="pointer-events-none absolute top-[32%] left-[29%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[9px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
+              Bandara
+            </span>
+            <span className="pointer-events-none absolute top-[48%] left-[71%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[9px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
+              Shuttle
+            </span>
+            <span className="pointer-events-none absolute top-[63%] left-[29%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-sans text-[9px] font-bold uppercase tracking-[0.14em] text-[#231B18]">
+              Parkir
+            </span>
           </div>
 
           <div className="mx-auto mt-8 max-w-[340px] divide-y divide-[#F4EDE1]/15 border-y border-[#F4EDE1]/15 text-left">
