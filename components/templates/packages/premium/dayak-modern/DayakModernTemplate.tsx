@@ -563,8 +563,8 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
       />
 
       {/* DESKTOP LEFT PANEL — FIXED EDITORIAL ANCHOR (lg+ only) */}
-      <aside className="pointer-events-none fixed top-0 bottom-0 left-0 z-10 hidden w-[calc(50%-215px)] flex-col justify-between overflow-hidden p-12 lg:flex">
-        <p className="font-sans text-[10px] uppercase tracking-[0.35em] text-[#C2934B]/80">
+      <aside className="pointer-events-none fixed top-5 bottom-5 left-5 z-10 hidden w-[calc(50%-235px)] flex-col justify-between overflow-hidden px-8 py-10 lg:flex">
+        <p className="font-sans text-[10px] uppercase tracking-[0.32em] text-[#C2934B]/80">
           Adat Dayak Modern · Kalimantan
         </p>
 
@@ -574,53 +574,53 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             src={ASSETS.closingCrest}
             alt=""
             aria-hidden="true"
-            className="mb-5 w-28 select-none opacity-85"
+            className="mb-4 w-24 select-none opacity-85"
           />
-          <p className="font-sans text-[11px] uppercase tracking-[0.3em] text-[#C2934B]">
+          <p className="font-sans text-[10px] uppercase tracking-[0.28em] text-[#C2934B]">
             The Wedding Of
           </p>
-          <h2 className="mt-2 font-serif text-5xl leading-tight text-[#F4EDE1] xl:text-6xl">
+          <h2 className="mt-2 font-serif text-4xl leading-tight text-[#F4EDE1] xl:text-5xl">
             {data.coupleTitle}
           </h2>
-          <p className="mt-4 font-sans text-xs uppercase tracking-[0.28em] text-[#E6D9C7]/80">
+          <p className="mt-3 font-sans text-[11px] uppercase tracking-[0.26em] text-[#E6D9C7]/80">
             {data.eventDateLabel}
           </p>
-          <div className="my-5 h-[1px] w-12 bg-[#C2934B]/50" />
-          <p className="max-w-[260px] font-serif text-sm italic leading-relaxed text-[#F4EDE1]/65">
+          <div className="my-4 h-[1px] w-12 bg-[#C2934B]/50" />
+          <p className="max-w-[240px] font-serif text-sm italic leading-relaxed text-[#F4EDE1]/65">
             {data.quote3Lines
-              ? data.quote3Lines.slice(0, 120)
+              ? data.quote3Lines.slice(0, 110)
               : "Dua langkah yang dipersatukan restu leluhur menuju rumah betang bersama."}
           </p>
         </div>
 
-        <div className="h-6" />
+        <div className="h-10" />
 
-        {/* Subtle bottom-left hedge silhouette */}
+        {/* Subtle bottom-left hedge silhouette clipped inside outer frame */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={ASSETS.hedgeDivider}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 w-full select-none opacity-[0.14]"
+          className="pointer-events-none absolute right-0 bottom-0 left-0 w-full select-none opacity-[0.10]"
         />
       </aside>
 
       {/* DESKTOP RIGHT PANEL — AMBIENT NAV & ROTATING MEDALLION */}
-      <aside className="fixed top-0 right-0 bottom-0 z-10 hidden w-[calc(50%-215px)] flex-col items-end justify-between overflow-hidden p-12 lg:flex">
+      <aside className="fixed top-5 right-5 bottom-5 z-10 hidden w-[calc(50%-235px)] flex-col items-end justify-between overflow-hidden px-8 py-10 lg:flex">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={wreathBgRef}
           src={ASSETS.countdownWreath}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 -right-24 w-[340px] -translate-y-1/2 select-none opacity-[0.06]"
+          className="pointer-events-none absolute top-1/2 -right-24 w-[280px] -translate-y-1/2 select-none opacity-[0.05]"
         />
 
-        <div className="h-12" />
+        <div className="h-10" />
 
         <nav
           aria-label="Navigasi bagian undangan"
-          className="pointer-events-auto relative z-10 flex flex-col items-end gap-4"
+          className="pointer-events-auto relative z-10 flex flex-col items-end gap-2.5"
         >
           {(
             [
@@ -647,10 +647,10 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
                 className="group flex cursor-pointer items-center gap-3"
               >
                 <span
-                  className={`font-sans text-[10px] uppercase tracking-[0.25em] transition-colors ${
+                  className={`font-sans text-[10px] uppercase tracking-[0.24em] transition-colors ${
                     active
                       ? "font-semibold text-[#C2934B]"
-                      : "text-[#F4EDE1]/35 group-hover:text-[#F4EDE1]/75"
+                      : "text-[#F4EDE1]/40 group-hover:text-[#F4EDE1]/80"
                   }`}
                 >
                   {item.label}
@@ -667,11 +667,11 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           })}
         </nav>
 
-        <div className="pointer-events-none relative z-10 flex flex-col items-center gap-3">
-          <span className="font-sans text-[9px] uppercase tracking-[0.28em] text-[#C2934B]/70 [writing-mode:vertical-rl]">
+        <div className="pointer-events-none relative z-10 flex flex-col items-end gap-2">
+          <span className="font-sans text-[9px] uppercase tracking-[0.26em] text-[#C2934B]/70">
             Scroll to explore
           </span>
-          <span className="h-10 w-[1px] bg-[#C2934B]/40" />
+          <span className="h-7 w-[1px] bg-[#C2934B]/40" />
         </div>
       </aside>
 
@@ -861,22 +861,22 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             </p>
 
             {/* Wreath */}
-            <div className="relative mx-auto mt-8 flex max-w-[300px] items-center justify-center">
+            <div className="relative mx-auto mt-8 flex max-w-[290px] items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={ASSETS.countdownWreath}
                 alt="Bingkai daun Dayak"
-                className="dm-wreath-anim block w-full"
+                className="dm-wreath-anim block w-full object-contain"
               />
 
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-                <p className="font-serif text-base italic text-[#C2934B]">
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-16 text-center">
+                <p className="font-serif text-sm italic text-[#C2934B]">
                   Save the Date
                 </p>
-                <p className="mt-1 font-serif text-xl font-medium leading-snug text-[#F4EDE1]">
+                <p className="mt-1 font-serif text-lg font-medium leading-snug text-[#F4EDE1]">
                   {data.eventDateLabel}
                 </p>
-                <p className="mt-1.5 font-sans text-[10px] leading-relaxed text-[#E6D9C7]/80">
+                <p className="mt-1.5 font-sans text-[9px] leading-relaxed text-[#E6D9C7]/75">
                   Dengan restu leluhur &amp; keluarga tercinta
                 </p>
               </div>
@@ -1066,8 +1066,8 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           </h2>
 
           {/* Cameo Medallion */}
-          <div className="dm-venue-bloom relative mx-auto mt-8 aspect-square w-full max-w-[280px]">
-            <div className="absolute inset-[13%] overflow-hidden rounded-full">
+          <div className="dm-venue-bloom relative mx-auto mt-8 aspect-square w-full max-w-[270px]">
+            <div className="absolute inset-[16%] overflow-hidden rounded-full bg-[#231B18]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={ASSETS.heroVenue}
@@ -1145,22 +1145,13 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             Menuju Lokasi
           </h2>
 
-          <div className="dm-signpost-rise relative mx-auto mt-8 max-w-[300px]">
+          <div className="dm-signpost-rise mx-auto mt-8 max-w-[250px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ASSETS.signpost}
               alt="Penunjuk arah menuju lokasi"
-              className="block w-full"
+              className="block w-full object-contain"
             />
-            <span className="pointer-events-none absolute top-[18%] left-1/2 -translate-x-1/2 whitespace-nowrap font-sans text-[10px] font-semibold uppercase tracking-widest text-[#231B18]">
-              Bandara
-            </span>
-            <span className="pointer-events-none absolute top-[35%] left-1/2 -translate-x-1/2 whitespace-nowrap font-sans text-[10px] font-semibold uppercase tracking-widest text-[#231B18]">
-              Shuttle Tamu
-            </span>
-            <span className="pointer-events-none absolute top-[52%] left-1/2 -translate-x-1/2 whitespace-nowrap font-sans text-[10px] font-semibold uppercase tracking-widest text-[#231B18]">
-              Kendaraan Pribadi
-            </span>
           </div>
 
           <div className="mx-auto mt-8 max-w-[340px] divide-y divide-[#F4EDE1]/15 border-y border-[#F4EDE1]/15 text-left">
