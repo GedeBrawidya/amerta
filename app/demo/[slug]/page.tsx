@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
 import { TemplateUnavailableState } from "@/components/templates/core/TemplateUnavailableState";
@@ -15,18 +15,6 @@ export async function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
 }
 
-const LEGACY_DEMO_REDIRECTS: Record<string, string> = {
-  "aruna-atelier": "dayak-modern",
-  "svara-editorial": "dayak-modern",
-  svara: "dayak-modern",
-  "chateau-solis": "taman-botanical",
-};
-
-const NEW_TO_LEGACY_SLUG_FALLBACKS: Record<string, string[]> = {
-  "dayak-modern": ["aruna-atelier", "svara-editorial", "svara"],
-  "taman-botanical": ["chateau-solis"],
-};
-
 async function DemoContent({
   params,
   searchParams,
@@ -39,24 +27,7 @@ async function DemoContent({
     searchParams,
     getPublicSiteBundle(),
   ]);
-
-  const normalizedSlug = slug.trim().toLowerCase();
-  const redirectTarget = LEGACY_DEMO_REDIRECTS[normalizedSlug];
-  if (redirectTarget) {
-    const guestParam = Array.isArray(query.to) ? query.to[0] : query.to;
-    const qs = guestParam?.trim()
-      ? `?to=${encodeURIComponent(guestParam.trim())}`
-      : "";
-    permanentRedirect(`/demo/${redirectTarget}${qs}`);
-  }
-
-  let product = await getProductBySlug(normalizedSlug);
-  if (!product && NEW_TO_LEGACY_SLUG_FALLBACKS[normalizedSlug]) {
-    for (const fallbackSlug of NEW_TO_LEGACY_SLUG_FALLBACKS[normalizedSlug]) {
-      product = await getProductBySlug(fallbackSlug);
-      if (product) break;
-    }
-  }
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();
