@@ -254,8 +254,8 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const coverUiRef = useRef<HTMLDivElement | null>(null);
   const coverFloralsRef = useRef<HTMLImageElement | null>(null);
-  const curtainLeftRef = useRef<HTMLImageElement | null>(null);
-  const curtainRightRef = useRef<HTMLImageElement | null>(null);
+  const curtainLeftRef = useRef<HTMLDivElement | null>(null);
+  const curtainRightRef = useRef<HTMLDivElement | null>(null);
   const farBgRef = useRef<HTMLImageElement | null>(null);
   const landmarkRef = useRef<HTMLImageElement | null>(null);
   const midLeftRef = useRef<HTMLImageElement | null>(null);
@@ -648,14 +648,12 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       );
     }
 
-    // 2. t = 0.3s: Noren & Mist Curtain Split
+    // 2. t = 0.3s: 3D Swing-Open Noren & Mist Panels (rapat tanpa celah)
     if (curtainLeftRef.current) {
       tl.to(
         curtainLeftRef.current,
         {
-          xPercent: -102,
-          scale: 1.12,
-          opacity: 0,
+          rotateY: -108,
           duration: 1.5,
           ease: "power3.inOut",
           onComplete: () => {
@@ -670,9 +668,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       tl.to(
         curtainRightRef.current,
         {
-          xPercent: 102,
-          scale: 1.12,
-          opacity: 0,
+          rotateY: 108,
           duration: 1.5,
           ease: "power3.inOut",
           onComplete: () => {
@@ -681,6 +677,17 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
           },
         },
         0.3
+      );
+    }
+    const curtainWraps = [
+      curtainLeftRef.current,
+      curtainRightRef.current,
+    ].filter(Boolean);
+    if (curtainWraps.length > 0) {
+      tl.to(
+        curtainWraps,
+        { opacity: 0, duration: 0.45, ease: "power2.in" },
+        1.35
       );
     }
 
@@ -890,7 +897,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
   return (
     <div
       ref={rootRef}
-      className="relative min-h-screen w-full bg-[#1E2A36] text-[#F4EFE6] font-sans antialiased selection:bg-[#C46D5E]/30 selection:text-[#F4EFE6]"
+      className="flex min-h-screen w-full bg-[#1E2A36] text-[#F4EFE6] font-sans antialiased selection:bg-[#C46D5E]/30 selection:text-[#F4EFE6]"
     >
       {/* Background audio element */}
       {data.audioUrl ? (
@@ -898,89 +905,92 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       ) : null}
 
       {/* =====================================================================
-          DESKTOP ATMOSPHERIC BACKDROP (lg:)
-          Full-screen #1E2A36 backdrop with subtle washi texture & Mount Fuji /
-          prewedding atmospheric preview — never a plain empty background.
+          DESKTOP LEFT STATIC SPLIT PANEL (lg:, ala Taman Botanical)
+          Full-height #1E2A36 atmospheric panel with subtle washi texture,
+          Mount Fuji & Minka silhouette, and editorial couple preview.
       ===================================================================== */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden bg-[#1E2A36] lg:block"
-      >
-        {/* Atmospheric Mount Fuji & prewedding soft layer */}
+      <aside className="sticky top-0 hidden h-[100dvh] flex-1 flex-col items-center justify-center overflow-hidden bg-[#1E2A36] px-10 text-center lg:flex">
+        {/* Atmospheric prewedding & Mount Fuji soft backdrop */}
         <img
           src={photoPool.desktopPreviewPhoto}
           alt=""
-          className="h-full w-full scale-105 object-cover opacity-[0.16] blur-[2px]"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-105 select-none object-cover opacity-[0.14] blur-[2px]"
         />
         <img
           src={HARU_MINKA_ASSETS.farBg}
           alt=""
-          className="absolute inset-x-0 bottom-0 h-[72%] w-full object-cover object-bottom opacity-[0.22]"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[68%] w-full select-none object-cover object-bottom opacity-[0.20]"
         />
-        {/* Calm solid indigo veil (no neon gradient) */}
-        <div className="absolute inset-0 bg-[#1E2A36]/75" />
-        {/* Washi paper grain */}
+        <img
+          src={HARU_MINKA_ASSETS.mainLandmark}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-1/2 w-[82%] max-w-[640px] -translate-x-1/2 select-none opacity-[0.12] grayscale"
+        />
+        {/* Calm indigo veil & washi grain */}
         <div
-          className="absolute inset-0 opacity-[0.045]"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[#1E2A36]/72"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.045]"
           style={{ backgroundImage: WASHI_GRAIN_SVG, backgroundRepeat: "repeat" }}
         />
-        {/* Outer editorial hairline frame */}
-        <div className="absolute inset-6 border border-[#C46D5E]/15" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-6 border border-[#C46D5E]/15"
+        />
 
-        {/* Left Desktop Editorial Panel */}
-        <div className="absolute left-12 top-1/2 hidden max-w-[260px] -translate-y-1/2 xl:block">
+        {/* Editorial center stack */}
+        <div className="relative z-10 flex max-w-[420px] flex-col items-center">
           <img
-            src={HARU_MINKA_ASSETS.emblemIcon}
+            src={HARU_MINKA_ASSETS.coverCrest}
             alt=""
-            className="mb-5 h-10 w-10 object-contain opacity-70"
+            aria-hidden="true"
+            className="pointer-events-none mb-5 h-16 w-16 select-none object-contain opacity-90"
           />
-          <p className="text-[10px] uppercase tracking-[0.24em] text-[#C46D5E]">
-            The Wedding Invitation
+          <p className="text-[11px] uppercase tracking-[0.28em] text-[#C46D5E]">
+            The Wedding Of
           </p>
-          <p className="mt-3 font-serif text-4xl leading-tight text-[#F4EFE6]">
+          <h2 className="mt-3 font-serif text-5xl font-normal tracking-tight text-[#F4EFE6]">
             {coupleTitle}
-          </p>
-          <div className="my-5 h-px w-12 bg-[#C46D5E]/40" />
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#F4EFE6]/70">
+          </h2>
+          <div className="my-5 h-px w-20 bg-[#C46D5E]/50" />
+          <p className="text-xs uppercase tracking-[0.22em] text-[#F4EFE6]/85">
             {eventDateLabel}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#F4EFE6]/55">
-            {event1.venue}
-          </p>
-        </div>
-
-        {/* Right Desktop Atmospheric Silhouette & Seal */}
-        <div className="absolute right-12 top-1/2 hidden max-w-[240px] -translate-y-1/2 text-right xl:block">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-[#6F7D6B]">
-            Japanese Countryside
-          </p>
-          <p className="mt-2 font-serif text-lg italic leading-relaxed text-[#F4EFE6]/75">
+          {event1.venue ? (
+            <p className="mt-2 text-xs text-[#F4EFE6]/60">{event1.venue}</p>
+          ) : null}
+          <p className="mt-8 font-serif text-base italic leading-relaxed text-[#F4EFE6]/65">
             &ldquo;Ichigo Ichie — satu pertemuan yang dijaga sepanjang
             hayat.&rdquo;
           </p>
-          <div className="ml-auto mt-6 h-px w-10 bg-[#C46D5E]/35" />
-          <p className="mt-3 text-[10px] uppercase tracking-[0.2em] text-[#F4EFE6]/50">
+          <p className="mt-4 text-[10px] uppercase tracking-[0.22em] text-[#6F7D6B]">
             Kepada Yth. {resolvedGuestName}
           </p>
         </div>
-      </div>
+      </aside>
 
       {/* =====================================================================
-          CENTERED MOBILE-FIRST CANVAS (max-w-[440px])
+          RIGHT INTERACTIVE INVITATION CONTAINER (max-w-[440px])
       ===================================================================== */}
-      <main className="relative z-10 mx-auto max-w-[440px] overflow-x-hidden bg-[#1E2A36] shadow-none lg:border-x lg:border-[#C46D5E]/15">
+      <main className="relative z-10 mx-auto min-h-screen w-full max-w-[440px] overflow-x-clip border-l border-[#C46D5E]/20 bg-[#1E2A36] shadow-none lg:mx-0">
         {/* ===================================================================
-            COVER + HERO (100svh Z-Index Stack: z-10 to z-90)
+            COVER + HERO (100dvh Z-Index Stack: z-10 to z-90)
         =================================================================== */}
         <section
           id="fs-hero"
-          className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-[#F4EFE6]"
+          className="relative h-[100dvh] min-h-[640px] w-full overflow-hidden bg-[#F4EFE6]"
         >
           {/* z-10: Sky Backdrop (top 55% clean Safe Zone) */}
           <img
             src={HARU_MINKA_ASSETS.skyBackdrop}
             alt="Langit cat air Gunung Fuji"
-            className="pointer-events-none absolute inset-0 z-10 h-full w-full object-cover"
+            className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-cover"
           />
 
           {/* z-20: Far Background (Mount Fuji + mist) */}
@@ -988,15 +998,15 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             ref={farBgRef}
             src={HARU_MINKA_ASSETS.farBg}
             alt="Gunung Fuji dan kabut pagi"
-            className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover object-center will-change-transform"
+            className="pointer-events-none absolute top-[22%] left-0 z-20 w-full select-none object-contain will-change-transform"
           />
 
-          {/* z-30: Main Landmark (Minka house, wooden bridge & lanterns, 45%–85% vertical) */}
+          {/* z-30: Main Landmark (Minka house, wooden bridge & lanterns) */}
           <img
             ref={landmarkRef}
             src={HARU_MINKA_ASSETS.mainLandmark}
             alt="Rumah Minka, jembatan kayu, dan lentera"
-            className="pointer-events-none absolute inset-x-0 top-[42%] z-30 h-[46%] w-full object-cover object-center will-change-transform"
+            className="pointer-events-none absolute bottom-0 left-0 z-30 max-h-[65%] w-full select-none object-contain object-bottom will-change-transform"
           />
 
           {/* z-40: Midground Left (pine & bamboo) & Midground Right (sakura branches) */}
@@ -1005,30 +1015,30 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             src={HARU_MINKA_ASSETS.midgroundLeft}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 z-40 h-[78%] w-[52%] object-contain object-left-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-0 left-0 z-40 h-[85%] select-none object-contain object-left-bottom will-change-transform"
           />
           <img
             ref={midRightRef}
             src={HARU_MINKA_ASSETS.midgroundRight}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 right-0 z-40 h-[78%] w-[52%] object-contain object-right-bottom will-change-transform"
+            className="pointer-events-none absolute right-0 bottom-0 z-40 h-[85%] select-none object-contain object-right-bottom will-change-transform"
           />
 
-          {/* z-50: Top Framing (corners only, center clean) & Bottom Florals (bottom 15%) */}
+          {/* z-50: Top Framing (corners only, center clean) & Bottom Florals */}
           <img
             ref={topFramingRef}
             src={HARU_MINKA_ASSETS.topFraming}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-50 w-full object-cover object-top will-change-transform"
+            className="pointer-events-none absolute top-0 left-0 z-50 w-full select-none object-contain object-top will-change-transform"
           />
           <img
             ref={bottomFloralsRef}
             src={HARU_MINKA_ASSETS.bottomFlorals}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-50 h-[18%] w-full object-cover object-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-0 left-0 z-50 w-full select-none object-contain object-bottom will-change-transform"
           />
 
           {/* z-60: Ambient Element (drifting sakura petals & cranes, flanking center crest) */}
@@ -1082,21 +1092,44 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             <ChevronDown className="h-3.5 w-3.5 animate-bounce text-[#C46D5E]" />
           </div>
 
-          {/* z-80: Noren & Mist Curtain Panels (seamless center meet, zero gap) */}
-          <img
-            ref={curtainLeftRef}
-            src={HARU_MINKA_ASSETS.coverCurtainLeft}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 z-[80] h-full w-[50.5%] object-cover object-right will-change-transform"
-          />
-          <img
-            ref={curtainRightRef}
-            src={HARU_MINKA_ASSETS.coverCurtainRight}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 z-[80] h-full w-[50.5%] object-cover object-left will-change-transform"
-          />
+          {/* z-80: 3D Swing-Open Noren & Mist Panels (2px overlap + scale-[1.14] fills seamlessly) */}
+          <div
+            className="pointer-events-none absolute inset-0 z-[80]"
+            style={{ perspective: "1400px", transformStyle: "preserve-3d" }}
+          >
+            <div
+              ref={curtainLeftRef}
+              className="pointer-events-auto absolute top-0 left-0 h-full w-[calc(50%+2px)] overflow-hidden bg-[#1E2A36] will-change-transform"
+              style={{
+                transformOrigin: "left center",
+                transformStyle: "preserve-3d",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              <img
+                src={HARU_MINKA_ASSETS.coverCurtainLeft}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none block h-full w-full origin-right scale-[1.14] select-none border-0 object-cover object-right outline-none backface-hidden"
+              />
+            </div>
+            <div
+              ref={curtainRightRef}
+              className="pointer-events-auto absolute top-0 right-0 h-full w-[calc(50%+2px)] overflow-hidden bg-[#1E2A36] will-change-transform"
+              style={{
+                transformOrigin: "right center",
+                transformStyle: "preserve-3d",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              <img
+                src={HARU_MINKA_ASSETS.coverCurtainRight}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none block h-full w-full origin-left scale-[1.14] select-none border-0 object-cover object-left outline-none backface-hidden"
+              />
+            </div>
+          </div>
 
           {/* z-85: Cover Florals anchored at bottom of Cover */}
           <img
@@ -1104,7 +1137,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             src={HARU_MINKA_ASSETS.coverFlorals}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[85] h-[20%] w-full object-cover object-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-0 left-0 z-[85] w-full select-none object-contain object-bottom will-change-transform"
           />
 
           {/* z-90: Cardless Cover UI over subtle radial dark scrim */}
