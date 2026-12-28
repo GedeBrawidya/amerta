@@ -343,14 +343,12 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
       0
     );
 
-    // t=0.3s: Gate panels part with zoom
+    // t=0.3s: 3D Swing-Open Double Door
     tl.to(
       gateLeftWrapRef.current,
       {
-        xPercent: -100,
-        scale: 1.25,
-        opacity: 0,
-        duration: 1.4,
+        rotateY: -108,
+        duration: 1.5,
         ease: "power3.inOut",
         onComplete: () => {
           if (gateLeftWrapRef.current)
@@ -362,10 +360,8 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
     tl.to(
       gateRightWrapRef.current,
       {
-        xPercent: 100,
-        scale: 1.25,
-        opacity: 0,
-        duration: 1.4,
+        rotateY: 108,
+        duration: 1.5,
         ease: "power3.inOut",
         onComplete: () => {
           if (gateRightWrapRef.current)
@@ -373,6 +369,11 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         },
       },
       0.3
+    );
+    tl.to(
+      [gateLeftWrapRef.current, gateRightWrapRef.current],
+      { opacity: 0, duration: 0.45, ease: "power2.in" },
+      1.35
     );
 
     // t=0.8s: Camera pull-back
@@ -692,14 +693,14 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             className="pointer-events-none absolute bottom-0 left-0 z-50 w-full select-none object-contain object-bottom"
           />
 
-          {/* z-60: Ambient birds & floating leaves */}
+          {/* z-60: Ambient birds & floating leaves (raised to top-[5%] clear of crest) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             ref={ambientRef}
             src={ASSETS.ambientElement}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute top-[12%] left-[25%] z-60 w-[45%] select-none opacity-85"
+            className="pointer-events-none absolute top-[5%] left-[25%] z-60 w-[45%] select-none opacity-85"
           />
 
           {/* z-70: Hero Typography in Top Safe Zone */}
@@ -733,62 +734,77 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             <ChevronDown className="h-4 w-4 animate-bounce text-[#A27A41]" />
           </div>
 
-          {/* z-80: Gate panels with dark backdrop */}
+          {/* z-80: 3D Swing-Open Gate Panels */}
           <div
-            ref={gateLeftWrapRef}
-            className="absolute top-0 left-0 z-80 h-full w-1/2 overflow-hidden bg-[#092119]/85"
+            className="pointer-events-none absolute inset-0 z-80"
+            style={{ perspective: "1400px", transformStyle: "preserve-3d" }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ASSETS.gateLeft}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none h-full w-full select-none object-cover object-right"
-            />
-          </div>
-          <div
-            ref={gateRightWrapRef}
-            className="absolute top-0 right-0 z-80 h-full w-1/2 overflow-hidden bg-[#092119]/85"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ASSETS.gateRight}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none h-full w-full select-none object-cover object-left"
-            />
+            <div
+              ref={gateLeftWrapRef}
+              className="pointer-events-auto absolute top-0 left-0 h-full w-1/2 overflow-hidden bg-[#092119]/85"
+              style={{
+                transformOrigin: "left center",
+                transformStyle: "preserve-3d",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.gateLeft}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none h-full w-full select-none object-cover object-right"
+              />
+            </div>
+            <div
+              ref={gateRightWrapRef}
+              className="pointer-events-auto absolute top-0 right-0 h-full w-1/2 overflow-hidden bg-[#092119]/85"
+              style={{
+                transformOrigin: "right center",
+                transformStyle: "preserve-3d",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.gateRight}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none h-full w-full select-none object-cover object-left"
+              />
+            </div>
           </div>
 
-          {/* z-90: Cover UI Card */}
+          {/* z-90: Cardless Floating Cover Typography */}
           <div
             ref={coverCardRef}
             className="absolute inset-0 z-90 flex items-center justify-center px-6"
           >
-            <div className="w-full max-w-[82%] border border-[#A27A41]/60 bg-[#E7DCCC] px-8 py-10 text-center">
+            <div className="flex w-full max-w-[90%] flex-col items-center rounded-full bg-[radial-gradient(ellipse_at_center,rgba(9,33,25,0.82)_0%,rgba(9,33,25,0.45)_45%,transparent_75%)] px-6 py-14 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={ASSETS.textCrest}
                 alt=""
                 aria-hidden="true"
-                className="mx-auto mb-4 w-20 select-none"
+                className="mx-auto mb-3 w-20 select-none"
               />
-              <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#1C4D3C]">
+              <p className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#A27A41]">
                 The Wedding Of
               </p>
-              <h2 className="mt-2 font-serif text-3xl font-medium text-[#092119]">
+              <h2 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#E7DCCC]">
                 {data.coupleTitle}
               </h2>
-              <div className="mx-auto my-5 h-px w-14 bg-[#A27A41]/50" />
-              <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-[#768772]">
+              <div className="mx-auto my-5 h-px w-14 bg-[#A27A41]/55" />
+              <p className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#E7DCCC]/75">
                 Kepada Yth.
               </p>
-              <p className="mt-1 font-serif text-xl font-medium text-[#092119]">
-                {data.guestName || "Tamu Undangan"}
+              <p className="mt-1 font-serif text-xl font-medium text-[#E7DCCC]">
+                {data.guestName || "Bapak/Ibu/Saudara/i"}
               </p>
               <button
                 type="button"
                 onClick={handleOpenInvitation}
-                className="mt-7 w-full cursor-pointer bg-[#1C4D3C] px-6 py-3 font-sans text-xs font-medium uppercase tracking-widest text-[#E7DCCC] transition-colors hover:bg-[#092119]"
+                className="mt-7 cursor-pointer border border-[#A27A41] bg-[#092119]/60 px-7 py-3 font-sans text-[11px] font-medium uppercase tracking-[0.25em] text-[#E7DCCC] backdrop-blur-[2px] transition hover:bg-[#A27A41] hover:text-[#092119]"
               >
                 Buka Undangan
               </button>
@@ -799,8 +815,35 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             1. QUOTE / OPENING VERSE (Light Surface #E7DCCC)
         ------------------------------------------------------------ */}
-        <section className="bg-[#E7DCCC] px-8 py-24 text-center">
-          <div className="tb-reveal-text flex flex-col items-center">
+        <section className="relative overflow-hidden bg-[#E7DCCC] px-8 py-28 text-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#092119 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.topFraming}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-25"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.farBg}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 w-full select-none object-contain object-bottom opacity-15"
+          />
+          <div className="tb-reveal-text relative z-10 flex flex-col items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ASSETS.textCrest}
@@ -822,8 +865,21 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             2. COUPLE SECTION — Asymmetric Botanical Split (Dark #092119)
         ------------------------------------------------------------ */}
-        <section className="bg-[#092119] px-7 py-24 text-[#E7DCCC]">
-          <div className="tb-reveal-text text-center">
+        <section className="relative overflow-hidden bg-[#092119] px-7 py-24 text-[#E7DCCC]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#E7DCCC 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          <div className="tb-reveal-text relative z-10 text-center">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#A27A41]">
               Mempelai
             </p>
@@ -832,10 +888,23 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <div className="mt-14 space-y-14">
-            {/* Groom — staggered top-left */}
-            <div className="tb-reveal-media flex flex-col items-start pr-10">
-              <div className="aspect-[3/4] w-[78%] overflow-hidden rounded-t-full border border-[#A27A41]/50 bg-[#1C4D3C]">
+          <div className="relative z-10 mt-14 space-y-16">
+            {/* Groom — staggered top-left with opposite monogram & right foliage */}
+            <div className="tb-reveal-media relative flex flex-col items-start pr-10">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 right-0 select-none font-serif text-[130px] leading-none text-[#A27A41]/[0.07]"
+              >
+                {(data.groomName || "R").trim().charAt(0).toUpperCase()}
+              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.midgroundRight}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute top-6 -right-4 w-[52%] select-none opacity-[0.14]"
+              />
+              <div className="relative z-10 aspect-[3/4] w-[78%] overflow-hidden rounded-t-full border border-[#A27A41]/50 bg-[#1C4D3C]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={data.groomPhoto || ASSETS.mainLandmark}
@@ -843,7 +912,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="mt-5">
+              <div className="relative z-10 mt-5">
                 <h3 className="font-serif text-2xl font-medium text-[#E7DCCC]">
                   {data.groomName}
                 </h3>
@@ -858,9 +927,22 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
               </div>
             </div>
 
-            {/* Bride — staggered bottom-right */}
-            <div className="tb-reveal-media flex flex-col items-end pl-10 text-right">
-              <div className="aspect-[3/4] w-[78%] overflow-hidden rounded-t-full border border-[#A27A41]/50 bg-[#1C4D3C]">
+            {/* Bride — staggered bottom-right with opposite monogram & left foliage */}
+            <div className="tb-reveal-media relative flex flex-col items-end pl-10 text-right">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-10 left-0 select-none font-serif text-[130px] leading-none text-[#A27A41]/[0.07]"
+              >
+                {(data.brideName || "C").trim().charAt(0).toUpperCase()}
+              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ASSETS.midgroundLeft}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-4 -left-4 w-[52%] select-none opacity-[0.14]"
+              />
+              <div className="relative z-10 aspect-[3/4] w-[78%] overflow-hidden rounded-t-full border border-[#A27A41]/50 bg-[#1C4D3C]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={data.bridePhoto || ASSETS.mainLandmark}
@@ -868,7 +950,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="mt-5">
+              <div className="relative z-10 mt-5">
                 <h3 className="font-serif text-2xl font-medium text-[#E7DCCC]">
                   {data.brideName}
                 </h3>
@@ -888,8 +970,35 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             3. COUNTDOWN & ATTIRE GUIDE (Light #E7DCCC)
         ------------------------------------------------------------ */}
-        <section className="bg-[#E7DCCC] px-7 py-24 text-center text-[#092119]">
-          <div className="tb-reveal-text">
+        <section className="relative overflow-hidden bg-[#E7DCCC] px-7 py-24 text-center text-[#092119]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#092119 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.mainLandmark}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-1/2 w-[90%] max-w-[380px] -translate-x-1/2 select-none opacity-[0.08] grayscale"
+          />
+          <div className="tb-reveal-text relative z-10">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={ASSETS.textCrest}
+              alt=""
+              aria-hidden="true"
+              className="mx-auto mb-4 w-24 select-none"
+            />
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#1C4D3C]">
               Menuju Hari Bahagia
             </p>
@@ -934,10 +1043,10 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </button>
           </div>
 
-          <div className="tb-reveal-divider mx-auto my-14 h-px w-full max-w-[260px] bg-[#A27A41]/30" />
+          <div className="tb-reveal-divider relative z-10 mx-auto my-14 h-px w-full max-w-[260px] bg-[#A27A41]/30" />
 
           {/* Attire Guide — 5 Solid Swatches */}
-          <div className="tb-reveal-text">
+          <div className="tb-reveal-text relative z-10">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#1C4D3C]">
               {data.dressCodeTitle || "Attire Guide"}
             </p>
@@ -965,8 +1074,35 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             4. EVENT DETAILS — Side-by-Side Columns (Dark #092119)
         ------------------------------------------------------------ */}
-        <section className="bg-[#092119] px-7 py-24 text-[#E7DCCC]">
-          <div className="tb-reveal-text text-center">
+        <section className="relative overflow-hidden bg-[#092119] px-7 py-24 text-[#E7DCCC]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#E7DCCC 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.topFraming}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-[0.14]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.farBg}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 w-full select-none object-contain object-bottom opacity-[0.10]"
+          />
+          <div className="tb-reveal-text relative z-10 text-center">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#A27A41]">
               Rangkaian Acara
             </p>
@@ -975,7 +1111,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 divide-y divide-[#A27A41]/30 border-y border-[#A27A41]/30 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="relative z-10 mt-12 grid grid-cols-1 divide-y divide-[#A27A41]/30 border-y border-[#A27A41]/30 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <div className="tb-reveal-text py-8 text-center sm:px-4">
               <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A27A41]">
                 01 / {data.akadTitle || "Akad Nikah"}
@@ -1023,8 +1159,35 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             5. LOVE STORY — Organic Center-Line Timeline (Light #E7DCCC)
         ------------------------------------------------------------ */}
-        <section className="bg-[#E7DCCC] px-7 py-24 text-[#092119]">
-          <div className="tb-reveal-text text-center">
+        <section className="relative overflow-hidden bg-[#E7DCCC] px-7 py-24 text-[#092119]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#092119 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.midgroundLeft}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 w-[48%] select-none opacity-[0.12]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.midgroundRight}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 w-[48%] select-none opacity-[0.12]"
+          />
+          <div className="tb-reveal-text relative z-10 text-center">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#1C4D3C]">
               Kisah Kami
             </p>
@@ -1033,7 +1196,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <div className="relative mx-auto mt-14 max-w-[340px]">
+          <div className="relative z-10 mx-auto mt-14 max-w-[340px]">
             <div
               aria-hidden="true"
               className="absolute top-2 bottom-2 left-1/2 w-px -translate-x-1/2 bg-[#A27A41]/40"
@@ -1066,8 +1229,21 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             6. PHOTO GALLERY — Botanical Masonry (Dark #092119)
         ------------------------------------------------------------ */}
-        <section className="bg-[#092119] px-7 py-24 text-[#E7DCCC]">
-          <div className="tb-reveal-text text-center">
+        <section className="relative overflow-hidden bg-[#092119] px-7 py-24 text-[#E7DCCC]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#E7DCCC 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          <div className="tb-reveal-text relative z-10 text-center">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#A27A41]">
               Galeri
             </p>
@@ -1104,8 +1280,28 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ------------------------------------------------------------
             7. RSVP & WISHES — Editorial Underline (Light #E7DCCC)
         ------------------------------------------------------------ */}
-        <section className="bg-[#E7DCCC] px-7 py-24 text-[#092119]">
-          <div className="tb-reveal-text text-center">
+        <section className="relative overflow-hidden bg-[#E7DCCC] px-7 py-24 pb-28 text-[#092119]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#092119 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.bottomFlorals}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 w-full select-none object-contain object-bottom opacity-[0.18]"
+          />
+          <div className="tb-reveal-text relative z-10 text-center">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#1C4D3C]">
               Konfirmasi Kehadiran
             </p>
@@ -1114,7 +1310,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             </h2>
           </div>
 
-          <form onSubmit={handleSubmitWish} className="mt-10 space-y-6">
+          <form onSubmit={handleSubmitWish} className="relative z-10 mt-10 space-y-6">
             <div>
               <label className="block font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-[#1C4D3C]">
                 01 / Nama
@@ -1220,6 +1416,19 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             8. WEDDING GIFT & CLOSING (Dark Surface #092119)
         ------------------------------------------------------------ */}
         <section className="relative overflow-hidden bg-[#092119] px-7 pt-24 pb-20 text-center text-[#E7DCCC]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 border border-[#A27A41]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#E7DCCC 0.75px, transparent 0.75px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
           <div className="tb-reveal-text relative z-10">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#A27A41]">
               Wedding Gift
