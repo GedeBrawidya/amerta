@@ -942,7 +942,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             src={ASSETS.hedgeDivider}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none mt-4 block w-full select-none object-cover object-bottom"
+            className="pointer-events-none relative left-1/2 mt-2 -mb-5 block w-[114%] max-w-none -translate-x-1/2 translate-y-2 select-none object-cover object-bottom opacity-75"
           />
         </section>
 
