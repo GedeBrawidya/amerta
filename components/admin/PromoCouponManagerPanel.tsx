@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   deletePromoCouponAction,
+  getPromoCouponsAction,
   savePromoCouponAction,
   togglePromoCouponActiveAction,
   type ActionResult,
@@ -82,6 +83,20 @@ export function PromoCouponManagerPanel({
   useEffect(() => {
     setLocalCoupons(coupons);
   }, [coupons]);
+
+  useEffect(() => {
+    let active = true;
+    void getPromoCouponsAction()
+      .then((fresh) => {
+        if (active && Array.isArray(fresh)) {
+          setLocalCoupons(fresh);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const availableStyles = useMemo(
     () =>

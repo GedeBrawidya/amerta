@@ -236,10 +236,18 @@ function normalizeDemoMusicTracks(
 }
 
 function normalizePromoCoupons(raw: unknown): PromoCoupon[] {
-  if (!Array.isArray(raw)) return [];
+  let source = raw;
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(source)) return [];
   const cleaned: PromoCoupon[] = [];
   const seenIds = new Set<string>();
-  for (const item of raw) {
+  for (const item of source) {
     if (!item || typeof item !== "object") continue;
     const obj = item as Partial<PromoCoupon>;
     const id = typeof obj.id === "string" ? obj.id.trim() : "";
@@ -380,14 +388,14 @@ export async function getRawDataBundle() {
         FROM amerta_kv
         WHERE key = 'amerta_store'
         LIMIT 1
-      `.catch(
-        () =>
-          [] as {
-            product_styles: ProductStyleItem[] | null;
-            demo_music_tracks: DemoMusicTrack[] | null;
-            promo_coupons: PromoCoupon[] | null;
-          }[]
-      ),
+      `.catch((err) => {
+        console.error("[amerta/db] kvStylesRows query failed:", err);
+        return [] as {
+          product_styles: ProductStyleItem[] | null;
+          demo_music_tracks: DemoMusicTrack[] | null;
+          promo_coupons: PromoCoupon[] | null;
+        }[];
+      }),
       pg<SiteSettings[]>`
         SELECT id,
                tagline, hero_type, hero_media_url, hero_poster_url, hero_headline,

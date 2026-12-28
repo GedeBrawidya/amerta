@@ -1102,6 +1102,15 @@ export async function deleteClientLinkAction(id: string): Promise<ActionResult> 
   return { ok: true, message: "Link klien berhasil dihapus." };
 }
 
+export async function getPromoCouponsAction(): Promise<
+  import("@/lib/types").PromoCoupon[]
+> {
+  await requireAdminSession();
+  const { readLocalStore } = await import("@/lib/db/local-store");
+  const store = await readLocalStore();
+  return Array.isArray(store.promo_coupons) ? store.promo_coupons : [];
+}
+
 export async function savePromoCouponAction(
   input: unknown
 ): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
