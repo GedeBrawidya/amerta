@@ -594,15 +594,6 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         </div>
 
         <div className="h-10" />
-
-        {/* Subtle bottom-left hedge silhouette clipped inside outer frame */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={ASSETS.hedgeDivider}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 bottom-0 left-0 w-full select-none opacity-[0.10]"
-        />
       </aside>
 
       {/* DESKTOP RIGHT PANEL — AMBIENT NAV & ROTATING MEDALLION */}
