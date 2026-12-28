@@ -867,15 +867,6 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           id="dm-countdown"
           className="dm-countdown-section relative overflow-hidden bg-[#231B18] pt-20 text-center text-[#F4EDE1]"
         >
-          {/* Hanging botanical top framing */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.botanicalTopFraming}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-[0.18]"
-          />
-
           <div className="relative z-10 px-6 pb-8">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Menuju Hari Bahagia
@@ -966,21 +957,6 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             backgroundSize: "18px 18px, 23px 23px",
           }}
         >
-          {/* Grounded botanical trees flanking bottom edges */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.botanicalTreesLeft}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 h-[220px] w-auto select-none object-contain object-left-bottom opacity-[0.18]"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.botanicalTreesRight}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 h-[220px] w-auto select-none object-contain object-right-bottom opacity-[0.18]"
-          />
           {/* Subtle drifting birds in upper corner */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -1330,22 +1306,8 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           />
 
           <div className="relative z-10">
-            {/* Pavilion Tower flanked by soft grounded foliage so it doesn't float */}
-            <div className="relative mx-auto mb-8 flex max-w-[300px] items-end justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={ASSETS.botanicalTreesLeft}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 h-[125px] w-auto select-none object-contain object-left-bottom opacity-35"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={ASSETS.botanicalTreesRight}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute right-0 bottom-0 h-[125px] w-auto select-none object-contain object-right-bottom opacity-35"
-              />
+            {/* Clean pavilion tower illustration */}
+            <div className="mx-auto mb-8 flex max-w-[300px] items-end justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={ASSETS.pavilionTower}
@@ -1444,14 +1406,6 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
           id="dm-rsvp"
           className="relative overflow-hidden bg-[#231B18] px-6 pt-20 pb-28 text-[#F4EDE1]"
         >
-          {/* Subtle top hanging botanicals */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.botanicalTopFraming}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 w-full select-none object-contain object-top opacity-[0.14]"
-          />
           {/* Grounded florals framing the closing edge */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
