@@ -24,6 +24,7 @@ import {
 import {
   formatCouponBenefit,
   formatCouponScope,
+  isCouponUsedInBrowser,
 } from "@/lib/promo-coupon";
 import {
   PRODUCT_STYLES,
@@ -130,6 +131,13 @@ export function FullCatalogSection({
     const cleaned = promoInput.trim().toUpperCase();
     if (!cleaned) {
       setPromoError("Masukkan kode promo terlebih dahulu.");
+      return;
+    }
+    if (isCouponUsedInBrowser(cleaned)) {
+      setAppliedCoupon(null);
+      setPromoError(
+        `Kupon "${cleaned}" sudah pernah digunakan di perangkat ini. 1 klien hanya dapat memakai 1 kupon.`
+      );
       return;
     }
     setClaimingPromo(true);

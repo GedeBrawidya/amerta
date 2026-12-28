@@ -196,6 +196,7 @@ export function ClientLinksPanel({
   // --- Create Form State ---
   const [clientLabel, setClientLabel] = useState("");
   const [clientWhatsapp, setClientWhatsapp] = useState("");
+  const [clientPromoCode, setClientPromoCode] = useState("");
   const [dashboardTier, setDashboardTier] = useState<
     "qr-checkin" | "dashboard-pro"
   >("dashboard-pro");
@@ -328,6 +329,7 @@ export function ClientLinksPanel({
         package_name: selectedPkg.shortLabel,
         guest_system_tier: selectedGuestTier,
         whatsapp_number: clientWhatsapp,
+        promo_code: clientPromoCode.trim() || undefined,
       });
       onNotify(res);
       if (res.ok) {
@@ -337,6 +339,7 @@ export function ClientLinksPanel({
         }
         setClientLabel("");
         setClientWhatsapp("");
+        setClientPromoCode("");
         onNavigateTracking?.(res.submission);
       }
     });
@@ -1009,6 +1012,22 @@ export function ClientLinksPanel({
                   value={clientWhatsapp}
                   onChange={(e) => setClientWhatsapp(e.target.value)}
                   placeholder="081234567890"
+                />
+              </Field>
+              <Field
+                label="Kode kupon promo (opsional)"
+                helper="Jika diisi, nomor WA klien wajib diisi dan otomatis ditandai sudah memakai kupon ini (1 klien = 1x pakai)."
+              >
+                <Input
+                  type="text"
+                  value={clientPromoCode}
+                  onChange={(e) =>
+                    setClientPromoCode(
+                      e.target.value.toUpperCase().replace(/\s+/g, "")
+                    )
+                  }
+                  placeholder="Contoh: NATARUWITHELVE"
+                  className="font-mono uppercase tracking-wider"
                 />
               </Field>
             </div>

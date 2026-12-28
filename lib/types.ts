@@ -288,6 +288,12 @@ export interface DemoMusicTrack {
 export type PromoDiscountType = "percent" | "fixed";
 export type PromoTargetType = "all" | "style" | "package";
 
+export interface PromoCouponUsage {
+  phone: string;
+  client_label: string;
+  used_at: string;
+}
+
 export interface PromoCoupon {
   id: string;
   code: string;
@@ -300,6 +306,7 @@ export interface PromoCoupon {
   expires_at: string;
   is_active: boolean;
   popup_image_url?: string | null;
+  used_records?: PromoCouponUsage[];
   created_at: string;
   updated_at: string;
 }

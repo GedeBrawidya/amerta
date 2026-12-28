@@ -17,6 +17,14 @@ export function normalizePromoCode(raw: string): string {
   return raw.trim().toUpperCase().replace(/\s+/g, "");
 }
 
+export function normalizePromoPhone(raw: string): string {
+  const digits = raw.replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  if (digits.startsWith("8")) return `62${digits}`;
+  return digits;
+}
+
 export function isCouponExpired(
   coupon: Pick<PromoCoupon, "expires_at">,
   referenceTime?: string | Date
@@ -177,4 +185,43 @@ export function formatCouponExpiry(expiresAt: string): string {
     minute: "2-digit",
     timeZone: "Asia/Jakarta",
   }).format(d);
+}
+
+const USED_COUPONS_STORAGE_KEY = "elve_used_promo_codes";
+
+export function isCouponUsedInBrowser(rawCode: string): boolean {
+  if (typeof window === "undefined") return false;
+  const code = normalizePromoCode(rawCode);
+  if (!code) return false;
+  try {
+    const raw = window.localStorage.getItem(USED_COUPONS_STORAGE_KEY);
+    if (!raw) return false;
+    const list = JSON.parse(raw) as unknown;
+    return Array.isArray(list) && list.includes(code);
+  } catch {
+    return false;
+  }
+}
+
+export function markCouponUsedInBrowser(rawCode: string): void {
+  if (typeof window === "undefined") return;
+  const code = normalizePromoCode(rawCode);
+  if (!code) return;
+  try {
+    const raw = window.localStorage.getItem(USED_COUPONS_STORAGE_KEY);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    const current = Array.isArray(list)
+      ? list.filter((item): item is string => typeof item === "string")
+      : [];
+    if (!current.includes(code)) {
+      current.push(code);
+      window.localStorage.setItem(
+        USED_COUPONS_STORAGE_KEY,
+        JSON.stringify(current)
+      );
+    }
+    window.sessionStorage.removeItem("elve_claimed_promo_code");
+  } catch {
+    // ignore storage errors
+  }
 }

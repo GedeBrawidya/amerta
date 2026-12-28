@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   deletePromoCouponAction,
   getPromoCouponsAction,
+  removePromoCouponUsageAction,
   savePromoCouponAction,
   togglePromoCouponActiveAction,
   updatePromoCouponImageAction,
@@ -242,6 +243,16 @@ export function PromoCouponManagerPanel({
       if (res.ok) {
         router.refresh();
       }
+    });
+  };
+
+  const handleRemoveUsage = (couponId: string, phone: string) => {
+    startTransition(async () => {
+      const res = await removePromoCouponUsageAction(couponId, phone);
+      if (res.coupons) {
+        setLocalCoupons(res.coupons);
+      }
+      onResult(res);
     });
   };
 
@@ -629,6 +640,38 @@ export function PromoCouponManagerPanel({
                       <CalendarClock className="h-3.5 w-3.5" />
                       <span>s.d. {formatCouponExpiry(coupon.expires_at)} WIB</span>
                     </p>
+                    {coupon.used_records && coupon.used_records.length > 0 ? (
+                      <div className="mt-2 rounded-lg border border-hairline bg-paper p-2.5">
+                        <p className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-deep">
+                          Dipakai oleh ({coupon.used_records.length})
+                        </p>
+                        <div className="space-y-1">
+                          {coupon.used_records.map((rec) => (
+                            <div
+                              key={`${coupon.id}-${rec.phone}`}
+                              className="flex items-center justify-between gap-2 text-[11px]"
+                            >
+                              <span className="text-midnight">
+                                <strong>{rec.client_label}</strong> ·{" "}
+                                <span className="font-mono text-ink-muted">
+                                  {rec.phone}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  handleRemoveUsage(coupon.id, rec.phone)
+                                }
+                                className="text-[10px] font-medium text-red-700 hover:underline disabled:opacity-50"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">

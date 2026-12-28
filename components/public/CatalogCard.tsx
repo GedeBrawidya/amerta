@@ -9,7 +9,10 @@ import {
   isProductNewCatalog,
   isProductPromoActive,
 } from "@/lib/catalog-logic";
-import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
+import {
+  computeCouponDiscountedPrice,
+  markCouponUsedInBrowser,
+} from "@/lib/promo-coupon";
 import type {
   Product,
   ProductStyleItem,
@@ -263,13 +266,16 @@ export function CatalogCard({
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() =>
+            onClick={() => {
+              if (couponResult.eligible && appliedCoupon) {
+                markCouponUsedInBrowser(appliedCoupon.code);
+              }
               trackAmertaEvent("cta_whatsapp", {
                 source: `catalog_card_${layoutScope}`,
                 product_id: product.id,
                 product_name: product.nama,
-              })
-            }
+              });
+            }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-full font-sans font-semibold transition-all active:scale-[0.97] ${
               compactMobile
                 ? "min-h-[36px] px-2.5 text-[11px] sm:min-h-[40px] sm:px-4 sm:text-xs"

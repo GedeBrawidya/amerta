@@ -32,6 +32,8 @@ import {
   getPromoCouponsStrict,
   getRawDataBundle,
   recordAdminLog,
+  recordPromoCouponUsageRecord,
+  removePromoCouponUsageRecord,
   resetAllProductPricesRecord,
   saveCatalogStyleRecord,
   saveDemoMusicTrackRecord,
@@ -715,6 +717,7 @@ export async function createClientLinkAction(input: {
   package_name?: string;
   guest_system_tier?: GuestSystemTier;
   whatsapp_number?: string;
+  promo_code?: string;
 }): Promise<ActionResult & { token?: string; submission?: ClientSubmission }> {
   const session = await requireAdminSession();
   const label = input.client_label.trim();
@@ -767,6 +770,28 @@ export async function createClientLinkAction(input: {
       max_photos = hasAdatOrCustom || hasLuxury ? 20 : 9;
       revisions_allowed = hasAdatOrCustom || hasLuxury ? 2 : 1;
       active_months = hasAdatOrCustom ? 12 : hasLuxury ? 6 : 4;
+    }
+  }
+
+  const promoCodeTrimmed = input.promo_code?.trim().toUpperCase().replace(/\s+/g, "") ?? "";
+  if (promoCodeTrimmed) {
+    try {
+      await recordPromoCouponUsageRecord(
+        {
+          code: promoCodeTrimmed,
+          phone: input.whatsapp_number ?? "",
+          clientLabel: label,
+        },
+        session.email
+      );
+    } catch (err) {
+      return {
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : "Gagal memverifikasi penggunaan kupon promo.",
+      };
     }
   }
 
@@ -1270,6 +1295,34 @@ export async function deletePromoCouponAction(
       ok: false,
       message:
         err instanceof Error ? err.message : "Gagal menghapus kupon promo.",
+    };
+  }
+}
+
+export async function removePromoCouponUsageAction(
+  couponId: string,
+  phone: string
+): Promise<ActionResult & { coupons?: import("@/lib/types").PromoCoupon[] }> {
+  const session = await requireAdminSession();
+  try {
+    const coupons = await removePromoCouponUsageRecord(
+      couponId,
+      phone,
+      session.email
+    );
+    revalidatePath("/gerbang-elve/panel");
+    return {
+      ok: true,
+      message: "Catatan pemakaian kupon berhasil dihapus.",
+      coupons,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Gagal menghapus catatan pemakaian kupon.",
     };
   }
 }

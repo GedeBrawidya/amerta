@@ -181,6 +181,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
   const coverTextRef = useRef<HTMLDivElement | null>(null);
   const heroBgRef = useRef<HTMLImageElement | null>(null);
   const storyPanelRef = useRef<HTMLDivElement | null>(null);
+  const wreathBgRef = useRef<HTMLImageElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [isOpened, setIsOpened] = useState(false);
@@ -188,6 +189,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [towerTab, setTowerTab] = useState<"gift" | "stay">("gift");
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<string>("dm-hero");
 
   // Wishes & RSVP state
   const [wishes, setWishes] = useState<InvitationServerWish[]>(
@@ -241,6 +243,49 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
     return () => {
       document.body.style.overflow = "";
     };
+  }, [isOpened]);
+
+  // Slowly rotating desktop background wreath
+  useEffect(() => {
+    if (!wreathBgRef.current) return;
+    const tween = gsap.to(wreathBgRef.current, {
+      rotation: 360,
+      duration: 90,
+      repeat: -1,
+      ease: "none",
+    });
+    return () => {
+      tween.kill();
+    };
+  }, []);
+
+  // Track active section for desktop right-side jump navigation
+  useEffect(() => {
+    const ids = [
+      "dm-hero",
+      "dm-countdown",
+      "dm-couple",
+      "dm-story",
+      "dm-venue",
+      "dm-gift",
+      "dm-rsvp",
+    ];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-30% 0px -45% 0px", threshold: [0.1, 0.35, 0.6] }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
   }, [isOpened]);
 
   // ScrollTrigger reveals after gate opens
@@ -495,8 +540,141 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
   return (
     <div
       ref={rootRef}
-      className="min-h-screen w-full bg-[#231B18] text-[#231B18]"
+      className="relative min-h-screen w-full bg-[#1A1310] text-[#231B18]"
     >
+      {/* DESKTOP AMBIENT ATMOSPHERIC BACKDROP (lg+ only) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden bg-[#1A1310] lg:block"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={ASSETS.heroVenue}
+          alt=""
+          className="h-full w-full scale-105 select-none object-cover opacity-[0.16] blur-[8px]"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(26,19,16,0.55)_0%,rgba(20,14,12,0.92)_100%)]" />
+      </div>
+
+      {/* Outer Desktop Architectural Hairline Frame */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-5 z-0 hidden border border-[#C2934B]/15 lg:block"
+      />
+
+      {/* DESKTOP LEFT PANEL — FIXED EDITORIAL ANCHOR (lg+ only) */}
+      <aside className="pointer-events-none fixed top-0 bottom-0 left-0 z-10 hidden w-[calc(50%-215px)] flex-col justify-between overflow-hidden p-12 lg:flex">
+        <p className="font-sans text-[10px] uppercase tracking-[0.35em] text-[#C2934B]/80">
+          Adat Dayak Modern · Kalimantan
+        </p>
+
+        <div className="relative z-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.closingCrest}
+            alt=""
+            aria-hidden="true"
+            className="mb-5 w-28 select-none opacity-85"
+          />
+          <p className="font-sans text-[11px] uppercase tracking-[0.3em] text-[#C2934B]">
+            The Wedding Of
+          </p>
+          <h2 className="mt-2 font-serif text-5xl leading-tight text-[#F4EDE1] xl:text-6xl">
+            {data.coupleTitle}
+          </h2>
+          <p className="mt-4 font-sans text-xs uppercase tracking-[0.28em] text-[#E6D9C7]/80">
+            {data.eventDateLabel}
+          </p>
+          <div className="my-5 h-[1px] w-12 bg-[#C2934B]/50" />
+          <p className="max-w-[260px] font-serif text-sm italic leading-relaxed text-[#F4EDE1]/65">
+            {data.quote3Lines
+              ? data.quote3Lines.slice(0, 120)
+              : "Dua langkah yang dipersatukan restu leluhur menuju rumah betang bersama."}
+          </p>
+        </div>
+
+        <div className="h-6" />
+
+        {/* Subtle bottom-left hedge silhouette */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={ASSETS.hedgeDivider}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 w-full select-none opacity-[0.14]"
+        />
+      </aside>
+
+      {/* DESKTOP RIGHT PANEL — AMBIENT NAV & ROTATING MEDALLION */}
+      <aside className="fixed top-0 right-0 bottom-0 z-10 hidden w-[calc(50%-215px)] flex-col items-end justify-between overflow-hidden p-12 lg:flex">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={wreathBgRef}
+          src={ASSETS.countdownWreath}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 -right-24 w-[340px] -translate-y-1/2 select-none opacity-[0.06]"
+        />
+
+        <div className="h-12" />
+
+        <nav
+          aria-label="Navigasi bagian undangan"
+          className="pointer-events-auto relative z-10 flex flex-col items-end gap-4"
+        >
+          {(
+            [
+              { id: "dm-hero", label: "Pembuka" },
+              { id: "dm-countdown", label: "Countdown" },
+              { id: "dm-couple", label: "Mempelai" },
+              { id: "dm-story", label: "Kisah" },
+              { id: "dm-venue", label: "Lokasi" },
+              { id: "dm-gift", label: "Hadiah" },
+              { id: "dm-rsvp", label: "RSVP" },
+            ] as const
+          ).map((item) => {
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  const target = document.getElementById(item.id);
+                  if (target) {
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }}
+                className="group flex cursor-pointer items-center gap-3"
+              >
+                <span
+                  className={`font-sans text-[10px] uppercase tracking-[0.25em] transition-colors ${
+                    active
+                      ? "font-semibold text-[#C2934B]"
+                      : "text-[#F4EDE1]/35 group-hover:text-[#F4EDE1]/75"
+                  }`}
+                >
+                  {item.label}
+                </span>
+                <span
+                  className={`h-[1px] transition-all duration-300 ${
+                    active
+                      ? "w-6 bg-[#C2934B]"
+                      : "w-2 bg-[#F4EDE1]/30 group-hover:w-4 group-hover:bg-[#C2934B]/60"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="pointer-events-none relative z-10 flex flex-col items-center gap-3">
+          <span className="font-sans text-[9px] uppercase tracking-[0.28em] text-[#C2934B]/70 [writing-mode:vertical-rl]">
+            Scroll to explore
+          </span>
+          <span className="h-10 w-[1px] bg-[#C2934B]/40" />
+        </div>
+      </aside>
+
       {data.audioUrl ? (
         <audio ref={audioRef} src={data.audioUrl} loop preload="none" />
       ) : null}
@@ -527,12 +705,13 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         </div>
       ) : null}
 
-      {/* Mobile-First Centered Frame on Desktop */}
-      <div className="relative mx-auto min-h-screen w-full max-w-[430px] overflow-x-clip border-x border-[#C2934B]/25 bg-[#F4EDE1]">
+      {/* Mobile-First Centered Frame Elevated on Desktop Stage */}
+      <div className="relative z-20 mx-auto min-h-screen w-full max-w-[430px] overflow-x-clip bg-[#F4EDE1] lg:border-x lg:border-[#C2934B]/30 lg:shadow-[0_0_90px_rgba(0,0,0,0.75)]">
         {/* ============================================================
             HERO — 3D SWING-OPEN DOUBLE DOOR
         ============================================================ */}
         <section
+          id="dm-hero"
           className="relative h-[100dvh] w-full overflow-hidden bg-[#F4EDE1]"
           style={{ perspective: "1400px" }}
         >
@@ -666,7 +845,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             SECTION 1 — COUNTDOWN (DARK SOLID #231B18)
         ============================================================ */}
-        <section className="dm-countdown-section bg-[#231B18] text-center text-[#F4EDE1]">
+        <section id="dm-countdown" className="dm-countdown-section bg-[#231B18] text-center text-[#F4EDE1]">
           {/* Hedge divider right at top transition */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -748,6 +927,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             SECTION 2 — SCRATCH WINDOW & COUPLE (LIGHT SOLID #F4EDE1)
         ============================================================ */}
         <section
+          id="dm-couple"
           className="bg-[#F4EDE1] px-6 py-20 text-center text-[#231B18]"
           style={{
             backgroundImage: PAPER_GRAIN_BG,
@@ -804,7 +984,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             SECTION 3 — OUR STORY STAIRCASE (DARK SOLID #2F4A3C)
         ============================================================ */}
-        <section className="bg-[#2F4A3C] px-6 py-20 text-center text-[#F4EDE1]">
+        <section id="dm-story" className="bg-[#2F4A3C] px-6 py-20 text-center text-[#F4EDE1]">
           <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
             Kisah Kami
           </p>
@@ -863,6 +1043,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             SECTION 4 — THE VENUE (LIGHT SOLID #F4EDE1)
         ============================================================ */}
         <section
+          id="dm-venue"
           className="dm-venue-section bg-[#F4EDE1] px-6 py-20 text-center text-[#231B18]"
           style={{
             backgroundImage: PAPER_GRAIN_BG,
@@ -1000,6 +1181,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
             SECTION 6 — WEDDING GIFT & AKOMODASI (LIGHT SOLID #F4EDE1)
         ============================================================ */}
         <section
+          id="dm-gift"
           className="bg-[#F4EDE1] px-6 py-20 text-center text-[#231B18]"
           style={{
             backgroundImage: PAPER_GRAIN_BG,
@@ -1099,7 +1281,7 @@ export function DayakModernTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             SECTION 7 — RSVP, WISHES & CLOSING (DARK SOLID #231B18)
         ============================================================ */}
-        <section className="bg-[#231B18] px-6 py-20 text-[#F4EDE1]">
+        <section id="dm-rsvp" className="bg-[#231B18] px-6 py-20 text-[#F4EDE1]">
           <div className="text-center">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C2934B]">
               Konfirmasi &amp; Doa

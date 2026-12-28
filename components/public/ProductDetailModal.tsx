@@ -18,7 +18,10 @@ import {
   isProductPromoActive,
 } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
-import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
+import {
+  computeCouponDiscountedPrice,
+  markCouponUsedInBrowser,
+} from "@/lib/promo-coupon";
 import type { Product, PromoCoupon, SiteSettings } from "@/lib/types";
 import {
   buildWhatsAppUrl,
@@ -393,13 +396,16 @@ export function ProductDetailModal({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() =>
+                  onClick={() => {
+                    if (couponResult?.eligible && appliedCoupon) {
+                      markCouponUsedInBrowser(appliedCoupon.code);
+                    }
                     trackAmertaEvent("cta_whatsapp", {
                       source: "product_modal",
                       product_id: product.id,
                       product_name: product.nama,
-                    })
-                  }
+                    });
+                  }}
                   className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-deep active:scale-[0.98]"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />

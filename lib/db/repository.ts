@@ -21,6 +21,7 @@ import {
   getRunningPromoCoupon,
   isCouponBlockingNewPromo,
   normalizePromoCode,
+  normalizePromoPhone,
   toPublicPromoTeaser,
 } from "../promo-coupon";
 import {
@@ -298,6 +299,25 @@ function normalizePromoCoupons(raw: unknown): PromoCoupon[] {
         typeof obj.popup_image_url === "string" && obj.popup_image_url.trim()
           ? obj.popup_image_url.trim()
           : null,
+      used_records: Array.isArray(obj.used_records)
+        ? obj.used_records
+            .filter(
+              (r): r is { phone: string; client_label: string; used_at: string } =>
+                Boolean(r && typeof r === "object" && typeof r.phone === "string")
+            )
+            .map((r) => ({
+              phone: normalizePromoPhone(r.phone),
+              client_label:
+                typeof r.client_label === "string" && r.client_label.trim()
+                  ? r.client_label.trim()
+                  : "-",
+              used_at:
+                typeof r.used_at === "string" && r.used_at
+                  ? r.used_at
+                  : new Date().toISOString(),
+            }))
+            .filter((r) => r.phone.length >= 8)
+        : [],
       created_at:
         typeof obj.created_at === "string"
           ? obj.created_at
@@ -1373,6 +1393,100 @@ export async function validatePromoCouponByCode(
   }
 
   return { valid: true, coupon: matched };
+}
+
+export async function recordPromoCouponUsageRecord(
+  input: {
+    code: string;
+    phone: string;
+    clientLabel: string;
+  },
+  actorEmail: string
+): Promise<PromoCoupon[]> {
+  const code = normalizePromoCode(input.code);
+  const phone = normalizePromoPhone(input.phone);
+  const clientLabel = input.clientLabel.trim() || "Klien";
+  const nowIso = new Date().toISOString();
+
+  if (!code) {
+    throw new Error("Kode kupon tidak valid.");
+  }
+  if (phone.length < 8) {
+    throw new Error(
+      "Nomor WhatsApp klien wajib diisi (minimal 8 digit) saat mencatat penggunaan kupon promo."
+    );
+  }
+
+  const coupons = await mutateLocalStore((store) => {
+    const current = normalizePromoCoupons(store.promo_coupons);
+    const target = current.find((c) => normalizePromoCode(c.code) === code);
+    if (!target) {
+      throw new Error(`Kupon promo "${code}" tidak ditemukan.`);
+    }
+
+    const existingRecords = Array.isArray(target.used_records)
+      ? target.used_records
+      : [];
+    const duplicate = existingRecords.find(
+      (r) => normalizePromoPhone(r.phone) === phone
+    );
+    if (duplicate) {
+      throw new Error(
+        `Nomor WhatsApp (${phone}) sudah pernah menggunakan kupon "${target.code}" atas nama "${duplicate.client_label}". 1 klien hanya boleh memakai 1 kupon.`
+      );
+    }
+
+    target.used_records = [
+      { phone, client_label: clientLabel, used_at: nowIso },
+      ...existingRecords,
+    ];
+    target.updated_at = nowIso;
+    store.promo_coupons = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "USE_PROMO_COUPON",
+    entity_type: "promo_coupon",
+    entity_label: `${code} → ${clientLabel} (${phone})`,
+  });
+
+  return coupons;
+}
+
+export async function removePromoCouponUsageRecord(
+  couponId: string,
+  phone: string,
+  actorEmail: string
+): Promise<PromoCoupon[]> {
+  const normalizedPhone = normalizePromoPhone(phone);
+  const nowIso = new Date().toISOString();
+  let label = couponId;
+
+  const coupons = await mutateLocalStore((store) => {
+    const current = normalizePromoCoupons(store.promo_coupons);
+    const target = current.find((c) => c.id === couponId);
+    if (!target) {
+      throw new Error("Kupon promo tidak ditemukan.");
+    }
+    label = target.code;
+    target.used_records = (target.used_records ?? []).filter(
+      (r) => normalizePromoPhone(r.phone) !== normalizedPhone
+    );
+    target.updated_at = nowIso;
+    store.promo_coupons = current;
+    return current;
+  });
+
+  await recordAdminLog({
+    actor_email: actorEmail,
+    action: "REMOVE_PROMO_USAGE",
+    entity_type: "promo_coupon",
+    entity_label: `${label} (hapus ${normalizedPhone})`,
+  });
+
+  return coupons;
 }
 
 export async function deleteProductRecord(
