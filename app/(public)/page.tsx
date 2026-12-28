@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AnimatedStatNumber } from "@/components/public/AnimatedStatNumber";
 import { CatalogShowcaseSection } from "@/components/public/CatalogShowcaseSection";
@@ -6,10 +7,21 @@ import { HeroSection } from "@/components/public/HeroSection";
 import { KeunggulanSection } from "@/components/public/KeunggulanSection";
 import { PackageAddonsSection } from "@/components/public/PackageAddonsSection";
 import { ReviewSliderSection } from "@/components/public/ReviewSliderSection";
-import { getClientSubmissions, getPublicSiteBundle } from "@/lib/db/repository";
+import {
+  getClientSubmissions,
+  getPublicSiteBundle,
+  getRawDataBundle,
+} from "@/lib/db/repository";
 
-async function LiveStatsStrip({ templateCount }: { templateCount: number }) {
-  const submissions = await getClientSubmissions();
+async function LiveStatsStrip({ fallbackTemplateCount }: { fallbackTemplateCount: number }) {
+  await connection();
+  const [submissions, liveBundle] = await Promise.all([
+    getClientSubmissions(),
+    getRawDataBundle().catch(() => null),
+  ]);
+  const templateCount = liveBundle
+    ? liveBundle.products.filter((p) => p.status === "published").length
+    : fallbackTemplateCount;
   const createdCount = submissions.length;
   const totalGuests = submissions.reduce(
     (sum, s) => sum + (s.guests?.length ?? 0),
@@ -72,7 +84,7 @@ export default async function HomePage() {
           </section>
         }
       >
-        <LiveStatsStrip templateCount={templateCount} />
+        <LiveStatsStrip fallbackTemplateCount={templateCount} />
       </Suspense>
       <KeunggulanSection settings={settings} products={products} />
       <CatalogShowcaseSection

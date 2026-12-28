@@ -2,7 +2,9 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { getActivePromoTeaserAction } from "@/app/(public)/catalog/promo-actions";
 import {
   formatCouponBenefit,
   formatCouponExpiry,
@@ -21,40 +23,40 @@ export function PromoWelcomePopup({
   instagramUrl,
   catalogStyles,
 }: PromoWelcomePopupProps) {
+  const pathname = usePathname();
+  const [liveTeaser, setLiveTeaser] = useState<PublicPromoTeaser | null>(
+    teaser
+  );
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!teaser) return;
-    const storageKey = `elve_promo_seen_${teaser.id}`;
-    let alreadySeen = false;
-    try {
-      alreadySeen = window.localStorage.getItem(storageKey) === "1";
-    } catch {
-      alreadySeen = false;
-    }
-    if (alreadySeen) return;
+    if (pathname !== "/") return;
 
-    const timer = window.setTimeout(() => {
-      setOpen(true);
-    }, 800);
+    let cancelled = false;
+    void getActivePromoTeaserAction().then((fresh) => {
+      if (cancelled) return;
+      if (fresh) {
+        setLiveTeaser(fresh);
+        setOpen(true);
+      } else if (teaser) {
+        setLiveTeaser(teaser);
+        setOpen(true);
+      }
+    });
 
-    return () => window.clearTimeout(timer);
-  }, [teaser]);
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, teaser]);
 
   const handleClose = () => {
     setOpen(false);
-    if (!teaser) return;
-    try {
-      window.localStorage.setItem(`elve_promo_seen_${teaser.id}`, "1");
-    } catch {
-      // ignore storage errors
-    }
   };
 
-  if (!teaser) return null;
+  if (!liveTeaser || pathname !== "/") return null;
 
   const igHref = instagramUrl?.trim() || "https://instagram.com/halo.elve";
-  const posterUrl = teaser.popup_image_url?.trim() || null;
+  const posterUrl = liveTeaser.popup_image_url?.trim() || null;
 
   return (
     <AnimatePresence>
@@ -66,7 +68,7 @@ export function PromoWelcomePopup({
           transition={{ duration: 0.25 }}
           role="dialog"
           aria-modal="true"
-          aria-label={teaser.title}
+          aria-label={liveTeaser.title}
           className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
           onClick={handleClose}
         >
@@ -93,7 +95,7 @@ export function PromoWelcomePopup({
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={posterUrl}
-                  alt={teaser.title}
+                  alt={liveTeaser.title}
                   className="block max-h-[72dvh] w-full object-contain"
                 />
               ) : (
@@ -102,16 +104,16 @@ export function PromoWelcomePopup({
                     Special Promo
                   </p>
                   <h2 className="mt-3 font-serif text-4xl font-medium leading-tight text-white">
-                    {teaser.title}
+                    {liveTeaser.title}
                   </h2>
                   <p className="mt-5 font-sans text-3xl font-semibold text-[#E7DCCC] tabular-nums">
-                    {formatCouponBenefit(teaser)}
+                    {formatCouponBenefit(liveTeaser)}
                   </p>
                   <p className="mt-2 text-xs text-white/70">
-                    {formatCouponScope(teaser, catalogStyles)}
+                    {formatCouponScope(liveTeaser, catalogStyles)}
                   </p>
                   <p className="mt-6 text-[11px] text-white/60">
-                    Berlaku s.d. {formatCouponExpiry(teaser.expires_at)} WIB
+                    Berlaku s.d. {formatCouponExpiry(liveTeaser.expires_at)} WIB
                   </p>
                   <p className="mt-3 text-xs text-white/80">
                     Cek kode promo di Instagram kami & masukkan saat di katalog.
