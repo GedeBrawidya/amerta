@@ -46,19 +46,19 @@ const ASSETS = {
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798435488/14-closing-crest.webp",
   // Borrowed cohesive watercolor botanical accents from Taman Botanical
   botanicalHills:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/02-far-bg.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798451994/taman-botanical-02-far-bg.webp",
   botanicalTreesLeft:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/04-midground-left.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798451999/taman-botanical-04-midground-left.webp",
   botanicalTreesRight:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/05-midground-right.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452001/taman-botanical-05-midground-right.webp",
   botanicalTopFraming:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/06-top-framing.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452005/taman-botanical-06-top-framing.webp",
   botanicalBottomFlorals:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/07-bottom-florals.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452007/taman-botanical-07-bottom-florals.webp",
   botanicalBirds:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/10-ambient-element.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452014/taman-botanical-10-ambient-element.webp",
   botanicalCrest:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437212/11-text-crest.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452016/taman-botanical-11-text-crest.webp",
 } as const;
 
 const PAPER_GRAIN_BG =

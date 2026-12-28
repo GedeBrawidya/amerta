@@ -145,7 +145,7 @@ function formatIgHandle(raw: string | undefined, fallbackName: string) {
 }
 
 /**
- * Mandatory paper grain (`opacity: 0.04`) + thin inner frame (`inset-3 border-[#C46D5E]/15`)
+ * Mandatory paper grain (`opacity: 0.04`) + thin inner frame (`inset-3 border-[#B8925A]/15`)
  * for every Light and Dark section.
  */
 function SectionAtmosphere() {
@@ -158,7 +158,7 @@ function SectionAtmosphere() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-3 z-[2] border border-[#C46D5E]/15"
+        className="pointer-events-none absolute inset-3 z-[2] border border-[#B8925A]/20"
       />
     </>
   );
@@ -179,12 +179,12 @@ function AmbientSakuraSvgFallback() {
       {/* Distant sumi-e crane silhouette (upper right, clear of center crest) */}
       <path
         d="M322 52c8-6 18-8 27-4-8 2-14 6-19 11 9-1 18 1 25 6-11-1-21 1-30 5-5 2-9 5-13 8 2-7 4-13 10-18-6-2-13-3-19-1 5-4 12-7 19-7Z"
-        fill="#252220"
+        fill="#1A1D21"
         fillOpacity="0.28"
       />
       <path
         d="M358 34c5-4 12-5 18-3-5 1-9 4-12 7 6-1 12 1 16 4-7-1-14 1-20 3-3 1-6 3-8 5 1-4 3-8 6-11-4-1-8-2-12-1 3-2 8-4 12-4Z"
-        fill="#252220"
+        fill="#1A1D21"
         fillOpacity="0.22"
       />
       {/* Drifting watercolor sakura petals positioned on flanks */}
@@ -212,7 +212,7 @@ function AmbientSakuraSvgFallback() {
         rx="5.5"
         ry="2.8"
         transform="rotate(-36 46 188)"
-        fill="#F4EFE6"
+        fill="#EFE9DD"
         fillOpacity="0.55"
       />
       <ellipse
@@ -230,7 +230,7 @@ function AmbientSakuraSvgFallback() {
         rx="4.8"
         ry="2.4"
         transform="rotate(-14 332 186)"
-        fill="#F4EFE6"
+        fill="#EFE9DD"
         fillOpacity="0.48"
       />
       <ellipse
@@ -501,43 +501,36 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpFeedback, setRsvpFeedback] = useState<string | null>(null);
 
-  // Lock page scroll until Cover-to-Hero completes (t = 4.2s)
+  // Lock body scroll while cover is active (never touch html overflow so layout stays crisp)
   useEffect(() => {
     if (typeof document === "undefined") return;
-    if (!isUnlocked) {
-      document.documentElement.style.overflowY = "hidden";
-      document.body.style.overflowY = "hidden";
-    } else {
-      document.documentElement.style.overflowY = "auto";
-      document.body.style.overflowY = "auto";
-    }
+    document.body.style.overflow = isUnlocked ? "" : "hidden";
     return () => {
-      document.documentElement.style.overflowY = "";
-      document.body.style.overflowY = "";
+      document.body.style.overflow = "";
     };
   }, [isUnlocked]);
 
   // Initial GSAP states & ScrollTrigger animations (React Strict Mode safe)
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // Initial pre-open hero layer transforms
-      if (farBgRef.current) gsap.set(farBgRef.current, { scale: 1.12 });
-      if (landmarkRef.current) gsap.set(landmarkRef.current, { scale: 1.12 });
+      // Initial pre-open hero layer transforms (smooth Taman Botanical style)
+      if (farBgRef.current) gsap.set(farBgRef.current, { scale: 1.1 });
+      if (landmarkRef.current) gsap.set(landmarkRef.current, { scale: 1.1 });
       if (midLeftRef.current)
-        gsap.set(midLeftRef.current, { xPercent: -14, opacity: 0.7 });
+        gsap.set(midLeftRef.current, { x: -42, opacity: 0 });
       if (midRightRef.current)
-        gsap.set(midRightRef.current, { xPercent: 14, opacity: 0.7 });
+        gsap.set(midRightRef.current, { x: 42, opacity: 0 });
       if (topFramingRef.current)
-        gsap.set(topFramingRef.current, { yPercent: -16, opacity: 0.75 });
+        gsap.set(topFramingRef.current, { y: -26, opacity: 0 });
       if (bottomFloralsRef.current)
-        gsap.set(bottomFloralsRef.current, { yPercent: 22, opacity: 0.75 });
+        gsap.set(bottomFloralsRef.current, { y: 40, opacity: 0 });
       if (ambientRef.current) gsap.set(ambientRef.current, { opacity: 0 });
       if (scrollHintRef.current)
         gsap.set(scrollHintRef.current, { opacity: 0, y: 10 });
 
       const heroItems = heroTypoRef.current?.querySelectorAll(".hero-typo-item");
       if (heroItems && heroItems.length > 0) {
-        gsap.set(heroItems, { opacity: 0, y: 12 });
+        gsap.set(heroItems, { opacity: 0, y: 14 });
       }
 
       // ScrollTrigger — Text & headings
@@ -691,7 +684,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       );
     }
 
-    // 3. t = 0.8s: Camera Pull-Back (Mount Fuji & Minka)
+    // 3. t = 0.75s: Camera Pull-Back (Mount Fuji & Minka)
     const pullBackTargets = [farBgRef.current, landmarkRef.current].filter(
       Boolean
     );
@@ -700,55 +693,55 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         pullBackTargets,
         {
           scale: 1.0,
-          duration: 2.2,
+          duration: 2.1,
           ease: "power2.out",
         },
-        0.8
+        0.75
       );
     }
 
-    // 4. t = 1.8s–2.0s: Midground & framing settle
+    // 4. t = 1.65s–1.85s: Midground & framing glide in smoothly
     if (midLeftRef.current) {
       tl.to(
         midLeftRef.current,
-        { xPercent: 0, opacity: 1, duration: 1.2, ease: "power2.out" },
-        1.8
+        { x: 0, opacity: 1, duration: 1.25, ease: "power3.out" },
+        1.65
       );
     }
     if (midRightRef.current) {
       tl.to(
         midRightRef.current,
-        { xPercent: 0, opacity: 1, duration: 1.2, ease: "power2.out" },
-        1.8
+        { x: 0, opacity: 1, duration: 1.25, ease: "power3.out" },
+        1.65
       );
     }
     if (topFramingRef.current) {
       tl.to(
         topFramingRef.current,
-        { yPercent: 0, opacity: 1, duration: 1.1, ease: "power2.out" },
-        1.9
+        { y: 0, opacity: 1, duration: 1.15, ease: "power2.out" },
+        1.85
       );
     }
     if (bottomFloralsRef.current) {
       tl.to(
         bottomFloralsRef.current,
-        { yPercent: 0, opacity: 1, duration: 1.1, ease: "power2.out" },
-        2.0
+        { y: 0, opacity: 1, duration: 1.15, ease: "power2.out" },
+        1.85
       );
     }
 
-    // 5. t = 2.5s+: Idle Motion (ambient drift + bottom florals gentle sway)
+    // 5. t = 2.35s+: Idle Motion (ambient drift + bottom florals gentle sway)
     tl.add(() => {
       if (ambientRef.current) {
         gsap.to(ambientRef.current, {
-          opacity: 0.9,
+          opacity: 0.85,
           duration: 1.2,
           ease: "power1.out",
         });
         gsap.to(ambientRef.current, {
-          x: 12,
-          y: -10,
-          duration: 5.5,
+          x: 16,
+          y: -8,
+          duration: 6.5,
           ease: "sine.inOut",
           yoyo: true,
           repeat: -1,
@@ -757,19 +750,19 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       if (bottomFloralsRef.current) {
         gsap.fromTo(
           bottomFloralsRef.current,
-          { rotation: -1.2, transformOrigin: "bottom center" },
+          { rotation: -1.1, transformOrigin: "bottom center" },
           {
-            rotation: 1.2,
-            duration: 3.8,
+            rotation: 1.1,
+            duration: 4.0,
             ease: "sine.inOut",
             yoyo: true,
             repeat: -1,
           }
         );
       }
-    }, 2.5);
+    }, 2.35);
 
-    // 6. t = 3.0s: Staggered Hero Typography
+    // 6. t = 2.65s: Staggered Hero Typography
     const heroItems = heroTypoRef.current?.querySelectorAll(".hero-typo-item");
     if (heroItems && heroItems.length > 0) {
       tl.to(
@@ -777,29 +770,29 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         {
           opacity: 1,
           y: 0,
-          duration: 0.9,
-          stagger: 0.25,
+          duration: 0.85,
+          stagger: 0.2,
           ease: "power2.out",
         },
-        3.0
+        2.65
       );
     }
 
-    // 7. t = 4.2s: Unlock scroll, reveal scroll hint & refresh ScrollTrigger
+    // 7. t = 3.8s: Unlock scroll, reveal scroll hint & refresh ScrollTrigger
     tl.add(() => {
       setIsUnlocked(true);
       if (scrollHintRef.current) {
         gsap.to(scrollHintRef.current, {
           opacity: 1,
           y: 0,
-          duration: 0.8,
+          duration: 0.7,
           ease: "power2.out",
         });
       }
       window.setTimeout(() => {
         ScrollTrigger.refresh();
       }, 150);
-    }, 4.2);
+    }, 3.8);
   }, [data.audioUrl, isOpening, isUnlocked]);
 
   const toggleMusic = useCallback(() => {
@@ -897,7 +890,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
   return (
     <div
       ref={rootRef}
-      className="flex min-h-screen w-full bg-[#1E2A36] text-[#F4EFE6] font-sans antialiased selection:bg-[#C46D5E]/30 selection:text-[#F4EFE6]"
+      className="relative min-h-screen w-full bg-[#131E29] text-[#EFE9DD] font-sans antialiased selection:bg-[#B8925A]/30 selection:text-[#EFE9DD]"
     >
       {/* Background audio element */}
       {data.audioUrl ? (
@@ -905,34 +898,34 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       ) : null}
 
       {/* =====================================================================
-          DESKTOP LEFT STATIC SPLIT PANEL (lg:, ala Taman Botanical)
-          Full-height #1E2A36 atmospheric panel with subtle washi texture,
-          Mount Fuji & Minka silhouette, and editorial couple preview.
+          DESKTOP LEFT FIXED STATIC SPLIT PANEL (lg:, pinned — never scrolls)
+          Full-height #131E29 atmospheric panel with subtle washi texture,
+          Mount Fuji & Minka silhouette, Kintsugi Gold accents & couple preview.
       ===================================================================== */}
-      <aside className="sticky top-0 hidden h-[100dvh] flex-1 flex-col items-center justify-center overflow-hidden bg-[#1E2A36] px-10 text-center lg:flex">
+      <aside className="hidden overflow-hidden bg-[#131E29] px-10 text-center lg:fixed lg:inset-y-0 lg:left-0 lg:right-[440px] lg:z-0 lg:flex lg:h-[100dvh] lg:flex-col lg:items-center lg:justify-center">
         {/* Atmospheric prewedding & Mount Fuji soft backdrop */}
         <img
           src={photoPool.desktopPreviewPhoto}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full scale-105 select-none object-cover opacity-[0.14] blur-[2px]"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-105 select-none object-cover opacity-[0.12] blur-[2px]"
         />
         <img
           src={HARU_MINKA_ASSETS.farBg}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[68%] w-full select-none object-cover object-bottom opacity-[0.20]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] w-full select-none object-cover object-bottom opacity-[0.18]"
         />
         <img
           src={HARU_MINKA_ASSETS.mainLandmark}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-1/2 w-[82%] max-w-[640px] -translate-x-1/2 select-none opacity-[0.12] grayscale"
+          className="pointer-events-none absolute bottom-0 left-1/2 w-[78%] max-w-[600px] -translate-x-1/2 select-none opacity-[0.10] grayscale"
         />
-        {/* Calm indigo veil & washi grain */}
+        {/* Calm deep indigo veil & washi grain */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[#1E2A36]/72"
+          className="pointer-events-none absolute inset-0 bg-[#131E29]/75"
         />
         <div
           aria-hidden="true"
@@ -941,7 +934,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-6 border border-[#C46D5E]/15"
+          className="pointer-events-none absolute inset-6 border border-[#B8925A]/20"
         />
 
         {/* Editorial center stack */}
@@ -952,24 +945,24 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             aria-hidden="true"
             className="pointer-events-none mb-5 h-16 w-16 select-none object-contain opacity-90"
           />
-          <p className="text-[11px] uppercase tracking-[0.28em] text-[#C46D5E]">
+          <p className="text-[11px] uppercase tracking-[0.28em] text-[#B8925A]">
             The Wedding Of
           </p>
-          <h2 className="mt-3 font-serif text-5xl font-normal tracking-tight text-[#F4EFE6]">
+          <h2 className="mt-3 font-serif text-5xl font-medium tracking-tight text-[#EFE9DD]">
             {coupleTitle}
           </h2>
-          <div className="my-5 h-px w-20 bg-[#C46D5E]/50" />
-          <p className="text-xs uppercase tracking-[0.22em] text-[#F4EFE6]/85">
+          <div className="my-5 h-px w-20 bg-[#B8925A]/55" />
+          <p className="text-xs uppercase tracking-[0.22em] text-[#B8925A]">
             {eventDateLabel}
           </p>
           {event1.venue ? (
-            <p className="mt-2 text-xs text-[#F4EFE6]/60">{event1.venue}</p>
+            <p className="mt-2 text-xs text-[#EFE9DD]/60">{event1.venue}</p>
           ) : null}
-          <p className="mt-8 font-serif text-base italic leading-relaxed text-[#F4EFE6]/65">
+          <p className="mt-8 font-serif text-base italic leading-relaxed text-[#EFE9DD]/65">
             &ldquo;Ichigo Ichie — satu pertemuan yang dijaga sepanjang
             hayat.&rdquo;
           </p>
-          <p className="mt-4 text-[10px] uppercase tracking-[0.22em] text-[#6F7D6B]">
+          <p className="mt-4 text-[10px] uppercase tracking-[0.22em] text-[#EFE9DD]/45">
             Kepada Yth. {resolvedGuestName}
           </p>
         </div>
@@ -978,27 +971,27 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       {/* =====================================================================
           RIGHT INTERACTIVE INVITATION CONTAINER (max-w-[440px])
       ===================================================================== */}
-      <main className="relative z-10 mx-auto min-h-screen w-full max-w-[440px] overflow-x-clip border-l border-[#C46D5E]/20 bg-[#1E2A36] shadow-none lg:mx-0">
+      <main className="relative z-10 mx-auto min-h-screen w-full max-w-[440px] overflow-x-clip border-l border-[#B8925A]/25 bg-[#131E29] shadow-none lg:ml-auto lg:mr-0">
         {/* ===================================================================
             COVER + HERO (100dvh Z-Index Stack: z-10 to z-90)
         =================================================================== */}
         <section
           id="fs-hero"
-          className="relative h-[100dvh] min-h-[640px] w-full overflow-hidden bg-[#F4EFE6]"
+          className="relative h-[100dvh] min-h-[640px] w-full overflow-hidden bg-[#EFE9DD]"
         >
-          {/* z-10: Sky Backdrop (top 55% clean Safe Zone) */}
+          {/* z-10: Sky Backdrop (top safe zone) */}
           <img
             src={HARU_MINKA_ASSETS.skyBackdrop}
             alt="Langit cat air Gunung Fuji"
             className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-cover"
           />
 
-          {/* z-20: Far Background (Mount Fuji + mist) */}
+          {/* z-20: Far Background (Mount Fuji + mist — positioned cleanly below Hero date) */}
           <img
             ref={farBgRef}
             src={HARU_MINKA_ASSETS.farBg}
             alt="Gunung Fuji dan kabut pagi"
-            className="pointer-events-none absolute top-[22%] left-0 z-20 w-full select-none object-contain will-change-transform"
+            className="pointer-events-none absolute top-[32%] left-1/2 z-20 w-[96%] -translate-x-1/2 select-none object-contain will-change-transform"
           />
 
           {/* z-30: Main Landmark (Minka house, wooden bridge & lanterns) */}
@@ -1006,46 +999,46 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             ref={landmarkRef}
             src={HARU_MINKA_ASSETS.mainLandmark}
             alt="Rumah Minka, jembatan kayu, dan lentera"
-            className="pointer-events-none absolute bottom-0 left-0 z-30 max-h-[65%] w-full select-none object-contain object-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-[3%] left-0 z-30 max-h-[50%] w-full select-none object-contain object-bottom will-change-transform"
           />
 
-          {/* z-40: Midground Left (pine & bamboo) & Midground Right (sakura branches) */}
+          {/* z-40: Midground Left (pine & bamboo) & Midground Right (sakura branches) — framed cleanly at flanks */}
           <img
             ref={midLeftRef}
             src={HARU_MINKA_ASSETS.midgroundLeft}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 z-40 h-[85%] select-none object-contain object-left-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-0 -left-5 z-40 h-[62%] max-w-[54%] select-none object-contain object-left-bottom will-change-transform"
           />
           <img
             ref={midRightRef}
             src={HARU_MINKA_ASSETS.midgroundRight}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 z-40 h-[85%] select-none object-contain object-right-bottom will-change-transform"
+            className="pointer-events-none absolute right-[-18px] bottom-0 z-40 h-[62%] max-w-[52%] select-none object-contain object-right-bottom will-change-transform"
           />
 
-          {/* z-50: Top Framing (corners only, center clean) & Bottom Florals */}
+          {/* z-50: Top Framing (top canopy) & Bottom Florals */}
           <img
             ref={topFramingRef}
             src={HARU_MINKA_ASSETS.topFraming}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 z-50 w-full select-none object-contain object-top will-change-transform"
+            className="pointer-events-none absolute top-0 left-0 z-50 max-h-[16%] w-full select-none object-contain object-top will-change-transform"
           />
           <img
             ref={bottomFloralsRef}
             src={HARU_MINKA_ASSETS.bottomFlorals}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 z-50 w-full select-none object-contain object-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-0 left-0 z-50 max-h-[15%] w-full select-none object-contain object-bottom will-change-transform"
           />
 
           {/* z-60: Ambient Element (drifting sakura petals & cranes, flanking center crest) */}
           <div
             ref={ambientRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-[8%] z-[60] h-[44%] will-change-transform"
+            className="pointer-events-none absolute inset-x-0 top-[7%] z-[60] h-[36%] will-change-transform"
           >
             {HARU_MINKA_ASSETS.ambientElement ? (
               <img
@@ -1058,38 +1051,38 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             )}
           </div>
 
-          {/* z-70: Hero Typography Container (top: 15%, max-width: 74%, centered) */}
+          {/* z-70: Hero Typography Container (cleanly in upper sky safe zone, clear of Fuji & trees) */}
           <div
             ref={heroTypoRef}
-            className="pointer-events-none absolute left-1/2 top-[15%] z-[70] flex w-[74%] -translate-x-1/2 flex-col items-center text-center"
+            className="pointer-events-none absolute left-1/2 top-[11%] z-[70] flex w-[78%] -translate-x-1/2 flex-col items-center text-center"
           >
             <img
               src={HARU_MINKA_ASSETS.textCrest}
               alt=""
               aria-hidden="true"
-              className="hero-typo-item mb-3 h-11 w-11 object-contain opacity-90"
+              className="hero-typo-item mb-2 h-10 w-10 object-contain opacity-90"
             />
-            <p className="hero-typo-item text-[10px] font-medium uppercase tracking-[0.24em] text-[#252220]/80">
+            <p className="hero-typo-item text-[10px] font-medium uppercase tracking-[0.26em] text-[#B8925A]">
               The Wedding Of
             </p>
-            <h1 className="hero-typo-item mt-2 font-serif text-[40px] font-normal leading-[1.08] tracking-[0.02em] text-[#252220]">
+            <h1 className="hero-typo-item mt-1.5 font-serif text-[38px] font-medium leading-[1.06] tracking-[0.02em] text-[#131E29]">
               {coupleTitle}
             </h1>
-            <div className="hero-typo-item my-3 h-px w-12 bg-[#C46D5E]/60" />
-            <p className="hero-typo-item text-[11px] font-medium uppercase tracking-[0.2em] text-[#252220]/85">
+            <div className="hero-typo-item my-2.5 h-px w-14 bg-[#B8925A]/65" />
+            <p className="hero-typo-item text-[10px] font-semibold uppercase tracking-[0.22em] text-[#131E29]/85">
               {eventDateLabel}
             </p>
           </div>
 
-          {/* Subtle scroll indicator (appears at t = 4.2s) */}
+          {/* Subtle scroll indicator with crisp washi pill backdrop */}
           <div
             ref={scrollHintRef}
-            className="pointer-events-none absolute inset-x-0 bottom-5 z-[72] flex flex-col items-center gap-1 text-[#252220]"
+            className="pointer-events-none absolute bottom-4 left-1/2 z-[72] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#B8925A]/35 bg-[#EFE9DD]/88 px-3.5 py-1 text-[#131E29] backdrop-blur-[2px]"
           >
-            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#252220]/80">
+            <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#131E29]/85">
               Gulir ke bawah
             </span>
-            <ChevronDown className="h-3.5 w-3.5 animate-bounce text-[#C46D5E]" />
+            <ChevronDown className="h-3.5 w-3.5 animate-bounce text-[#B8925A]" />
           </div>
 
           {/* z-80: 3D Swing-Open Noren & Mist Panels (2px overlap + scale-[1.14] fills seamlessly) */}
@@ -1099,7 +1092,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
           >
             <div
               ref={curtainLeftRef}
-              className="pointer-events-auto absolute top-0 left-0 h-full w-[calc(50%+2px)] overflow-hidden bg-[#1E2A36] will-change-transform"
+              className="pointer-events-auto absolute top-0 left-0 h-full w-[calc(50%+2px)] overflow-hidden bg-[#131E29] will-change-transform"
               style={{
                 transformOrigin: "left center",
                 transformStyle: "preserve-3d",
@@ -1115,7 +1108,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             </div>
             <div
               ref={curtainRightRef}
-              className="pointer-events-auto absolute top-0 right-0 h-full w-[calc(50%+2px)] overflow-hidden bg-[#1E2A36] will-change-transform"
+              className="pointer-events-auto absolute top-0 right-0 h-full w-[calc(50%+2px)] overflow-hidden bg-[#131E29] will-change-transform"
               style={{
                 transformOrigin: "right center",
                 transformStyle: "preserve-3d",
@@ -1137,59 +1130,57 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             src={HARU_MINKA_ASSETS.coverFlorals}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 z-[85] w-full select-none object-contain object-bottom will-change-transform"
+            className="pointer-events-none absolute bottom-0 left-0 z-[85] max-h-[16%] w-full select-none object-contain object-bottom will-change-transform"
           />
 
-          {/* z-90: Cardless Cover UI over subtle radial dark scrim */}
+          {/* z-90: Cardless Cover UI over subtle radial dark scrim (Taman Botanical luxury style) */}
           <div
             ref={coverUiRef}
-            className="absolute inset-0 z-[90] flex flex-col items-center justify-center px-8 text-center"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(30,42,54,0.82) 0%, transparent 72%)",
-            }}
+            className="absolute inset-0 z-[90] flex items-center justify-center px-6"
           >
-            <img
-              src={HARU_MINKA_ASSETS.coverCrest}
-              alt="Lambang Undangan"
-              className="mb-4 h-14 w-14 object-contain opacity-95"
-            />
-            <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#F4EFE6]/80">
-              Undangan Pernikahan
-            </p>
-            <h2 className="mt-2 font-serif text-[42px] font-normal leading-[1.08] text-[#F4EFE6]">
-              {coupleTitle}
-            </h2>
-            <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-[#C46D5E]">
-              {eventDateLabel}
-            </p>
+            <div className="flex w-full max-w-[92%] flex-col items-center rounded-full bg-[radial-gradient(ellipse_at_center,rgba(19,30,41,0.86)_0%,rgba(19,30,41,0.50)_48%,transparent_76%)] px-6 py-14 text-center">
+              <img
+                src={HARU_MINKA_ASSETS.coverCrest}
+                alt="Lambang Undangan"
+                className="mb-3 h-14 w-14 object-contain opacity-95"
+              />
+              <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#B8925A]">
+                The Wedding Of
+              </p>
+              <h2 className="mt-2 font-serif text-[40px] font-medium leading-[1.08] tracking-tight text-[#EFE9DD]">
+                {coupleTitle}
+              </h2>
+              <p className="mt-1.5 text-[10px] uppercase tracking-[0.22em] text-[#EFE9DD]/75">
+                {eventDateLabel}
+              </p>
 
-            <div className="my-6 h-px w-14 bg-[#C46D5E]/50" />
+              <div className="my-5 h-px w-14 bg-[#B8925A]/60" />
 
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#F4EFE6]/70">
-              Kepada Yth. Bapak/Ibu/Saudara/i
-            </p>
-            <p className="mt-1.5 font-serif text-xl italic text-[#F4EFE6]">
-              {resolvedGuestName}
-            </p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#EFE9DD]/75">
+                Kepada Yth.
+              </p>
+              <p className="mt-1 font-serif text-xl font-medium text-[#EFE9DD]">
+                {resolvedGuestName}
+              </p>
 
-            <button
-              type="button"
-              onClick={handleOpenInvitation}
-              disabled={isOpening}
-              className="mt-7 inline-flex items-center justify-center rounded-full border border-[#F4EFE6]/75 bg-[#1E2A36]/50 px-8 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#F4EFE6] transition-colors duration-300 hover:border-[#C46D5E] hover:bg-[#C46D5E] hover:text-[#F4EFE6] focus:outline-none"
-            >
-              BUKA UNDANGAN
-            </button>
+              <button
+                type="button"
+                onClick={handleOpenInvitation}
+                disabled={isOpening}
+                className="mt-7 cursor-pointer border border-[#B8925A] bg-[#131E29]/65 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.25em] text-[#EFE9DD] backdrop-blur-[2px] transition-colors duration-300 hover:bg-[#B8925A] hover:text-[#131E29] focus:outline-none"
+              >
+                Buka Undangan
+              </button>
+            </div>
           </div>
         </section>
 
         {/* ===================================================================
-            SECTION 1: OPENING QUOTE [Dark #1E2A36]
+            SECTION 1: OPENING QUOTE [Dark #131E29]
         =================================================================== */}
         <section
           id="fs-quote"
-          className="relative overflow-hidden bg-[#1E2A36] px-8 py-20 text-center text-[#F4EFE6]"
+          className="relative overflow-hidden bg-[#131E29] px-8 py-20 text-center text-[#EFE9DD]"
         >
           <SectionAtmosphere />
 
@@ -1215,10 +1206,10 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               alt="Ornamen Lentera & Sakura"
               className="fs-reveal-media mb-6 h-16 w-16 object-contain opacity-90"
             />
-            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
               Prolog
             </p>
-            <blockquote className="fs-reveal-text mt-4 font-serif text-[19px] italic leading-[1.75] text-[#F4EFE6]/95">
+            <blockquote className="fs-reveal-text mt-4 font-serif text-[19px] italic leading-[1.75] text-[#EFE9DD]/95">
               &ldquo;{openingQuote}&rdquo;
             </blockquote>
             {quoteSource ? (
@@ -1230,22 +1221,22 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         </section>
 
         {/* ===================================================================
-            SECTION 2: COUPLE SECTION [Light #F4EFE6]
+            SECTION 2: COUPLE SECTION [Light #EFE9DD]
             Archetype: Asymmetric Botanical Split (Foto 1 & Foto 2)
         =================================================================== */}
         <section
           id="fs-couple"
-          className="relative overflow-hidden bg-[#F4EFE6] px-7 py-20 text-[#252220]"
+          className="relative overflow-hidden bg-[#EFE9DD] px-7 py-20 text-[#1A1D21]"
         >
           <SectionAtmosphere />
 
           <div className="relative z-10">
             {/* Heading */}
             <div className="fs-reveal-text text-center">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                 Mempelai
               </p>
-              <h2 className="mt-2 font-serif text-[32px] font-normal leading-tight text-[#252220]">
+              <h2 className="mt-2 font-serif text-[32px] font-normal leading-tight text-[#1A1D21]">
                 Dua Jiwa, Satu Rumah
               </h2>
               <p className="mx-auto mt-3 max-w-[310px] text-xs leading-relaxed text-[#6F7D6B]">
@@ -1285,18 +1276,18 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none select-none font-serif text-[110px] leading-none text-[#252220] opacity-[0.06]"
+                  className="pointer-events-none select-none font-serif text-[110px] leading-none text-[#1A1D21] opacity-[0.06]"
                 >
                   {brideInitial}
                 </span>
-                <p className="relative z-10 mt-2 text-[10px] uppercase tracking-[0.2em] text-[#C46D5E]">
+                <p className="relative z-10 mt-2 text-[10px] uppercase tracking-[0.2em] text-[#B8925A]">
                   The Bride
                 </p>
               </div>
             </div>
 
             <div className="fs-reveal-text mt-4 text-left">
-              <h3 className="font-serif text-[26px] font-normal leading-snug text-[#252220]">
+              <h3 className="font-serif text-[26px] font-normal leading-snug text-[#1A1D21]">
                 {brideName}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-[#6F7D6B]">
@@ -1306,7 +1297,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 href={brideIg.href}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-block text-[10px] uppercase tracking-[0.2em] text-[#C46D5E] underline-offset-4 hover:underline"
+                className="mt-2 inline-block text-[10px] uppercase tracking-[0.2em] text-[#B8925A] underline-offset-4 hover:underline"
               >
                 {brideIg.label}
               </a>
@@ -1314,11 +1305,11 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
 
             {/* Ampersand Separator */}
             <div className="fs-reveal-text my-12 flex items-center justify-center gap-4">
-              <span className="h-px flex-1 bg-[#252220]/15" />
-              <span className="font-serif text-5xl italic leading-none text-[#C46D5E]">
+              <span className="h-px flex-1 bg-[#1A1D21]/15" />
+              <span className="font-serif text-5xl italic leading-none text-[#B8925A]">
                 &amp;
               </span>
-              <span className="h-px flex-1 bg-[#252220]/15" />
+              <span className="h-px flex-1 bg-[#1A1D21]/15" />
             </div>
 
             {/* ---- Foto 2: Mempelai Pria (Staggered Right) ---- */}
@@ -1333,11 +1324,11 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none select-none font-serif text-[110px] leading-none text-[#252220] opacity-[0.06]"
+                  className="pointer-events-none select-none font-serif text-[110px] leading-none text-[#1A1D21] opacity-[0.06]"
                 >
                   {groomInitial}
                 </span>
-                <p className="relative z-10 mt-2 text-[10px] uppercase tracking-[0.2em] text-[#C46D5E]">
+                <p className="relative z-10 mt-2 text-[10px] uppercase tracking-[0.2em] text-[#B8925A]">
                   The Groom
                 </p>
               </div>
@@ -1363,7 +1354,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             </div>
 
             <div className="fs-reveal-text mt-4 text-right">
-              <h3 className="font-serif text-[26px] font-normal leading-snug text-[#252220]">
+              <h3 className="font-serif text-[26px] font-normal leading-snug text-[#1A1D21]">
                 {groomName}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-[#6F7D6B]">
@@ -1373,7 +1364,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 href={groomIg.href}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-block text-[10px] uppercase tracking-[0.2em] text-[#C46D5E] underline-offset-4 hover:underline"
+                className="mt-2 inline-block text-[10px] uppercase tracking-[0.2em] text-[#B8925A] underline-offset-4 hover:underline"
               >
                 {groomIg.label}
               </a>
@@ -1382,11 +1373,11 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         </section>
 
         {/* ===================================================================
-            SECTION 3: COUNTDOWN [Dark #1E2A36]
+            SECTION 3: COUNTDOWN [Dark #131E29]
         =================================================================== */}
         <section
           id="fs-countdown"
-          className="relative overflow-hidden bg-[#1E2A36] px-7 py-20 text-center text-[#F4EFE6]"
+          className="relative overflow-hidden bg-[#131E29] px-7 py-20 text-center text-[#EFE9DD]"
         >
           <SectionAtmosphere />
 
@@ -1405,10 +1396,10 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               aria-hidden="true"
               className="fs-reveal-media mb-4 h-12 w-12 object-contain opacity-90"
             />
-            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
               Save The Date
             </p>
-            <h2 className="fs-reveal-text mt-2 font-serif text-[30px] font-normal text-[#F4EFE6]">
+            <h2 className="fs-reveal-text mt-2 font-serif text-[30px] font-normal text-[#EFE9DD]">
               Menuju Hari Bahagia
             </h2>
 
@@ -1427,13 +1418,13 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                   {idx > 0 ? (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 top-1/2 h-9 w-px -translate-y-1/2 bg-[#C46D5E]/30"
+                      className="absolute left-0 top-1/2 h-9 w-px -translate-y-1/2 bg-[#B8925A]/30"
                     />
                   ) : null}
-                  <span className="font-serif text-[36px] font-normal leading-none tracking-tight text-[#F4EFE6]">
+                  <span className="font-serif text-[36px] font-normal leading-none tracking-tight text-[#EFE9DD]">
                     {String(item.value).padStart(2, "0")}
                   </span>
-                  <span className="mt-2 text-[10px] uppercase tracking-[0.2em] text-[#F4EFE6]/65">
+                  <span className="mt-2 text-[10px] uppercase tracking-[0.2em] text-[#EFE9DD]/65">
                     {item.label}
                   </span>
                 </div>
@@ -1444,7 +1435,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               href={googleCalendarUrl}
               target="_blank"
               rel="noreferrer"
-              className="fs-reveal-text mt-10 inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/40 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4EFE6] transition-colors duration-300 hover:border-[#C46D5E] hover:bg-[#C46D5E]"
+              className="fs-reveal-text mt-10 inline-flex items-center gap-2 border border-[#B8925A] bg-[#131E29]/60 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#EFE9DD] transition-colors duration-300 hover:bg-[#B8925A] hover:text-[#131E29]"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               SIMPAN TANGGAL
@@ -1453,13 +1444,13 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         </section>
 
         {/* ===================================================================
-            SECTION 4: LOVE STORY [Light #F4EFE6]
+            SECTION 4: LOVE STORY [Light #EFE9DD]
             Archetype: Photo-Narrative Pairs (Foto 3 & Foto 4)
         =================================================================== */}
         {storyChapters.length > 0 ? (
           <section
             id="fs-story"
-            className="relative overflow-hidden bg-[#F4EFE6] px-7 py-20 text-[#252220]"
+            className="relative overflow-hidden bg-[#EFE9DD] px-7 py-20 text-[#1A1D21]"
           >
             <SectionAtmosphere />
 
@@ -1473,10 +1464,10 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
 
             <div className="relative z-10">
               <div className="fs-reveal-text text-center">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                   Kisah Kami
                 </p>
-                <h2 className="mt-2 font-serif text-[32px] font-normal text-[#252220]">
+                <h2 className="mt-2 font-serif text-[32px] font-normal text-[#1A1D21]">
                   Jurnal Perjalanan
                 </h2>
               </div>
@@ -1493,20 +1484,20 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 {storyChapters[0] ? (
                   <article className="space-y-4">
                     <div className="fs-reveal-text">
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                         {storyChapters[0].chapter}
                         {storyChapters[0].year
                           ? ` · ${storyChapters[0].year}`
                           : ""}
                       </p>
-                      <h3 className="mt-1 font-serif text-[24px] font-normal text-[#252220]">
+                      <h3 className="mt-1 font-serif text-[24px] font-normal text-[#1A1D21]">
                         {storyChapters[0].title}
                       </h3>
-                      <p className="mt-2 text-[13px] leading-[1.8] text-[#252220]/80">
+                      <p className="mt-2 text-[13px] leading-[1.8] text-[#1A1D21]/80">
                         {storyChapters[0].body}
                       </p>
                     </div>
-                    <figure className="fs-reveal-media border border-[#252220]/15 bg-[#F4EFE6] p-1.5">
+                    <figure className="fs-reveal-media border border-[#1A1D21]/15 bg-[#EFE9DD] p-1.5">
                       <img
                         src={photoPool.storyPhoto1}
                         alt={storyChapters[0].title}
@@ -1518,17 +1509,17 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
 
                 {/* Bab II */}
                 {storyChapters[1] ? (
-                  <article className="fs-reveal-text border-y border-[#252220]/12 py-6">
-                    <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                  <article className="fs-reveal-text border-y border-[#1A1D21]/12 py-6">
+                    <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                       {storyChapters[1].chapter}
                       {storyChapters[1].year
                         ? ` · ${storyChapters[1].year}`
                         : ""}
                     </p>
-                    <h3 className="mt-1 font-serif text-[24px] font-normal text-[#252220]">
+                    <h3 className="mt-1 font-serif text-[24px] font-normal text-[#1A1D21]">
                       {storyChapters[1].title}
                     </h3>
-                    <p className="mt-2 text-[13px] leading-[1.8] text-[#252220]/80">
+                    <p className="mt-2 text-[13px] leading-[1.8] text-[#1A1D21]/80">
                       {storyChapters[1].body}
                     </p>
                   </article>
@@ -1537,7 +1528,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 {/* Bab III + Foto 4 */}
                 {storyChapters[2] ? (
                   <article className="space-y-4">
-                    <figure className="fs-reveal-media border border-[#252220]/15 bg-[#F4EFE6] p-1.5">
+                    <figure className="fs-reveal-media border border-[#1A1D21]/15 bg-[#EFE9DD] p-1.5">
                       <img
                         src={photoPool.storyPhoto2}
                         alt={storyChapters[2].title}
@@ -1545,16 +1536,16 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                       />
                     </figure>
                     <div className="fs-reveal-text">
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                         {storyChapters[2].chapter}
                         {storyChapters[2].year
                           ? ` · ${storyChapters[2].year}`
                           : ""}
                       </p>
-                      <h3 className="mt-1 font-serif text-[24px] font-normal text-[#252220]">
+                      <h3 className="mt-1 font-serif text-[24px] font-normal text-[#1A1D21]">
                         {storyChapters[2].title}
                       </h3>
-                      <p className="mt-2 text-[13px] leading-[1.8] text-[#252220]/80">
+                      <p className="mt-2 text-[13px] leading-[1.8] text-[#1A1D21]/80">
                         {storyChapters[2].body}
                       </p>
                     </div>
@@ -1566,12 +1557,12 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         ) : null}
 
         {/* ===================================================================
-            SECTION 5: EVENT DETAILS & ATTIRE GUIDE [Dark #1E2A36]
+            SECTION 5: EVENT DETAILS & ATTIRE GUIDE [Dark #131E29]
             Archetype: Centered Editorial Stack
         =================================================================== */}
         <section
           id="fs-events"
-          className="relative overflow-hidden bg-[#1E2A36] px-7 py-20 text-center text-[#F4EFE6]"
+          className="relative overflow-hidden bg-[#131E29] px-7 py-20 text-center text-[#EFE9DD]"
         >
           <SectionAtmosphere />
 
@@ -1584,13 +1575,13 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
           />
 
           <div className="relative z-10">
-            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
               Rangkaian Acara
             </p>
 
             {/* Split Year Header: (20) — [13-venue-mini.webp] — (27) */}
             <div className="fs-reveal-media mt-4 flex items-center justify-center gap-4">
-              <span className="font-serif text-[34px] font-normal tracking-wider text-[#F4EFE6]/90">
+              <span className="font-serif text-[34px] font-normal tracking-wider text-[#EFE9DD]/90">
                 ({targetYear.prefix})
               </span>
               <img
@@ -1598,7 +1589,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 alt="Ilustrasi Venue"
                 className="h-20 w-24 object-contain"
               />
-              <span className="font-serif text-[34px] font-normal tracking-wider text-[#F4EFE6]/90">
+              <span className="font-serif text-[34px] font-normal tracking-wider text-[#EFE9DD]/90">
                 ({targetYear.suffix})
               </span>
             </div>
@@ -1606,30 +1597,30 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             {/* Event 1: Akad / Pemberkatan */}
             {data.event1Enabled !== false ? (
               <div className="fs-reveal-text mt-10">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                   01 · Upacara Suci
                 </p>
-                <h3 className="mt-2 font-serif text-[28px] font-normal text-[#F4EFE6]">
+                <h3 className="mt-2 font-serif text-[28px] font-normal text-[#EFE9DD]">
                   {data.akadTitle?.trim() ||
                     HARU_MINKA_DEMO_DEFAULTS.event1Title}
                 </h3>
                 {event1.date ? (
-                  <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-[#F4EFE6]/90">
+                  <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-[#EFE9DD]/90">
                     {event1.date}
                   </p>
                 ) : null}
                 {event1.time ? (
-                  <p className="mt-1 text-xs tracking-[0.14em] text-[#F4EFE6]/70">
+                  <p className="mt-1 text-xs tracking-[0.14em] text-[#EFE9DD]/70">
                     {event1.time}
                   </p>
                 ) : null}
                 {event1.venue ? (
-                  <p className="mt-4 font-serif text-lg text-[#F4EFE6]">
+                  <p className="mt-4 font-serif text-lg text-[#EFE9DD]">
                     {event1.venue}
                   </p>
                 ) : null}
                 {event1.address ? (
-                  <p className="mx-auto mt-1 max-w-[300px] text-xs leading-relaxed text-[#F4EFE6]/65">
+                  <p className="mx-auto mt-1 max-w-[300px] text-xs leading-relaxed text-[#EFE9DD]/65">
                     {event1.address}
                   </p>
                 ) : null}
@@ -1637,35 +1628,35 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             ) : null}
 
             {/* Hairline divider */}
-            <div className="mx-auto my-10 h-px w-24 bg-[#C46D5E]/35" />
+            <div className="mx-auto my-10 h-px w-24 bg-[#B8925A]/35" />
 
             {/* Event 2: Resepsi */}
             {data.event2Enabled !== false ? (
               <div className="fs-reveal-text">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                   02 · Jamuan Hangat
                 </p>
-                <h3 className="mt-2 font-serif text-[28px] font-normal text-[#F4EFE6]">
+                <h3 className="mt-2 font-serif text-[28px] font-normal text-[#EFE9DD]">
                   {data.resepsiTitle?.trim() ||
                     HARU_MINKA_DEMO_DEFAULTS.event2Title}
                 </h3>
                 {event2.date ? (
-                  <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-[#F4EFE6]/90">
+                  <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-[#EFE9DD]/90">
                     {event2.date}
                   </p>
                 ) : null}
                 {event2.time ? (
-                  <p className="mt-1 text-xs tracking-[0.14em] text-[#F4EFE6]/70">
+                  <p className="mt-1 text-xs tracking-[0.14em] text-[#EFE9DD]/70">
                     {event2.time}
                   </p>
                 ) : null}
                 {event2.venue ? (
-                  <p className="mt-4 font-serif text-lg text-[#F4EFE6]">
+                  <p className="mt-4 font-serif text-lg text-[#EFE9DD]">
                     {event2.venue}
                   </p>
                 ) : null}
                 {event2.address ? (
-                  <p className="mx-auto mt-1 max-w-[300px] text-xs leading-relaxed text-[#F4EFE6]/65">
+                  <p className="mx-auto mt-1 max-w-[300px] text-xs leading-relaxed text-[#EFE9DD]/65">
                     {event2.address}
                   </p>
                 ) : null}
@@ -1678,7 +1669,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 href={mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/45 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4EFE6] transition-colors duration-300 hover:border-[#C46D5E] hover:bg-[#C46D5E]"
+                className="inline-flex items-center gap-2 border border-[#B8925A] bg-[#131E29]/60 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#EFE9DD] transition-colors duration-300 hover:bg-[#B8925A] hover:text-[#131E29]"
               >
                 <MapPin className="h-3.5 w-3.5" />
                 BUKA GOOGLE MAPS
@@ -1686,14 +1677,14 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
             </div>
 
             {/* Dress Code (4 circular swatches) */}
-            <div className="fs-reveal-text mt-14 border-t border-[#F4EFE6]/15 pt-10">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+            <div className="fs-reveal-text mt-14 border-t border-[#EFE9DD]/15 pt-10">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                 Panduan Busana
               </p>
-              <h3 className="mt-2 font-serif text-[24px] font-normal text-[#F4EFE6]">
+              <h3 className="mt-2 font-serif text-[24px] font-normal text-[#EFE9DD]">
                 {data.dressCodeTitle?.trim() || "Dress Code"}
               </h3>
-              <p className="mx-auto mt-2 max-w-[310px] text-xs leading-relaxed text-[#F4EFE6]/70">
+              <p className="mx-auto mt-2 max-w-[310px] text-xs leading-relaxed text-[#EFE9DD]/70">
                 {data.dressCodeDescription?.trim() ||
                   "Kami menganjurkan busana semi-formal bernuansa lembut sesuai palet warna berikut."}
               </p>
@@ -1705,11 +1696,11 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                     className="flex flex-col items-center gap-2"
                   >
                     <span
-                      className="h-10 w-10 rounded-full border border-[#F4EFE6]/35"
+                      className="h-10 w-10 rounded-full border border-[#EFE9DD]/35"
                       style={{ backgroundColor: swatch.hex }}
                       aria-label={swatch.name}
                     />
-                    <span className="max-w-[68px] text-[10px] uppercase tracking-[0.12em] text-[#F4EFE6]/70">
+                    <span className="max-w-[68px] text-[10px] uppercase tracking-[0.12em] text-[#EFE9DD]/70">
                       {swatch.name}
                     </span>
                   </div>
@@ -1720,21 +1711,21 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         </section>
 
         {/* ===================================================================
-            SECTION 6: PHOTO GALLERY [Light #F4EFE6]
+            SECTION 6: PHOTO GALLERY [Light #EFE9DD]
             Archetype: Magazine Editorial Grid (Foto 5, 6, 7, 8, 9)
         =================================================================== */}
         <section
           id="fs-gallery"
-          className="relative overflow-hidden bg-[#F4EFE6] px-7 py-20 text-[#252220]"
+          className="relative overflow-hidden bg-[#EFE9DD] px-7 py-20 text-[#1A1D21]"
         >
           <SectionAtmosphere />
 
           <div className="relative z-10">
             <div className="fs-reveal-text text-center">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                 Galeri Potret
               </p>
-              <h2 className="mt-2 font-serif text-[32px] font-normal text-[#252220]">
+              <h2 className="mt-2 font-serif text-[32px] font-normal text-[#1A1D21]">
                 Bingkai Kenangan
               </h2>
             </div>
@@ -1751,7 +1742,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               <button
                 type="button"
                 onClick={() => setLightboxIndex(0)}
-                className="fs-reveal-media group block w-full overflow-hidden border border-[#252220]/15 bg-[#F4EFE6] p-1 focus:outline-none"
+                className="fs-reveal-media group block w-full overflow-hidden border border-[#1A1D21]/15 bg-[#EFE9DD] p-1 focus:outline-none"
               >
                 <img
                   src={photoPool.galleryFive[0]}
@@ -1767,7 +1758,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                     key={idx}
                     type="button"
                     onClick={() => setLightboxIndex(idx)}
-                    className="fs-reveal-media group block w-full overflow-hidden border border-[#252220]/15 bg-[#F4EFE6] p-1 focus:outline-none"
+                    className="fs-reveal-media group block w-full overflow-hidden border border-[#1A1D21]/15 bg-[#EFE9DD] p-1 focus:outline-none"
                   >
                     <img
                       src={photoPool.galleryFive[idx]}
@@ -1783,7 +1774,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(3)}
-                  className="fs-reveal-media group col-span-7 block overflow-hidden border border-[#252220]/15 bg-[#F4EFE6] p-1 focus:outline-none"
+                  className="fs-reveal-media group col-span-7 block overflow-hidden border border-[#1A1D21]/15 bg-[#EFE9DD] p-1 focus:outline-none"
                 >
                   <img
                     src={photoPool.galleryFive[3]}
@@ -1794,7 +1785,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(4)}
-                  className="fs-reveal-media group col-span-5 block overflow-hidden border border-[#252220]/15 bg-[#F4EFE6] p-1 focus:outline-none"
+                  className="fs-reveal-media group col-span-5 block overflow-hidden border border-[#1A1D21]/15 bg-[#EFE9DD] p-1 focus:outline-none"
                 >
                   <img
                     src={photoPool.galleryFive[4]}
@@ -1808,23 +1799,23 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         </section>
 
         {/* ===================================================================
-            SECTION 7: RSVP & WISHES [Dark #1E2A36]
+            SECTION 7: RSVP & WISHES [Dark #131E29]
         =================================================================== */}
         <section
           id="fs-rsvp"
-          className="relative overflow-hidden bg-[#1E2A36] px-7 py-20 text-[#F4EFE6]"
+          className="relative overflow-hidden bg-[#131E29] px-7 py-20 text-[#EFE9DD]"
         >
           <SectionAtmosphere />
 
           <div className="relative z-10">
             <div className="fs-reveal-text text-center">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                 Konfirmasi &amp; Doa
               </p>
-              <h2 className="mt-2 font-serif text-[32px] font-normal text-[#F4EFE6]">
+              <h2 className="mt-2 font-serif text-[32px] font-normal text-[#EFE9DD]">
                 RSVP &amp; Ucapan
               </h2>
-              <p className="mx-auto mt-2 max-w-[310px] text-xs leading-relaxed text-[#F4EFE6]/70">
+              <p className="mx-auto mt-2 max-w-[310px] text-xs leading-relaxed text-[#EFE9DD]/70">
                 Kehadiran dan doa restu Anda merupakan karunia terindah bagi
                 perjalanan kami.
               </p>
@@ -1838,7 +1829,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               <div>
                 <label
                   htmlFor="fs-rsvp-name"
-                  className="block text-[10px] uppercase tracking-[0.2em] text-[#C46D5E]"
+                  className="block text-[10px] uppercase tracking-[0.2em] text-[#B8925A]"
                 >
                   01 / Nama Lengkap
                 </label>
@@ -1849,12 +1840,12 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                   value={rsvpName}
                   onChange={(e) => setRsvpName(e.target.value)}
                   placeholder="Tuliskan nama Anda"
-                  className="mt-2 w-full border-b border-[#F4EFE6]/30 bg-transparent pb-2.5 text-sm text-[#F4EFE6] placeholder:text-[#F4EFE6]/35 focus:border-[#C46D5E] focus:outline-none"
+                  className="mt-2 w-full border-b border-[#EFE9DD]/30 bg-transparent pb-2.5 text-sm text-[#EFE9DD] placeholder:text-[#EFE9DD]/35 focus:border-[#B8925A] focus:outline-none"
                 />
               </div>
 
               <div>
-                <span className="block text-[10px] uppercase tracking-[0.2em] text-[#C46D5E]">
+                <span className="block text-[10px] uppercase tracking-[0.2em] text-[#B8925A]">
                   02 / Konfirmasi Kehadiran
                 </span>
                 <div className="mt-3 flex gap-3">
@@ -1867,8 +1858,8 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                         onClick={() => setRsvpAttendance(opt)}
                         className={`flex-1 border-b pb-2.5 text-left text-xs uppercase tracking-[0.18em] transition-colors ${
                           active
-                            ? "border-[#C46D5E] text-[#F4EFE6]"
-                            : "border-[#F4EFE6]/25 text-[#F4EFE6]/50 hover:text-[#F4EFE6]/80"
+                            ? "border-[#B8925A] text-[#EFE9DD]"
+                            : "border-[#EFE9DD]/25 text-[#EFE9DD]/50 hover:text-[#EFE9DD]/80"
                         }`}
                       >
                         {opt}
@@ -1882,7 +1873,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 <div>
                   <label
                     htmlFor="fs-rsvp-guests"
-                    className="block text-[10px] uppercase tracking-[0.2em] text-[#C46D5E]"
+                    className="block text-[10px] uppercase tracking-[0.2em] text-[#B8925A]"
                   >
                     03 / Jumlah Tamu
                   </label>
@@ -1890,10 +1881,10 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                     id="fs-rsvp-guests"
                     value={rsvpGuests}
                     onChange={(e) => setRsvpGuests(Number(e.target.value))}
-                    className="mt-2 w-full border-b border-[#F4EFE6]/30 bg-[#1E2A36] pb-2.5 text-sm text-[#F4EFE6] focus:border-[#C46D5E] focus:outline-none"
+                    className="mt-2 w-full border-b border-[#EFE9DD]/30 bg-[#131E29] pb-2.5 text-sm text-[#EFE9DD] focus:border-[#B8925A] focus:outline-none"
                   >
                     {[1, 2, 3, 4].map((num) => (
-                      <option key={num} value={num} className="bg-[#1E2A36]">
+                      <option key={num} value={num} className="bg-[#131E29]">
                         {num} Tamu
                       </option>
                     ))}
@@ -1904,7 +1895,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               <div>
                 <label
                   htmlFor="fs-rsvp-message"
-                  className="block text-[10px] uppercase tracking-[0.2em] text-[#C46D5E]"
+                  className="block text-[10px] uppercase tracking-[0.2em] text-[#B8925A]"
                 >
                   04 / Ucapan &amp; Doa
                 </label>
@@ -1915,20 +1906,20 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                   value={rsvpMessage}
                   onChange={(e) => setRsvpMessage(e.target.value)}
                   placeholder="Sampaikan doa terbaik untuk kedua mempelai..."
-                  className="mt-2 w-full resize-none border-b border-[#F4EFE6]/30 bg-transparent pb-2.5 text-sm leading-relaxed text-[#F4EFE6] placeholder:text-[#F4EFE6]/35 focus:border-[#C46D5E] focus:outline-none"
+                  className="mt-2 w-full resize-none border-b border-[#EFE9DD]/30 bg-transparent pb-2.5 text-sm leading-relaxed text-[#EFE9DD] placeholder:text-[#EFE9DD]/35 focus:border-[#B8925A] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submittingRsvp}
-                className="w-full rounded-full border border-[#F4EFE6]/50 py-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#F4EFE6] transition-colors duration-300 hover:border-[#C46D5E] hover:bg-[#C46D5E] disabled:opacity-50"
+                className="w-full border border-[#B8925A] bg-[#131E29]/60 py-3 text-[11px] font-medium uppercase tracking-[0.24em] text-[#EFE9DD] transition-colors duration-300 hover:bg-[#B8925A] hover:text-[#131E29] disabled:opacity-50"
               >
                 {submittingRsvp ? "MENGIRIM..." : "KIRIM KONFIRMASI"}
               </button>
 
               {rsvpFeedback ? (
-                <p className="text-center text-xs text-[#C46D5E]">
+                <p className="text-center text-xs text-[#B8925A]">
                   {rsvpFeedback}
                 </p>
               ) : null}
@@ -1936,35 +1927,35 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
 
             {/* Editorial Guestbook List (hairline-separated, no bubbles/cards) */}
             <div className="fs-reveal-text mt-14">
-              <div className="flex items-center justify-between border-b border-[#F4EFE6]/20 pb-3">
-                <span className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+              <div className="flex items-center justify-between border-b border-[#EFE9DD]/20 pb-3">
+                <span className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                   Buku Tamu
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-[#F4EFE6]/55">
+                <span className="text-[10px] uppercase tracking-[0.2em] text-[#EFE9DD]/55">
                   {wishes.length} Ucapan
                 </span>
               </div>
 
               {wishes.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#F4EFE6]/55">
+                <p className="py-8 text-center text-xs text-[#EFE9DD]/55">
                   Jadilah yang pertama menuliskan doa restu.
                 </p>
               ) : (
-                <ul className="max-h-[380px] divide-y divide-[#F4EFE6]/15 overflow-y-auto pr-1">
+                <ul className="max-h-[380px] divide-y divide-[#EFE9DD]/15 overflow-y-auto pr-1">
                   {wishes.map((w) => (
                     <li key={w.id} className="py-5">
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="font-serif text-[18px] text-[#F4EFE6]">
+                        <p className="font-serif text-[18px] text-[#EFE9DD]">
                           {w.name}
                         </p>
-                        <span className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#C46D5E]">
+                        <span className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#B8925A]">
                           {w.attendance}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#F4EFE6]/80">
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#EFE9DD]/80">
                         {w.message}
                       </p>
-                      <p className="mt-2 text-[10px] uppercase tracking-[0.16em] text-[#F4EFE6]/45">
+                      <p className="mt-2 text-[10px] uppercase tracking-[0.16em] text-[#EFE9DD]/45">
                         {w.createdAt}
                       </p>
                     </li>
@@ -1976,12 +1967,12 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         </section>
 
         {/* ===================================================================
-            SECTION 8: WEDDING GIFT [Light #F4EFE6]
+            SECTION 8: WEDDING GIFT [Light #EFE9DD]
         =================================================================== */}
         {giftAccounts.length > 0 || giftShipping ? (
           <section
             id="fs-gift"
-            className="relative overflow-hidden bg-[#F4EFE6] px-7 py-20 text-center text-[#252220]"
+            className="relative overflow-hidden bg-[#EFE9DD] px-7 py-20 text-center text-[#1A1D21]"
           >
             <SectionAtmosphere />
 
@@ -1992,10 +1983,10 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 aria-hidden="true"
                 className="fs-reveal-divider mx-auto mb-6 h-7 w-48 object-contain opacity-85"
               />
-              <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+              <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                 Tanda Kasih
               </p>
-              <h2 className="fs-reveal-text mt-2 font-serif text-[32px] font-normal text-[#252220]">
+              <h2 className="fs-reveal-text mt-2 font-serif text-[32px] font-normal text-[#1A1D21]">
                 Wedding Gift
               </h2>
               <p className="fs-reveal-text mx-auto mt-3 max-w-[310px] text-xs leading-relaxed text-[#6F7D6B]">
@@ -2006,16 +1997,16 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
 
               {/* Editorial Bank Accounts */}
               {giftAccounts.length > 0 ? (
-                <div className="fs-reveal-text mt-10 divide-y divide-[#252220]/15 border-y border-[#252220]/15">
+                <div className="fs-reveal-text mt-10 divide-y divide-[#1A1D21]/15 border-y border-[#1A1D21]/15">
                   {giftAccounts.map((acc, idx) => (
                     <div
                       key={`${acc.bankName}-${acc.accountNumber}-${idx}`}
                       className="py-6"
                     >
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                         {acc.bankName}
                       </p>
-                      <p className="mt-2 font-serif text-[26px] tracking-wider text-[#252220]">
+                      <p className="mt-2 font-serif text-[26px] tracking-wider text-[#1A1D21]">
                         {acc.accountNumber}
                       </p>
                       <p className="mt-1 text-xs text-[#6F7D6B]">
@@ -2026,7 +2017,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                         onClick={() =>
                           handleCopyText(acc.accountNumber, `Nomor ${acc.bankName}`)
                         }
-                        className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#252220]/30 px-5 py-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#252220] transition-colors duration-300 hover:border-[#C46D5E] hover:bg-[#C46D5E] hover:text-[#F4EFE6]"
+                        className="mt-4 inline-flex items-center gap-2 border border-[#B8925A] px-5 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#1A1D21] transition-colors duration-300 hover:bg-[#B8925A] hover:text-[#131E29]"
                       >
                         <Copy className="h-3 w-3" />
                         SALIN NOMOR
@@ -2039,10 +2030,10 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               {/* Shipping Address */}
               {giftShipping ? (
                 <div className="fs-reveal-text mt-8">
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
                     Kirim Hadiah Fisik
                   </p>
-                  <p className="mt-2 font-serif text-lg text-[#252220]">
+                  <p className="mt-2 font-serif text-lg text-[#1A1D21]">
                     {giftShipping.recipientName}
                   </p>
                   <p className="mx-auto mt-1 max-w-[300px] text-xs leading-relaxed text-[#6F7D6B]">
@@ -2058,7 +2049,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                     onClick={() =>
                       handleCopyText(giftShipping.address, "Alamat pengiriman")
                     }
-                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#252220]/30 px-5 py-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#252220] transition-colors duration-300 hover:border-[#C46D5E] hover:bg-[#C46D5E] hover:text-[#F4EFE6]"
+                    className="mt-4 inline-flex items-center gap-2 border border-[#B8925A] px-5 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#1A1D21] transition-colors duration-300 hover:bg-[#B8925A] hover:text-[#131E29]"
                   >
                     <Copy className="h-3 w-3" />
                     SALIN ALAMAT
@@ -2070,11 +2061,11 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         ) : null}
 
         {/* ===================================================================
-            SECTION 9: CLOSING [Dark #1E2A36]
+            SECTION 9: CLOSING [Dark #131E29]
         =================================================================== */}
         <section
           id="fs-closing"
-          className="relative overflow-hidden bg-[#1E2A36] px-7 pb-10 pt-20 text-center text-[#F4EFE6]"
+          className="relative overflow-hidden bg-[#131E29] px-7 pb-10 pt-20 text-center text-[#EFE9DD]"
         >
           <SectionAtmosphere />
 
@@ -2093,16 +2084,16 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
               aria-hidden="true"
               className="fs-reveal-media mb-5 h-12 w-12 object-contain opacity-90"
             />
-            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#C46D5E]">
+            <p className="fs-reveal-text text-[10px] uppercase tracking-[0.22em] text-[#B8925A]">
               {closingQuoteSource}
             </p>
-            <p className="fs-reveal-text mx-auto mt-4 max-w-[320px] text-[13px] leading-[1.85] text-[#F4EFE6]/85">
+            <p className="fs-reveal-text mx-auto mt-4 max-w-[320px] text-[13px] leading-[1.85] text-[#EFE9DD]/85">
               {closingQuote}
             </p>
-            <h2 className="fs-reveal-text mt-8 font-serif text-[36px] font-normal text-[#F4EFE6]">
+            <h2 className="fs-reveal-text mt-8 font-serif text-[36px] font-normal text-[#EFE9DD]">
               {coupleTitle}
             </h2>
-            <p className="fs-reveal-text mt-2 text-[10px] uppercase tracking-[0.22em] text-[#F4EFE6]/60">
+            <p className="fs-reveal-text mt-2 text-[10px] uppercase tracking-[0.22em] text-[#EFE9DD]/60">
               {eventDateLabel}
             </p>
 
@@ -2113,8 +2104,8 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                   bg: "transparent",
                   text: HARU_MINKA_PALETTE.light,
                   muted: "rgba(244, 239, 230, 0.62)",
-                  accent: HARU_MINKA_PALETTE.accent,
-                  border: "rgba(196, 109, 94, 0.22)",
+                  accent: HARU_MINKA_PALETTE.gold,
+                  border: "rgba(184, 146, 90, 0.28)",
                   isDark: true,
                 }}
               />
@@ -2131,7 +2122,7 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
           type="button"
           onClick={toggleMusic}
           aria-label={musicOn ? "Matikan musik latar" : "Putar musik latar"}
-          className="fixed bottom-5 right-5 z-[95] flex h-10 w-10 items-center justify-center rounded-full border border-[#C46D5E]/50 bg-[#1E2A36]/85 text-[#F4EFE6] backdrop-blur-sm transition-colors hover:border-[#C46D5E] hover:bg-[#C46D5E]"
+          className="fixed bottom-5 right-5 z-[95] flex h-10 w-10 items-center justify-center rounded-full border border-[#B8925A]/50 bg-[#131E29]/85 text-[#EFE9DD] backdrop-blur-sm transition-colors hover:border-[#B8925A] hover:bg-[#B8925A]"
         >
           {musicOn ? (
             <Volume2 className="h-4 w-4" />
@@ -2147,9 +2138,9 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
       {toastMessage ? (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-[110] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#C46D5E]/40 bg-[#1E2A36] px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#F4EFE6]"
+          className="fixed bottom-6 left-1/2 z-[110] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#B8925A]/40 bg-[#131E29] px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#EFE9DD]"
         >
-          <Check className="h-3.5 w-3.5 text-[#C46D5E]" />
+          <Check className="h-3.5 w-3.5 text-[#B8925A]" />
           <span>{toastMessage}</span>
         </div>
       ) : null}
@@ -2161,14 +2152,14 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#1E2A36]/95 p-5"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#131E29]/95 p-5"
           onClick={() => setLightboxIndex(null)}
         >
           <button
             type="button"
             onClick={() => setLightboxIndex(null)}
             aria-label="Tutup galeri"
-            className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-[#F4EFE6]/30 text-[#F4EFE6] transition-colors hover:border-[#C46D5E] hover:bg-[#C46D5E]"
+            className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-[#EFE9DD]/30 text-[#EFE9DD] transition-colors hover:border-[#B8925A] hover:bg-[#B8925A]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -2183,13 +2174,13 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                   photoPool.galleryFive.length
               );
             }}
-            className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#F4EFE6]/30 text-[#F4EFE6] transition-colors hover:border-[#C46D5E] hover:bg-[#C46D5E]"
+            className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#EFE9DD]/30 text-[#EFE9DD] transition-colors hover:border-[#B8925A] hover:bg-[#B8925A]"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
 
           <div
-            className="max-h-[82vh] max-w-[90vw] border border-[#C46D5E]/25 bg-[#1E2A36] p-1.5"
+            className="max-h-[82vh] max-w-[90vw] border border-[#B8925A]/25 bg-[#131E29] p-1.5"
             onClick={(e) => e.stopPropagation()}
           >
             <img
@@ -2208,12 +2199,12 @@ export function HaruMinkaTemplate({ data }: { data: InvitationData }) {
                 (lightboxIndex + 1) % photoPool.galleryFive.length
               );
             }}
-            className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#F4EFE6]/30 text-[#F4EFE6] transition-colors hover:border-[#C46D5E] hover:bg-[#C46D5E]"
+            className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#EFE9DD]/30 text-[#EFE9DD] transition-colors hover:border-[#B8925A] hover:bg-[#B8925A]"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
 
-          <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-[0.22em] text-[#F4EFE6]/70">
+          <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-[0.22em] text-[#EFE9DD]/70">
             {lightboxIndex + 1} / {photoPool.galleryFive.length}
           </p>
         </div>

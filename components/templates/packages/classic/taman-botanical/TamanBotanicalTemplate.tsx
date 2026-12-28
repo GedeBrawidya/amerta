@@ -25,27 +25,27 @@ gsap.registerPlugin(ScrollTrigger);
 
 const ASSETS = {
   skyBackdrop:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437209/01-sky-backdrop.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798451993/taman-botanical-01-sky-backdrop.webp",
   farBg:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/02-far-bg.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798451994/taman-botanical-02-far-bg.webp",
   mainLandmark:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/03-main-landmark.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798451998/taman-botanical-03-main-landmark.webp",
   midgroundLeft:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/04-midground-left.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798451999/taman-botanical-04-midground-left.webp",
   midgroundRight:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/05-midground-right.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452001/taman-botanical-05-midground-right.webp",
   topFraming:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/06-top-framing.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452005/taman-botanical-06-top-framing.webp",
   bottomFlorals:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/07-bottom-florals.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452007/taman-botanical-07-bottom-florals.webp",
   gateLeft:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/08-gate-left.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452009/taman-botanical-08-gate-left.webp",
   gateRight:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/09-gate-right.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452013/taman-botanical-09-gate-right.webp",
   ambientElement:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/10-ambient-element.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452014/taman-botanical-10-ambient-element.webp",
   textCrest:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437212/11-text-crest.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798452016/taman-botanical-11-text-crest.webp",
 } as const;
 
 const ATTIRE_SWATCHES = [

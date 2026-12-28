@@ -290,10 +290,10 @@ async function DemoContent({
         ]
       : isHaruMinka
       ? [
-          { hex: "#F4EFE6", name: "Kinari Cream" },
+          { hex: "#EFE9DD", name: "Warm Kinari" },
+          { hex: "#B8925A", name: "Kintsugi Gold" },
           { hex: "#6F7D6B", name: "Matcha Sage" },
-          { hex: "#C46D5E", name: "Shu-iro Sakura" },
-          { hex: "#1E2A36", name: "Aiiro Indigo" },
+          { hex: "#131E29", name: "Sumi Aiiro" },
         ]
       : isChateauSolis
       ? [

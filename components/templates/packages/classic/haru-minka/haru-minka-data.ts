@@ -65,9 +65,10 @@ export const HARU_MINKA_ASSETS = {
 } as const;
 
 export const HARU_MINKA_PALETTE = {
-  light: "#F4EFE6", // Kinari / Washi Cream
-  dark: "#1E2A36", // Aiiro / Deep Indigo
-  ink: "#252220", // Sumi Ink
+  light: "#EFE9DD", // Warm Kinari / Washi Parchment
+  dark: "#131E29", // Deep Sumi-Aiiro / Midnight Indigo
+  ink: "#1A1D21", // Deep Sumi Ink
+  gold: "#B8925A", // Kintsugi Antique Gold
   accent: "#C46D5E", // Shu-iro / Muted Vermilion Sakura
   muted: "#6F7D6B", // Matcha Sage
 } as const;
@@ -79,10 +80,10 @@ export interface HaruMinkaDressCodeColor {
 
 export const HARU_MINKA_DRESS_CODE_COLORS: readonly HaruMinkaDressCodeColor[] =
   [
-    { hex: "#F4EFE6", name: "Kinari Cream" },
+    { hex: "#EFE9DD", name: "Warm Kinari" },
+    { hex: "#B8925A", name: "Kintsugi Gold" },
     { hex: "#6F7D6B", name: "Matcha Sage" },
-    { hex: "#C46D5E", name: "Shu-iro Sakura" },
-    { hex: "#1E2A36", name: "Aiiro Indigo" },
+    { hex: "#131E29", name: "Sumi Aiiro" },
   ] as const;
 
 export interface HaruMinkaStoryChapter {
