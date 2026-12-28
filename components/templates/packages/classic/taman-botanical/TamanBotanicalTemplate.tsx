@@ -882,15 +882,19 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             1. QUOTE / OPENING VERSE (Solid Light #E7DCCC)
         ============================================================ */}
-        <section className="relative overflow-hidden bg-[#E7DCCC] px-8 pt-24 pb-32 text-center">
-          {/* Full-bleed bottom mountains */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.farBg}
-            alt=""
+        <section className="relative overflow-hidden bg-[#E7DCCC] px-8 pt-24 pb-44 text-center">
+          {/* Full-bleed bottom mountains anchored flush to section bottom */}
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-1/2 w-full min-w-[115%] -translate-x-1/2 select-none object-cover object-bottom opacity-25"
-          />
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[155px] overflow-hidden"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={ASSETS.farBg}
+              alt=""
+              className="absolute top-0 left-1/2 w-full min-w-[115%] -translate-x-1/2 select-none object-cover object-top opacity-25"
+            />
+          </div>
 
           <div className="tb-reveal-text relative z-10 flex flex-col items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1051,7 +1055,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             3. COUNTDOWN & DRESSCODE (Solid Light #E7DCCC)
         ============================================================ */}
-        <section className="relative overflow-hidden bg-[#E7DCCC] px-7 pt-24 pb-32 text-center text-[#092119]">
+        <section className="relative overflow-hidden bg-[#E7DCCC] px-7 pt-24 pb-40 text-center text-[#092119]">
           {/* Full-bleed bottom landmark */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -1147,15 +1151,19 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
         {/* ============================================================
             4. EVENT DETAILS (Solid Dark #092119)
         ============================================================ */}
-        <section className="relative overflow-hidden bg-[#092119] px-7 pt-24 pb-32 text-[#E7DCCC]">
-          {/* Full-width bottom mountains only */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ASSETS.farBg}
-            alt=""
+        <section className="relative overflow-hidden bg-[#092119] px-7 pt-24 pb-40 text-[#E7DCCC]">
+          {/* Full-width bottom mountains anchored flush to section bottom */}
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-1/2 min-w-[115%] -translate-x-1/2 select-none object-cover object-bottom opacity-[0.14]"
-          />
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[150px] overflow-hidden"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={ASSETS.farBg}
+              alt=""
+              className="absolute top-0 left-1/2 w-full min-w-[115%] -translate-x-1/2 select-none object-cover object-top opacity-[0.14]"
+            />
+          </div>
 
           <div className="tb-reveal-text relative z-10 text-center">
             <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-[#A27A41]">
