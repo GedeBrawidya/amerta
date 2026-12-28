@@ -6,7 +6,7 @@ import { SekarKedatonTemplate } from "../packages/premium/sekar-kedaton/SekarKed
 import { PuriUdayanaTemplate } from "../packages/premium/puri-udayana/PuriUdayanaTemplate";
 import { VillaOlivaTemplate } from "../packages/premium/villa-oliva/VillaOlivaTemplate";
 import { NilaPendopoTemplate } from "../packages/premium/nila-pendopo/NilaPendopoTemplate";
-import { CasaBelliniTemplate } from "../packages/classic/casa-bellini/CasaBelliniTemplate";
+import { HaruMinkaTemplate } from "../packages/classic/haru-minka/HaruMinkaTemplate";
 import { TamanBotanicalTemplate } from "../packages/classic/taman-botanical/TamanBotanicalTemplate";
 import { YunshanNoirTemplate } from "../packages/classic/yunshan-noir/YunshanNoirTemplate";
 import { YunshanPavilionTemplate } from "../packages/classic/yunshan-pavilion/YunshanPavilionTemplate";
@@ -46,7 +46,7 @@ export function InvitationRenderer({
     resolvedKey === "puri-udayana" ||
     resolvedKey === "villa-oliva" ||
     resolvedKey === "nila-pendopo" ||
-    resolvedKey === "casa-bellini" ||
+    resolvedKey === "haru-minka" ||
     resolvedKey === "taman-botanical" ||
     resolvedKey === "yunshan-noir" ||
     resolvedKey === "yunshan-pavilion";
@@ -60,8 +60,8 @@ export function InvitationRenderer({
     template = <VillaOlivaTemplate data={data} />;
   } else if (resolvedKey === "nila-pendopo") {
     template = <NilaPendopoTemplate data={data} />;
-  } else if (resolvedKey === "casa-bellini") {
-    template = <CasaBelliniTemplate data={data} />;
+  } else if (resolvedKey === "haru-minka") {
+    template = <HaruMinkaTemplate data={data} />;
   } else if (resolvedKey === "taman-botanical") {
     template = <TamanBotanicalTemplate data={data} />;
   } else if (resolvedKey === "yunshan-noir") {

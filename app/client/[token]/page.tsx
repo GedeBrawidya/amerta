@@ -57,7 +57,7 @@ async function ClientPortalContent({
   const resolvedKey = resolveTemplateKey(product?.slug, product?.id);
   const isBalinese = resolvedKey === "puri-udayana";
   const isVillaOliva = resolvedKey === "villa-oliva";
-  const isCasaBellini = resolvedKey === "casa-bellini";
+  const isHaruMinka = resolvedKey === "haru-minka";
   const isChateauSolis = resolvedKey === "taman-botanical";
   const isNilaPendopo = resolvedKey === "nila-pendopo";
   const isChinese =
@@ -104,8 +104,8 @@ async function ClientPortalContent({
       ? "Ceremony & Vows"
       : isVillaOliva
       ? "Upacara Pemberkatan & Janji Suci"
-      : isCasaBellini
-      ? "Pemberkatan & Janji Suci"
+      : isHaruMinka
+      ? "Akad / Pemberkatan"
       : "Akad Nikah",
     akadInfo: submission.akad_info || "",
     event1Enabled: true,
@@ -119,8 +119,10 @@ async function ClientPortalContent({
       ? "Walimatul Ursy / Ngunduh Mantu & Resepsi"
       : isChateauSolis
       ? "Sunset Reception"
-      : isVillaOliva || isCasaBellini
+      : isVillaOliva
       ? "Jamuan Malam & Resepsi"
+      : isHaruMinka
+      ? "Resepsi Pernikahan"
       : isChinese
       ? "Jamuan Resepsi"
       : "Resepsi Pernikahan",
@@ -148,13 +150,12 @@ async function ClientPortalContent({
           { hex: "#C9BEA9", name: "Warm Limestone" },
           { hex: "#6B7E72", name: "Muted Sage" },
         ]
-      : isCasaBellini
+      : isHaruMinka
       ? [
-          { hex: "#1F1916", name: "Espresso Noir" },
-          { hex: "#B56B45", name: "Terracotta Clay" },
-          { hex: "#D9C9B6", name: "Warm Sand" },
-          { hex: "#EFE7DC", name: "Porcelain Cream" },
-          { hex: "#6B6251", name: "Olive Umber" },
+          { hex: "#F4EFE6", name: "Kinari Cream" },
+          { hex: "#6F7D6B", name: "Matcha Sage" },
+          { hex: "#C46D5E", name: "Shu-iro Sakura" },
+          { hex: "#1E2A36", name: "Aiiro Indigo" },
         ]
       : isNilaPendopo
       ? [

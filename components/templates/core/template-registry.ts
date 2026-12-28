@@ -8,7 +8,7 @@ export type TemplateKey =
   | "nila-pendopo"
   | "yunshan-noir"
   | "yunshan-pavilion"
-  | "casa-bellini"
+  | "haru-minka"
   | "taman-botanical";
 
 export interface TemplateCapabilities {
@@ -111,15 +111,15 @@ export const ACTIVE_TEMPLATES: readonly RegisteredTemplate[] = [
     supportsStoryPhotos: false,
   },
   {
-    key: "casa-bellini",
-    label: "Casa Bellini",
+    key: "haru-minka",
+    label: "Haru Minka",
     packageTier: "classic",
-    slugs: ["casa-bellini"],
-    productIds: ["prod-casa-bellini"],
-    defaultMaxPhotos: 0,
+    slugs: ["haru-minka"],
+    productIds: ["prod-haru-minka", "prod-casa-bellini"],
+    defaultMaxPhotos: 9,
     supportsCoverVideo: false,
     supportsDressCode: true,
-    supportsStoryPhotos: false,
+    supportsStoryPhotos: true,
   },
   {
     key: "taman-botanical",

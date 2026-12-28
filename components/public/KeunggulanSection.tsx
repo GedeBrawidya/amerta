@@ -53,7 +53,6 @@ function resolveKeunggulanPreviews(products: Product[]): string[] {
       const key = resolveTemplateKey(p.slug, p.id);
       return (
         key === "yunshan-noir" ||
-        key === "casa-bellini" ||
         p.fitur.join(" ").toLowerCase().includes("teks saja") ||
         p.fitur.join(" ").toLowerCase().includes("tanpa foto")
       );

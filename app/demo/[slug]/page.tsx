@@ -61,12 +61,12 @@ async function DemoContent({
   const isBali = resolvedKey === "puri-udayana";
   const isJawa = resolvedKey === "sekar-kedaton";
   const isVillaOliva = resolvedKey === "villa-oliva";
-  const isCasaBellini = resolvedKey === "casa-bellini";
+  const isHaruMinka = resolvedKey === "haru-minka";
   const isChateauSolis = resolvedKey === "taman-botanical";
   const isNilaPendopo = resolvedKey === "nila-pendopo";
   const isChinese =
     resolvedKey === "yunshan-noir" || resolvedKey === "yunshan-pavilion";
-  const isEditorialTrio = isVillaOliva || isCasaBellini || isChateauSolis;
+  const isEditorialTrio = isVillaOliva || isHaruMinka || isChateauSolis;
 
   const sixMonthsAhead = new Date();
   sixMonthsAhead.setMonth(sixMonthsAhead.getMonth() + 6);
@@ -81,8 +81,8 @@ async function DemoContent({
   const demoData: InvitationData = {
     coupleTitle: isVillaOliva
       ? "Adrian & Clarissa"
-      : isCasaBellini
-      ? "Julian & Clara"
+      : isHaruMinka
+      ? "Kenji & Hana"
       : isChateauSolis
       ? "Rafael & Camille"
       : isBali
@@ -94,8 +94,8 @@ async function DemoContent({
       : "Nadia & Raka",
     monogram: isVillaOliva
       ? "A & C"
-      : isCasaBellini
-      ? "J & C"
+      : isHaruMinka
+      ? "K & H"
       : isChateauSolis
       ? "R & C"
       : isBali
@@ -109,8 +109,8 @@ async function DemoContent({
     eventDateLabel: demoDateLabel,
     eventLocationLabel: isVillaOliva
       ? "The Glasshouse Conservatory, Yogyakarta"
-      : isCasaBellini
-      ? "Palazzo Veranda, Bandung"
+      : isHaruMinka
+      ? "Komorebi Tea Pavilion, Bandung"
       : isChateauSolis
       ? "Villa Azure Terrace, Uluwatu, Bali"
       : isBali
@@ -121,11 +121,11 @@ async function DemoContent({
       ? "The Imperial Pavilion · Jakarta"
       : "Jakarta Selatan",
     targetDateIso: demoTargetIso,
-    coverPhoto: isCasaBellini ? "" : coverPhoto,
+    coverPhoto,
     quote3Lines: isVillaOliva
       ? "Cinta yang tulus tidak tergesa oleh waktu; ia tumbuh tenang seperti cahaya pagi di balik kaca, menjadi rumah tempat dua jiwa selalu pulang."
-      : isCasaBellini
-      ? "Cinta yang baik terasa seperti surat yang ditulis perlahan dengan tangan: tidak berisik, penuh perhatian, dan selalu ingin disimpan sepanjang waktu."
+      : isHaruMinka
+      ? "Seperti kabut pagi yang memeluk lereng Gunung Fuji dengan tenang, cinta yang tulus tidak pernah tergesa—ia menetap, menghangatkan, dan menjadi tempat dua jiwa selalu pulang."
       : isChateauSolis
       ? "Seperti cahaya sore yang hangat di atas laut tenang, cinta yang tulus tidak perlu tergesa—ia cukup hadir, menetap, dan membuat segalanya terasa pulang."
       : isBali
@@ -135,15 +135,15 @@ async function DemoContent({
       : "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram di sisinya.",
     quoteSource: isVillaOliva
       ? "Villa Oliva Anthology"
-      : isCasaBellini
-      ? "Casa Bellini · Issue 01"
+      : isHaruMinka
+      ? "Haru Minka · Ichigo Ichie"
       : isChateauSolis
       ? "Taman Botanical"
       : undefined,
     groomName: isVillaOliva
       ? "Adrian Pratama, B.Arch."
-      : isCasaBellini
-      ? "Julian Mahendra, S.Ars."
+      : isHaruMinka
+      ? "Kenji Mahendra, S.Ars."
       : isChateauSolis
       ? "Rafael Santoso, B.A."
       : isBali
@@ -155,7 +155,7 @@ async function DemoContent({
       : "Raka Pratama, S.T.",
     groomParents: isVillaOliva
       ? "Putra pertama Bapak Hendrawan Pratama & Ibu Larasati Kusuma"
-      : isCasaBellini
+      : isHaruMinka
       ? "Putra pertama Bapak Wirawan Mahendra & Ibu Sekarwati"
       : isChateauSolis
       ? "Putra pertama Bapak Gunadi Santoso & Ibu Helena Wijaya"
@@ -164,12 +164,12 @@ async function DemoContent({
       : isChinese
       ? "Putra pertama dari Bpk. Hendra Wijaya & Ibu Ratna Kusuma"
       : "Putra pertama dari Bpk. Hendra Pratama & Ibu Sari Dewi",
-    groomPhoto: isCasaBellini ? "" : secondPhoto,
+    groomPhoto: secondPhoto,
     groomInstagram: "https://instagram.com",
     brideName: isVillaOliva
       ? "Clarissa Wijaya, M.Des."
-      : isCasaBellini
-      ? "Clara Nirmala, S.Ds."
+      : isHaruMinka
+      ? "Hana Nirmala, S.Ds."
       : isChateauSolis
       ? "Camille Hartono, M.A."
       : isBali
@@ -181,7 +181,7 @@ async function DemoContent({
       : "Nadia Kusuma, S.Psi.",
     brideParents: isVillaOliva
       ? "Putri kedua Bapak Gunawan Wijaya & Ibu Ratna Dewi"
-      : isCasaBellini
+      : isHaruMinka
       ? "Putri kedua Bapak Aditya Nirmala & Ibu Kartika Sari"
       : isChateauSolis
       ? "Putri kedua Bapak Wijaya Hartono & Ibu Maya Kusuma"
@@ -190,7 +190,7 @@ async function DemoContent({
       : isChinese
       ? "Putri kedua dari Bpk. Budi Tanoto & Ibu Linda Santoso"
       : "Putri kedua dari Bpk. Budi Kusuma & Ibu Ratna Sari",
-    bridePhoto: isCasaBellini ? "" : coverPhoto,
+    bridePhoto: coverPhoto,
     brideInstagram: "https://instagram.com",
     loveStories: isVillaOliva
       ? [
@@ -239,8 +239,8 @@ async function DemoContent({
         ],
     akadTitle: isVillaOliva
       ? "Upacara Pemberkatan & Janji Suci"
-      : isCasaBellini
-      ? "Pemberkatan & Janji Suci"
+      : isHaruMinka
+      ? "Akad / Pemberkatan"
       : isChateauSolis
       ? "Ceremony & Vows"
       : isBali
@@ -250,8 +250,8 @@ async function DemoContent({
       : "Akad Nikah",
     akadInfo: isVillaOliva
       ? `${demoDateLabel} · 09.30 – 11.00 WIB · Conservatory Chapel, Jl. Kaliurang Km 9, Sleman, Yogyakarta`
-      : isCasaBellini
-      ? `${demoDateLabel} · 09.30 – 11.00 WIB · The Veranda Hall, Jl. Ciumbuleuit No. 88, Bandung`
+      : isHaruMinka
+      ? `${demoDateLabel} · 09.00 – 11.00 WIB · Komorebi Tea Pavilion, Jl. Bukit Pakar Timur No. 28, Bandung`
       : isChateauSolis
       ? `${demoDateLabel} · 15.30 – 16.45 WITA · Cliffside Terrace, Jl. Labuansait, Pecatu, Uluwatu, Bali`
       : isBali
@@ -259,8 +259,10 @@ async function DemoContent({
       : isChinese
       ? "Sabtu, 21 November 2026 · 09.00 – 11.30 WIB · Jade Heritage Hall, SCBD, Jakarta Selatan"
       : "Minggu, 20 Desember 2026 · 08.00 – 10.00 WIB · Masjid Al-Ikhlas, Kebayoran Baru, Jakarta Selatan",
-    resepsiTitle: isVillaOliva || isCasaBellini
+    resepsiTitle: isVillaOliva
       ? "Jamuan Malam & Resepsi"
+      : isHaruMinka
+      ? "Resepsi Pernikahan"
       : isChateauSolis
       ? "Sunset Reception"
       : isChinese
@@ -268,8 +270,8 @@ async function DemoContent({
       : "Resepsi Pernikahan",
     resepsiInfo: isVillaOliva
       ? `${demoDateLabel} · 18.00 – 21.00 WIB · The Orangery Ballroom, Jl. Kaliurang Km 9, Sleman, Yogyakarta`
-      : isCasaBellini
-      ? `${demoDateLabel} · 18.30 – 21.00 WIB · Bellini Courtyard, Jl. Ciumbuleuit No. 88, Bandung`
+      : isHaruMinka
+      ? `${demoDateLabel} · 18.00 – 21.00 WIB · Minka Garden Hall, Jl. Bukit Pakar Timur No. 28, Bandung`
       : isChateauSolis
       ? `${demoDateLabel} · 18.00 – 21.30 WITA · Villa Azure Pavilion, Jl. Labuansait, Pecatu, Uluwatu, Bali`
       : isBali
@@ -286,13 +288,12 @@ async function DemoContent({
           { hex: "#C9BEA9", name: "Warm Limestone" },
           { hex: "#6B7E72", name: "Muted Sage" },
         ]
-      : isCasaBellini
+      : isHaruMinka
       ? [
-          { hex: "#1F1916", name: "Espresso Noir" },
-          { hex: "#B56B45", name: "Terracotta Clay" },
-          { hex: "#D9C9B6", name: "Warm Sand" },
-          { hex: "#EFE7DC", name: "Porcelain Cream" },
-          { hex: "#6B6251", name: "Olive Umber" },
+          { hex: "#F4EFE6", name: "Kinari Cream" },
+          { hex: "#6F7D6B", name: "Matcha Sage" },
+          { hex: "#C46D5E", name: "Shu-iro Sakura" },
+          { hex: "#1E2A36", name: "Aiiro Indigo" },
         ]
       : isChateauSolis
       ? [
@@ -314,12 +315,13 @@ async function DemoContent({
     liveStreamUrl: "https://youtube.com",
     videoUrl,
     ...(demoAudioUrl ? { audioUrl: demoAudioUrl } : {}),
-    galleryPhotos: isCasaBellini
-      ? []
-      : Array.from({ length: isChateauSolis ? 9 : 12 }, (_, i) => {
-          const pool = [coverPhoto, secondPhoto, thirdPhoto];
-          return pool[i % pool.length];
-        }),
+    galleryPhotos: Array.from(
+      { length: isChateauSolis || isHaruMinka ? 9 : 12 },
+      (_, i) => {
+        const pool = [coverPhoto, secondPhoto, thirdPhoto];
+        return pool[i % pool.length];
+      }
+    ),
     closingQuote: isEditorialTrio
       ? "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu bagi langkah baru kami."
       : isChinese
@@ -327,8 +329,8 @@ async function DemoContent({
       : "Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua, dan meningkatkan kualitas keturunan mereka.",
     closingQuoteSource: isVillaOliva
       ? "Dengan Penuh Kasih"
-      : isCasaBellini
-      ? "Dengan Hangat"
+      : isHaruMinka
+      ? "Dengan Penuh Syukur & Kasih"
       : isChateauSolis
       ? "With Love from Uluwatu"
       : isChinese
@@ -336,16 +338,16 @@ async function DemoContent({
       : "Doa Pengantin",
     closingHashtag: isVillaOliva
       ? "VillaOlivaAdrianClarissa"
-      : isCasaBellini
-      ? "CasaBelliniJulianClara"
+      : isHaruMinka
+      ? "HaruMinkaKenjiHana"
       : isChateauSolis
       ? "ChateauSolisRafaelCamille"
       : undefined,
     giftPhoto: secondPhoto,
     bankAccountText: isVillaOliva
       ? "BCA · 5480219374 · a.n. Adrian Pratama\nMandiri · 1370019482650 · a.n. Clarissa Wijaya"
-      : isCasaBellini
-      ? "BCA · 7740182935 · a.n. Julian Mahendra\nMandiri · 1310029481726 · a.n. Clara Nirmala"
+      : isHaruMinka
+      ? "BCA · 7740182935 · a.n. Kenji Mahendra\nMandiri · 1310029481726 · a.n. Hana Nirmala"
       : isChateauSolis
       ? "BCA · 6190482713 · a.n. Rafael Santoso\nBNI · 0842193756 · a.n. Camille Hartono"
       : isChinese

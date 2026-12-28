@@ -254,42 +254,53 @@ export const DEFAULT_PRODUCTS: Product[] = [
     "updated_at": "2026-12-24T00:00:00.000Z"
   },
   {
-    "id": "prod-casa-bellini",
-    "nama": "Casa Bellini",
-    "slug": "casa-bellini",
+    "id": "prod-haru-minka",
+    "nama": "Haru Minka",
+    "slug": "haru-minka",
     "gaya": [
-      "clean"
+      "clean",
+      "luxury"
     ],
-    "harga": 99000,
-    "harga_promo": 69000,
+    "harga": 159000,
+    "harga_promo": 129000,
     "promo_aktif": true,
     "promo_mulai": null,
     "promo_selesai": null,
-    "label_promo": "Classic Teks Eropa",
+    "label_promo": "Classic Photo Japan",
     "featured_promo": false,
     "jumlah_terjual": 0,
     "override_best_seller": false,
     "media": [
       {
         "type": "image",
-        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798046525/03-mv-conservatory-arch.webp",
-        "alt": "Preview undangan teks Casa Bellini — European Print Zine"
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798450383/03-main-landmark.webp",
+        "alt": "Preview undangan Haru Minka — Japanese Countryside & Mount Fuji"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798450380/02-far-bg.webp",
+        "alt": "Ilustrasi cat air Gunung Fuji — Haru Minka"
+      },
+      {
+        "type": "image",
+        "url": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798450379/01-sky-backdrop.webp",
+        "alt": "Latar langit washi cat air — Haru Minka"
       }
     ],
-    "deskripsi": "Undangan pernikahan digital teks saja bergaya Milanese Print Zine & Letterpress Atelier. Tipografi presisi tanpa foto, palet espresso–terracotta hangat, pembuka stempel edisi kinetik, kisah cinta empat bab, dan panduan busana palet warna interaktif.",
+    "deskripsi": "Undangan pernikahan digital bertema Japanese Countryside & Mount Fuji bergaya Intimate Painterly Watercolor di atas kertas washi. Dilengkapi koreografi Noren & Mist Curtain Split 4.5 detik, ritme blok solid Aiiro–Kinari, paket 9 foto editorial, kisah cinta 3 bab, dan buku tamu tanpa card.",
     "fitur": [
-      "Teks Saja Tanpa Foto (Ringan & Cepat)",
-      "Opening Stempel Letterpress Kinetik (Issue 01–04)",
-      "Split-Screen Editorial Desktop & Mobile Viewport",
-      "Ornamen Garis SVG Eropa Minimalis",
-      "Kisah Cinta 4 Bab & Countdown Sinematik",
-      "Dress Code Bullet Warna Interaktif & RSVP Underline"
+      "Koreografi Noren & Mist Curtain Split GSAP (4.5 Detik)",
+      "Tema Japanese Countryside & Mount Fuji Sumi-e Watercolor",
+      "Paket Classic Photo 9 Foto (Couple Oval, Story & Editorial Grid)",
+      "Palet Solid Aiiro Indigo, Kinari Washi & Shu-iro Sakura",
+      "Countdown Unboxed, Google Calendar & Dress Code 4 Swatch",
+      "RSVP Editorial Underline & Wedding Gift 1-Klik Salin"
     ],
-    "link_demo": "/demo/casa-bellini",
+    "link_demo": "/demo/haru-minka",
     "status": "published",
     "urutan": 5,
     "created_at": "2026-12-24T00:00:00.000Z",
-    "updated_at": "2026-12-24T00:00:00.000Z"
+    "updated_at": "2026-12-28T00:00:00.000Z"
   },
   {
     "id": "prod-chateau-solis",
