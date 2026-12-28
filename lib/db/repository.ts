@@ -156,7 +156,7 @@ function mapDbLog(row: typeof adminLogs.$inferSelect): AdminLogItem {
   };
 }
 
-const PUBLIC_READ_TIMEOUT_MS = 3000;
+const PUBLIC_READ_TIMEOUT_MS = 10_000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

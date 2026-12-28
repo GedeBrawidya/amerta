@@ -18,7 +18,7 @@ import {
 } from "@/lib/db/seed-data";
 import { PRODUCT_STYLES } from "@/lib/types";
 
-const ADMIN_QUERY_TIMEOUT_MS = 4000;
+const ADMIN_QUERY_TIMEOUT_MS = 10_000;
 
 async function timed<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
   const start = Date.now();
