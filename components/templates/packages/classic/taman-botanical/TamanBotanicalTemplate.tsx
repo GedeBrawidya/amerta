@@ -32,9 +32,8 @@ const ASSETS = {
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/03-main-landmark.webp",
   midgroundLeft:
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/04-midground-left.webp",
-  // Fallback mirror of left midground until dedicated 05-midground-right.webp URL is supplied
   midgroundRight:
-    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/04-midground-left.webp",
+    "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437210/05-midground-right.webp",
   topFraming:
     "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798437211/06-top-framing.webp",
   bottomFlorals:
@@ -672,7 +671,7 @@ export function TamanBotanicalTemplate({ data }: { data: InvitationData }) {
             src={ASSETS.midgroundRight}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 z-40 h-[85%] scale-x-[-1] select-none object-contain object-left-bottom"
+            className="pointer-events-none absolute right-0 bottom-0 z-40 h-[85%] select-none object-contain object-right-bottom"
           />
 
           {/* z-50: Top hanging florals & bottom florals */}
