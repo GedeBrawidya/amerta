@@ -4,7 +4,6 @@ import {
   Check,
   ExternalLink,
   MessageCircle,
-  Play,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -169,7 +168,7 @@ export function ProductDetailModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#092119]/70 p-0 backdrop-blur-md sm:items-center sm:p-5 lg:p-8"
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-[#092119]/75 p-0 backdrop-blur-md sm:items-center sm:p-5 lg:p-8"
         >
           <motion.div
             ref={dialogRef}
@@ -193,42 +192,15 @@ export function ProductDetailModal({
                 : { opacity: 0, scale: 0.97, y: 12 }
             }
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="relative flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-paper shadow-[0_36px_90px_-20px_rgba(9,33,25,0.55)] sm:h-[88dvh] sm:max-h-[760px] sm:max-w-[1060px] sm:rounded-[30px] lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]"
+            className="relative flex max-h-[95dvh] w-full flex-col gap-5 sm:max-w-[1140px] lg:max-h-[88dvh] lg:grid lg:grid-cols-12 lg:items-center lg:gap-8"
           >
-            {/* Mobile drag hint pill */}
-            <div
-              aria-hidden="true"
-              className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-sage/40 sm:hidden"
-            />
-
-            {/* Floating Circular Close Button */}
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Tutup detail produk"
-              className="group absolute top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-white/95 text-deep shadow-sm backdrop-blur-sm transition-all hover:border-deep hover:bg-deep hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <X
-                className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90"
-                aria-hidden="true"
-              />
-            </button>
-
-            {/* Left Column: Padded Emerald Media Showcase with Floating Thumbnail Dock */}
-            <div className="flex shrink-0 flex-col bg-deep p-3 sm:p-4 lg:col-span-6 lg:min-h-0 lg:p-5">
-              <div className="relative isolate aspect-[16/11] w-full overflow-hidden rounded-[22px] bg-[#092119] shadow-inner lg:aspect-auto lg:flex-1 lg:min-h-[420px]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${product.id}-${activeMediaIndex}`}
-                    initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 1.02 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
-                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                    className="relative h-full w-full"
-                  >
-                    {activeMedia?.type === "video" && parsedVideo ? (
-                      parsedVideo.kind === "mp4" || parsedVideo.kind === "gdrive" ? (
+            {/* Left Side: Floating Laptop + Overlapping Phone Mockup (NO background box) */}
+            <div className="relative flex shrink-0 items-center justify-center px-4 pt-6 sm:px-8 lg:col-span-7 lg:p-0">
+              {activeMedia?.type === "video" && parsedVideo ? (
+                <div className="w-full max-w-[620px]">
+                  <div className="rounded-t-[14px] border border-ice/25 bg-[#101815] p-2.5 shadow-[0_32px_70px_-14px_rgba(0,0,0,0.78)]">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] bg-black">
+                      {parsedVideo.kind === "mp4" || parsedVideo.kind === "gdrive" ? (
                         <video
                           controls
                           playsInline
@@ -247,98 +219,93 @@ export function ProductDetailModal({
                           allowFullScreen
                           className="h-full w-full border-0"
                         />
-                      )
-                    ) : hasTemplatePreview(product.slug) ? (
-                      <div className="relative h-full w-full overflow-hidden bg-[#092119]">
-                        <Image
-                          src={activeMedia?.url || "/images/catalog-ivory-clean.jpg"}
-                          alt=""
-                          aria-hidden="true"
-                          fill
-                          sizes="(max-width: 1024px) 100vw, 50vw"
-                          className="pointer-events-none scale-110 object-cover opacity-35 blur-xl"
-                        />
-                        <div className="relative h-full w-full p-4 sm:p-6">
-                          <Image
-                            src={activeMedia?.url || "/images/catalog-ivory-clean.jpg"}
-                            alt={activeMedia?.alt || product.nama}
-                            fill
-                            sizes="(max-width: 1024px) 100vw, 50vw"
-                            className="object-contain"
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <Image
-                        src={activeMedia?.url || "/images/catalog-ivory-clean.jpg"}
-                        alt={activeMedia?.alt || product.nama}
-                        fill
-                        sizes="(max-width: 1024px) 100vw, 50vw"
-                        className="object-cover"
-                      />
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Top-left floating counter pill */}
-                {galleryMedia.length > 1 ? (
-                  <span className="pointer-events-none absolute top-3.5 left-3.5 z-10 rounded-full border border-white/30 bg-[#092119]/60 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-white backdrop-blur-sm tabular-nums">
-                    {activeMedia?.type === "video"
-                      ? "VIDEO"
-                      : `${String(activeMediaIndex + 1).padStart(2, "0")} / ${String(galleryMedia.length).padStart(2, "0")}`}
-                  </span>
-                ) : null}
-
-                {/* Floating rounded Thumbnail Dock */}
-                {galleryMedia.length > 1 ? (
-                  <div className="absolute right-3 bottom-3 left-3 z-10 flex justify-center">
-                    <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto rounded-2xl border border-white/25 bg-[#092119]/60 p-1.5 backdrop-blur-md">
-                      {galleryMedia.map((item, idx) => {
-                        const selected = idx === activeMediaIndex;
-                        return (
-                          <button
-                            key={`${item.url}-${idx}`}
-                            type="button"
-                            onClick={() =>
-                              setMediaSelection({
-                                productId: product.id,
-                                index: idx,
-                              })
-                            }
-                            aria-label={`Lihat media ${idx + 1}`}
-                            className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl transition-all sm:h-13 sm:w-13 ${
-                              selected
-                                ? "ring-2 ring-accent opacity-100 scale-[1.03]"
-                                : "opacity-65 hover:opacity-100"
-                            }`}
-                          >
-                            {item.type === "video" ? (
-                              <div className="flex h-full w-full items-center justify-center bg-deep text-ice">
-                                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                              </div>
-                            ) : (
-                              <Image
-                                src={item.url}
-                                alt={item.alt || `${product.nama} ${idx + 1}`}
-                                fill
-                                sizes="52px"
-                                className="object-cover"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
+                      )}
                     </div>
                   </div>
-                ) : null}
-              </div>
+                  <div className="mx-auto h-3.5 w-[106%] -translate-x-[3%] rounded-b-[12px] border-t border-white/25 bg-gradient-to-b from-[#d8d3ca] via-[#a7a197] to-[#6f6a62] shadow-[0_18px_36px_-10px_rgba(0,0,0,0.7)]" />
+                </div>
+              ) : (
+                <div className="relative w-full max-w-[640px] pr-[18%] pb-5 sm:pr-[16%] sm:pb-6">
+                  {/* MacBook-style Laptop Frame */}
+                  <div className="relative z-10 w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                    <div className="rounded-t-[14px] border border-white/20 bg-[#101815] p-2 shadow-[0_34px_75px_-16px_rgba(0,0,0,0.8)] sm:rounded-t-[16px] sm:p-2.5">
+                      <div className="mx-auto mb-1.5 h-1.5 w-1.5 rounded-full bg-white/20" />
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] bg-[#092119]">
+                        <Image
+                          src={
+                            hasTemplatePreview(product.slug)
+                              ? getTemplatePreviewImage(
+                                  product.slug,
+                                  "desktop",
+                                  "/images/catalog-ivory-clean.jpg"
+                                )
+                              : activeMedia?.url ||
+                                "/images/catalog-ivory-clean.jpg"
+                          }
+                          alt={`${product.nama} tampilan desktop`}
+                          fill
+                          sizes="(max-width: 1024px) 80vw, 560px"
+                          className="object-cover object-top"
+                        />
+                      </div>
+                    </div>
+                    {/* Metallic Laptop Base */}
+                    <div className="relative mx-auto h-3 w-[108%] -translate-x-[4%] rounded-b-[12px] border-t border-white/35 bg-gradient-to-b from-[#e4dfd7] via-[#b8b2a8] to-[#7c766d] shadow-[0_22px_40px_-10px_rgba(0,0,0,0.75)] sm:h-3.5">
+                      <div className="mx-auto h-1 w-16 rounded-b-full bg-[#4a4640]/50" />
+                    </div>
+                  </div>
+
+                  {/* Overlapping iPhone-style Phone Frame (exact 390x844 ratio -> zero crop) */}
+                  <div className="absolute right-0 bottom-0 z-20 w-[28%] min-w-[92px] max-w-[168px] -rotate-1 rounded-[20px] border-[3px] border-[#d6d1c8]/80 bg-[#0d1412] p-1 shadow-[0_30px_60px_-12px_rgba(0,0,0,0.88)] sm:rounded-[26px] sm:p-1.5">
+                    <div className="mx-auto mb-1 h-1.5 w-8 rounded-full bg-black/80 sm:mb-1.5 sm:w-10" />
+                    <div className="relative aspect-[390/844] w-full overflow-hidden rounded-[15px] bg-[#092119] sm:rounded-[19px]">
+                      <Image
+                        src={
+                          hasTemplatePreview(product.slug)
+                            ? getTemplatePreviewImage(
+                                product.slug,
+                                "mobile",
+                                "/images/catalog-ivory-clean.jpg"
+                              )
+                            : activeMedia?.url ||
+                              "/images/catalog-ivory-clean.jpg"
+                        }
+                        alt={`${product.nama} tampilan mobile`}
+                        fill
+                        sizes="180px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Right Column: Warm Editorial Content (tuned to fit desktop without scroll) */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-paper lg:col-span-6">
+            {/* Right Side: Single Clean Cream Detail Card */}
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[28px] bg-paper shadow-[0_36px_90px_-20px_rgba(0,0,0,0.65)] sm:rounded-[28px] lg:col-span-5 lg:max-h-[82dvh]">
+              {/* Mobile drag hint pill */}
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-sage/40 sm:hidden"
+              />
+
+              {/* Circular Close Button inside card */}
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup detail produk"
+                className="group absolute top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-white/95 text-deep shadow-sm backdrop-blur-sm transition-all hover:border-deep hover:bg-deep hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <X
+                  className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90"
+                  aria-hidden="true"
+                />
+              </button>
+
               <div
                 data-lenis-prevent
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-6 lg:flex lg:flex-col lg:justify-center lg:overflow-y-auto"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6"
               >
                 <p className="micro-label pr-12 text-accent">
                   {getPackageTierLabel(product.gaya)}

@@ -201,25 +201,13 @@ export function CatalogCard({
               />
             )}
 
-            {/* Top subtle pin-crease dimple shadow */}
+            {/* Top subtle pin shadow */}
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[radial-gradient(ellipse_at_50%_0%,rgba(11,19,25,0.35)_0%,transparent_70%)]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-[radial-gradient(ellipse_at_50%_0%,rgba(11,19,25,0.22)_0%,transparent_70%)]"
               aria-hidden="true"
             />
 
-            {/* Subtle folded/curled paper corner at bottom-right */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute right-0 bottom-0 h-7 w-7"
-              style={{
-                background: isDark
-                  ? "linear-gradient(135deg, rgba(231,220,204,0.32) 0%, rgba(28,77,60,0.88) 52%, #1C4D3C 54%)"
-                  : "linear-gradient(135deg, rgba(255,255,255,0.82) 0%, rgba(221,210,193,0.95) 52%, #F7F3EC 54%)",
-                boxShadow: "-2px -2px 5px rgba(15, 25, 32, 0.22)",
-              }}
-            />
-
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight/25 via-transparent to-transparent opacity-65 transition-opacity duration-300 group-hover:opacity-25" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight/15 via-transparent to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-20" />
           </button>
         </div>
 
