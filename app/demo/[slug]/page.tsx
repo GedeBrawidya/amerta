@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TemplateLiveEditor } from "@/components/public/TemplateLiveEditor";
@@ -13,6 +14,49 @@ import { resolveDemoMusicUrlForProduct } from "@/lib/demo-music";
 export async function generateStaticParams() {
   const { products } = await getPublicSiteBundle();
   return products.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) {
+    return {
+      title: "Demo Undangan Digital",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `Demo ${product.nama} — Undangan Digital`;
+  const description =
+    product.deskripsi ||
+    `Pratinjau langsung desain undangan pernikahan digital ${product.nama} dari Elve.`;
+  const coverImage = product.media?.find((m) => m.type === "image")?.url;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `/demo/${product.slug}`,
+    },
+    openGraph: {
+      title: `${title} | Elve`,
+      description,
+      url: `/demo/${product.slug}`,
+      type: "website",
+      locale: "id_ID",
+      images: coverImage ? [{ url: coverImage, alt: product.nama }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | Elve`,
+      description,
+      images: coverImage ? [coverImage] : undefined,
+    },
+  };
 }
 
 async function DemoContent({

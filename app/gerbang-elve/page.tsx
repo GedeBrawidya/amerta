@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminLoginClient } from "@/components/admin/AdminLoginClient";
@@ -5,6 +6,14 @@ import { getAdminSession } from "@/lib/auth/session";
 import { BRAND_LOGOS, BRAND_NAME, HERO_MEDIA } from "@/lib/brand";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 import { isSupabaseConfigured } from "@/lib/db/supabase-server";
+
+export const metadata: Metadata = {
+  title: "Masuk Admin",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 async function LoginContent({
   searchParams,

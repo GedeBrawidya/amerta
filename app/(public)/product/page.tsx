@@ -7,6 +7,23 @@ export const metadata: Metadata = {
   title: "Produk — Wedding Invitation, GuestBook Dashboard & Website",
   description:
     "Jelajahi 3 produk utama Elve: Wedding Invitation, GuestBook Dashboard, dan Website lengkap dengan portofolio dan daftar harga.",
+  alternates: {
+    canonical: "/product",
+  },
+  openGraph: {
+    title: "Produk — Wedding Invitation, GuestBook Dashboard & Website | Elve",
+    description:
+      "Jelajahi 3 produk utama Elve: Wedding Invitation, GuestBook Dashboard, dan Website lengkap dengan portofolio dan daftar harga.",
+    url: "/product",
+    type: "website",
+    locale: "id_ID",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Produk — Wedding Invitation, GuestBook Dashboard & Website | Elve",
+    description:
+      "Jelajahi 3 produk utama Elve: Wedding Invitation, GuestBook Dashboard, dan Website lengkap dengan portofolio dan daftar harga.",
+  },
 };
 
 async function ProductPageContent() {

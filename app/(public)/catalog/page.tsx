@@ -8,6 +8,23 @@ export const metadata: Metadata = {
   title: "Katalog Desain Undangan Digital",
   description:
     "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+  alternates: {
+    canonical: "/catalog",
+  },
+  openGraph: {
+    title: "Katalog Desain Undangan Digital | Elve",
+    description:
+      "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+    url: "/catalog",
+    type: "website",
+    locale: "id_ID",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Katalog Desain Undangan Digital | Elve",
+    description:
+      "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+  },
 };
 
 function parseStyleParam(

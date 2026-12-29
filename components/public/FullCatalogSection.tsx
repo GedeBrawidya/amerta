@@ -396,11 +396,11 @@ export function FullCatalogSection({
                   <span className="micro-label text-accent">
                     KOLEKSI LENGKAP
                   </span>
-                  <h2 className="mt-3 text-editorial-display text-midnight">
+                  <h1 className="mt-3 text-editorial-display text-midnight">
                     Temukan{" "}
                     <span className="font-serif italic text-deep">gaya</span>{" "}
                     pernikahanmu.
-                  </h2>
+                  </h1>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4">

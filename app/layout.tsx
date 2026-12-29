@@ -96,10 +96,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = `${brandName} — Jasa Undangan Pernikahan Digital`;
   const description = settings.hero_subheadline || settings.tagline;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://byelve.com"
+  ).replace(/\/+$/, "");
 
   return {
     metadataBase: new URL(siteUrl),
+    alternates: {
+      canonical: "/",
+    },
     title: {
       default: title,
       template: `%s | ${brandName}`,
@@ -145,6 +150,37 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     "--amerta-accent": "#A27A41",
   } as CSSProperties;
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://byelve.com"
+  ).replace(/\/+$/, "");
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: BRAND_NAME,
+      url: siteUrl,
+      logo: `${siteUrl}/icon.png`,
+      sameAs: settings.instagram_url?.trim() ? [settings.instagram_url.trim()] : [],
+      contactPoint: settings.whatsapp_number
+        ? {
+            "@type": "ContactPoint",
+            telephone: `+${settings.whatsapp_number.replace(/\D/g, "")}`,
+            contactType: "customer service",
+            areaServed: "ID",
+            availableLanguage: "Indonesian",
+          }
+        : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: BRAND_NAME,
+      url: siteUrl,
+      inLanguage: "id-ID",
+      description: settings.hero_subheadline || settings.tagline,
+    },
+  ];
+
   return (
     <html
       lang="id"
@@ -152,6 +188,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       style={styleVars}
     >
       <body className="min-h-screen flex flex-col bg-paper text-midnight selection:bg-ice selection:text-midnight">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <BrandSettingsProvider
           value={{
             brandName: BRAND_NAME,
