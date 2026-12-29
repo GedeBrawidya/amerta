@@ -4,6 +4,11 @@ const CAPTURED_SLUGS = new Set<string>(
   Array.isArray(previewManifest?.slugs) ? previewManifest.slugs : []
 );
 
+export function hasTemplatePreview(slug: string | undefined | null): boolean {
+  const normalized = slug?.trim().toLowerCase();
+  return Boolean(normalized && CAPTURED_SLUGS.has(normalized));
+}
+
 /**
  * Returns the auto-captured opened-hero preview WebP when available,
  * falling back cleanly to the provided product media URL.

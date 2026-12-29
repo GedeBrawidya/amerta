@@ -38,7 +38,10 @@ import {
   type SiteSettings,
 } from "@/lib/types";
 import { formatRupiah } from "@/lib/whatsapp";
-import { ImageUploadField } from "./ImageUploadField";
+import {
+  getTemplatePreviewImage,
+  hasTemplatePreview,
+} from "@/lib/template-previews";
 import {
   ActionMenu,
   Badge,
@@ -454,7 +457,20 @@ export function CatalogManagerPanel({
       featured_promo: draft.promo_aktif ? draft.featured_promo : false,
       jumlah_terjual: Number(draft.jumlah_terjual),
       override_best_seller: draft.override_best_seller,
-      media: draft.media.filter((m) => m.url.trim().length > 0),
+      media: hasTemplatePreview(draft.slug)
+        ? [
+            {
+              type: "image" as const,
+              url: getTemplatePreviewImage(draft.slug, "mobile", ""),
+              alt: `Preview mobile ${draft.nama || draft.slug}`,
+            },
+            {
+              type: "image" as const,
+              url: getTemplatePreviewImage(draft.slug, "desktop", ""),
+              alt: `Preview desktop ${draft.nama || draft.slug}`,
+            },
+          ]
+        : draft.media.filter((m) => m.url.trim().length > 0),
       deskripsi: draft.deskripsi,
       fitur: fiturList,
       link_demo: draft.link_demo,
@@ -825,118 +841,78 @@ export function CatalogManagerPanel({
                 ) : null}
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[13px] font-medium text-[var(--adm-text)]">
-                    Galeri media
+                    Preview Template Otomatis
                   </p>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        setDraft((d) =>
-                          d
-                            ? {
-                                ...d,
-                                media: [...d.media, { type: "image", url: "" }],
-                              }
-                            : d
-                        )
-                      }
-                    >
-                      Tambah gambar
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        setDraft((d) =>
-                          d
-                            ? {
-                                ...d,
-                                media: [...d.media, { type: "video", url: "" }],
-                              }
-                            : d
-                        )
-                      }
-                    >
-                      Tambah video
-                    </Button>
-                  </div>
+                  {hasTemplatePreview(draft.slug) ? (
+                    <Badge tone="success">Preview otomatis siap</Badge>
+                  ) : (
+                    <Badge tone="warning">Belum di-capture</Badge>
+                  )}
                 </div>
 
-                {draft.media.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="space-y-2 rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] font-medium text-[var(--adm-text-muted)]">
-                        Media {idx + 1} ({m.type === "image" ? "Gambar" : "Video"})
-                      </span>
-                      {draft.media.length > 1 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDraft((d) =>
-                              d
-                                ? {
-                                    ...d,
-                                    media: d.media.filter((_, i) => i !== idx),
-                                  }
-                                : d
-                            )
-                          }
-                          className="text-[12px] font-medium text-[var(--adm-danger)] hover:underline"
-                        >
-                          Hapus
-                        </button>
-                      ) : null}
-                    </div>
-                    {m.type === "image" ? (
-                      <ImageUploadField
-                        label="Gambar"
-                        value={m.url}
-                        folder="catalog"
-                        onChange={(url) =>
-                          setDraft((d) =>
-                            d
-                              ? {
-                                  ...d,
-                                  media: d.media.map((item, i) =>
-                                    i === idx ? { ...item, url } : item
-                                  ),
-                                }
-                              : d
-                          )
-                        }
-                      />
-                    ) : (
-                      <Field label="URL video (YouTube, Vimeo, atau MP4)">
-                        <Input
-                          type="url"
-                          value={m.url}
-                          onChange={(e) =>
-                            setDraft((d) =>
-                              d
-                                ? {
-                                    ...d,
-                                    media: d.media.map((item, i) =>
-                                      i === idx
-                                        ? { ...item, url: e.target.value }
-                                        : item
-                                    ),
-                                  }
-                                : d
-                            )
-                          }
-                          placeholder="https://youtube.com/watch?v=..."
+                {hasTemplatePreview(draft.slug) ? (
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2 space-y-1">
+                      <p className="text-[11px] font-medium text-[var(--adm-text-muted)]">
+                        Desktop (Laptop Frame)
+                      </p>
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-[var(--adm-border)] bg-[#092119]">
+                        <Image
+                          src={getTemplatePreviewImage(
+                            draft.slug,
+                            "desktop",
+                            "/images/catalog-ivory-clean.jpg"
+                          )}
+                          alt={`Preview desktop ${draft.nama || draft.slug}`}
+                          fill
+                          unoptimized
+                          className="object-cover"
                         />
-                      </Field>
-                    )}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-medium text-[var(--adm-text-muted)]">
+                        Mobile (Kartu)
+                      </p>
+                      <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[6px] border border-[var(--adm-border)] bg-[#092119]">
+                        <Image
+                          src={getTemplatePreviewImage(
+                            draft.slug,
+                            "mobile",
+                            "/images/catalog-ivory-clean.jpg"
+                          )}
+                          alt={`Preview mobile ${draft.nama || draft.slug}`}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </div>
+                    </div>
                   </div>
-                ))}
+                ) : (
+                  <div className="space-y-2.5 text-[12.5px] leading-relaxed text-[var(--adm-text-muted)]">
+                    <p>
+                      Upload gambar manual sudah dinonaktifkan. Preview desktop
+                      &amp; mobile akan otomatis diambil setelah menjalankan
+                      script auto-capture:
+                    </p>
+                    <pre className="overflow-x-auto rounded-[6px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] px-3 py-2 font-mono text-[11.5px] text-[var(--adm-text)]">
+                      npm run capture:previews -- --slugs=
+                      {draft.slug?.trim() || "slug-template-baru"}
+                    </pre>
+                    {draft.media.some(
+                      (m) => m.type === "image" && m.url.trim().length > 0
+                    ) ? (
+                      <p className="text-[12px]">
+                        Sementara memakai gambar fallback lama hingga preview
+                        otomatis di-capture.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
               </div>
 
               <Field label="Deskripsi desain" required>
@@ -1074,10 +1050,12 @@ export function CatalogManagerPanel({
                   <div className="mx-auto max-w-[260px] overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)]">
                     <div className="relative aspect-[4/5] w-full bg-[#092119]">
                       <Image
-                        src={
+                        src={getTemplatePreviewImage(
+                          draft.slug,
+                          "mobile",
                           draft.media.find((m) => m.type === "image")?.url ||
-                          "/images/catalog-ivory-clean.jpg"
-                        }
+                            "/images/catalog-ivory-clean.jpg"
+                        )}
                         alt={draft.nama || "Preview"}
                         fill
                         unoptimized
@@ -1369,9 +1347,12 @@ export function CatalogManagerPanel({
             {filtered.map((item) => {
               const promoActive = isProductPromoActive(item, referenceTime);
               const hasTemplate = hasTemplateInCode(item.slug, item.id);
-              const thumb =
+              const thumb = getTemplatePreviewImage(
+                item.slug,
+                "mobile",
                 item.media.find((m) => m.type === "image")?.url ??
-                "/images/catalog-ivory-clean.jpg";
+                  "/images/catalog-ivory-clean.jpg"
+              );
 
               // Maximum 2 badges per row
               const secondaryBadge = !hasTemplate ? (
