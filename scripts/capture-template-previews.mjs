@@ -19,7 +19,7 @@ const DEFAULT_SLUGS = [
 ];
 
 const OPEN_BUTTON_PATTERN =
-  /buka undangan|tap to open|open invitation|buka|lihat undangan/i;
+  /buka undangan|tap to open|open invitation|lihat undangan/i;
 
 function parseArgs(argv) {
   const urlArg = argv.find((a) => a.startsWith("--url="));
@@ -38,7 +38,7 @@ function parseArgs(argv) {
           .map((s) => s.trim())
           .filter(Boolean)
       : DEFAULT_SLUGS,
-    settleMs: waitArg ? Number(waitArg.slice("--wait=".length)) || 2600 : 2600,
+    settleMs: waitArg ? Number(waitArg.slice("--wait=".length)) || 3600 : 3600,
   };
 }
 
@@ -53,6 +53,35 @@ async function loadPlaywright() {
   }
 }
 
+async function hideDemoChrome(page) {
+  await page.evaluate(() => {
+    const candidates = document.querySelectorAll("button, a, div, span");
+    for (const el of candidates) {
+      const text = (el.textContent || "").trim();
+      const style = window.getComputedStyle(el);
+      if (style.position === "fixed") {
+        if (
+          /edit data demo|live preview/i.test(text) ||
+          /^\s*(menu|auto|jeda|play|pause)\s*$/i.test(text)
+        ) {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    }
+    // Also hide floating editor chrome pills explicitly by exact text
+    for (const el of document.querySelectorAll("button, div")) {
+      const t = (el.textContent || "").trim();
+      if (
+        (t === "Edit Data Demo" || t.startsWith("Live Preview ·")) &&
+        el.getBoundingClientRect().height < 64
+      ) {
+        el.style.setProperty("opacity", "0", "important");
+        el.style.setProperty("pointer-events", "none", "important");
+      }
+    }
+  });
+}
+
 async function clickOpenInvitation(page) {
   const button = page
     .locator("button, a, [role='button']")
@@ -60,8 +89,14 @@ async function clickOpenInvitation(page) {
     .first();
 
   try {
-    await button.waitFor({ state: "visible", timeout: 6000 });
+    await button.waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForTimeout(600);
     await button.click({ force: true });
+    await page.waitForTimeout(1000);
+    // If still visible (e.g. preloader absorbed first click), click once more
+    if (await button.isVisible().catch(() => false)) {
+      await button.click({ force: true }).catch(() => {});
+    }
     return true;
   } catch {
     return false;
@@ -87,12 +122,13 @@ async function captureVariant(browser, { url, slug, variant, width, height, sett
   try {
     await page.goto(url, { waitUntil: "networkidle", timeout: 45000 });
     await page.evaluate(() => document.fonts?.ready).catch(() => {});
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1800);
 
     const clicked = await clickOpenInvitation(page);
-    await page.waitForTimeout(clicked ? settleMs : 1500);
+    await page.waitForTimeout(clicked ? settleMs : 2000);
+    await hideDemoChrome(page);
+    await page.waitForTimeout(200);
 
-    // Pause CSS animations on the hero only after settle so the shot is crisp
     const pngBuffer = await page.screenshot({
       type: "png",
       fullPage: false,
