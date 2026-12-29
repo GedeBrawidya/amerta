@@ -6,7 +6,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
-import { resolveTemplateKey } from "@/components/templates/core/template-registry";
 import type { Product, SiteSettings } from "@/lib/types";
 import { useSmoothScroll } from "./SmoothScrollProvider";
 
@@ -24,65 +23,23 @@ const ARCH_THEMES = [
   "bg-[linear-gradient(180deg,#A27A41_0%,#7F5D2E_100%)]",
 ];
 
-const FALLBACK_PREVIEWS = [
-  "/images/catalog-ivory-clean.jpg",
-  "/images/catalog-amerta-signature.jpg",
-  "/images/catalog-royal-midnight.svg",
-  "/images/catalog-bespoke-custom.svg",
+const KEUNGGULAN_IMAGES = [
+  "/images/keunggulan/01-mulai-dari-69k.webp",
+  "/images/keunggulan/02-jadi-10-menit.webp",
+  "/images/keunggulan/03-4-bulan-aktif.webp",
+  "/images/keunggulan/04-edit-sepuasnya.webp",
 ];
 
-function getFirstImage(product?: Product): string | null {
-  return product?.media.find((m) => m.type === "image")?.url?.trim() || null;
-}
-
-function resolveKeunggulanPreviews(products: Product[]): string[] {
-  const published = products.filter(
-    (p) => p.status === "published" && Boolean(getFirstImage(p))
-  );
-  if (published.length === 0) return FALLBACK_PREVIEWS;
-
-  const byNewest = [...published].sort(
-    (a, b) =>
-      new Date(b.updated_at || b.created_at).getTime() -
-      new Date(a.updated_at || a.created_at).getTime()
-  );
-
-  // Card 1 ("Mulai Rp69rb"): latest no-photo / classic-text catalog item (fallback lowest price)
-  const noPhotoCandidate =
-    byNewest.find((p) => {
-      const key = resolveTemplateKey(p.slug, p.id);
-      return (
-        key === "yunshan-noir" ||
-        p.fitur.join(" ").toLowerCase().includes("teks saja") ||
-        p.fitur.join(" ").toLowerCase().includes("tanpa foto")
-      );
-    }) ?? [...byNewest].sort((a, b) => a.harga - b.harga)[0];
-
-  // Card 2 ("Jadi 10 Menit"): most sold catalog item (excluding Card 1 if possible)
-  const bestSellerCandidate =
-    [...published]
-      .sort((a, b) => b.jumlah_terjual - a.jumlah_terjual)
-      .find((p) => p.id !== noPhotoCandidate?.id) ?? byNewest[0];
-
-  const usedIds = new Set(
-    [noPhotoCandidate?.id, bestSellerCandidate?.id].filter(Boolean)
-  );
-  const rest = byNewest.filter((p) => !usedIds.has(p.id));
-  const picked: (Product | undefined)[] = [
-    noPhotoCandidate,
-    bestSellerCandidate,
-    rest[0] ?? byNewest[0],
-    rest[1] ?? byNewest[1] ?? byNewest[0],
-  ];
-
-  return picked.map((p, idx) => getFirstImage(p) ?? FALLBACK_PREVIEWS[idx]);
-}
+const KEUNGGULAN_IMAGE_BY_KEY: Record<string, string> = {
+  harga: "/images/keunggulan/01-mulai-dari-69k.webp",
+  kecepatan: "/images/keunggulan/02-jadi-10-menit.webp",
+  "masa-aktif": "/images/keunggulan/03-4-bulan-aktif.webp",
+  kebebasan: "/images/keunggulan/04-edit-sepuasnya.webp",
+};
 
 export function KeunggulanSection({
   settings,
-  products = [],
 }: KeunggulanSectionProps) {
-  const previewImages = resolveKeunggulanPreviews(products);
   const sectionRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const { scrollToId } = useSmoothScroll();
@@ -255,7 +212,9 @@ export function KeunggulanSection({
         >
           {settings.keunggulan_items.map((item, index) => {
             const bgClass = ARCH_THEMES[index % ARCH_THEMES.length];
-            const previewSrc = previewImages[index % previewImages.length];
+            const previewSrc =
+              (item.key && KEUNGGULAN_IMAGE_BY_KEY[item.key]) ||
+              KEUNGGULAN_IMAGES[index % KEUNGGULAN_IMAGES.length];
 
             return (
               <article
