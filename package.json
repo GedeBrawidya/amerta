@@ -11,6 +11,7 @@
     "db:seed": "tsx scripts/seed-db.ts",
     "db:backup": "tsx scripts/backup-db.ts",
     "db:restore": "tsx scripts/restore-db.ts",
+    "capture:previews": "node scripts/capture-template-previews.mjs",
     "test:qa": "tsx scripts/qa-simulation.ts"
   },
   "dependencies": {

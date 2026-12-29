@@ -9,10 +9,8 @@ import {
   isProductNewCatalog,
   isProductPromoActive,
 } from "@/lib/catalog-logic";
-import {
-  computeCouponDiscountedPrice,
-  markCouponUsedInBrowser,
-} from "@/lib/promo-coupon";
+import { computeCouponDiscountedPrice, markCouponUsedInBrowser } from "@/lib/promo-coupon";
+import { getTemplatePreviewImage } from "@/lib/template-previews";
 import type {
   Product,
   ProductStyleItem,
@@ -74,9 +72,14 @@ export function CatalogCard({
   const crossedOutPrice = couponResult.eligible
     ? baseEffectivePrice
     : product.harga;
-  const primaryImage =
+  const fallbackImage =
     product.media.find((m) => m.type === "image")?.url ??
     "/images/catalog-ivory-clean.jpg";
+  const primaryImage = getTemplatePreviewImage(
+    product.slug,
+    "mobile",
+    fallbackImage
+  );
 
   const badgeType: "promo" | "best-seller" | "new" | null =
     badgeOverride ??

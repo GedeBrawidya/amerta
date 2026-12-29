@@ -21,6 +21,7 @@ import {
   isProductPromoActive,
 } from "@/lib/catalog-logic";
 import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
+import { getTemplatePreviewImage } from "@/lib/template-previews";
 import type {
   FeaturedProductEntry,
   Product,
@@ -280,12 +281,22 @@ export function CatalogShowcaseSection({
               const effectivePrice = couponResult.eligible
                 ? couponResult.finalPrice
                 : baseEffectivePrice;
-              const primaryImage =
+              const fallbackPrimary =
                 product.media.find((m) => m.type === "image")?.url ??
                 "/images/catalog-ivory-clean.jpg";
-              const secondaryImage =
+              const fallbackSecondary =
                 product.media.filter((m) => m.type === "image")[1]?.url ??
-                primaryImage;
+                fallbackPrimary;
+              const primaryImage = getTemplatePreviewImage(
+                product.slug,
+                "mobile",
+                fallbackPrimary
+              );
+              const secondaryImage = getTemplatePreviewImage(
+                product.slug,
+                "desktop",
+                fallbackSecondary
+              );
               const waUrl =
                 couponResult.eligible && appliedCoupon
                   ? buildWhatsAppUrl(
