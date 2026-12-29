@@ -20,7 +20,7 @@ export default async function PublicLayout({
       logoUrl={BRAND_LOGOS.darkTransparent}
       brandName={BRAND_NAME}
     >
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-screen flex-col overflow-x-clip">
         <SiteVisitTracker />
         <PromoWelcomePopup
           teaser={activePromoTeaser ?? null}
@@ -28,7 +28,7 @@ export default async function PublicLayout({
           catalogStyles={catalogStyles}
         />
         <Navbar settings={settings} />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 overflow-x-clip">{children}</main>
         <FooterSection settings={settings} />
       </div>
     </PublicMotionRoot>

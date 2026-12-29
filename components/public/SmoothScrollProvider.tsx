@@ -41,13 +41,16 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     const prefersReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isTouchOrMobile =
+      typeof window !== "undefined" &&
+      (window.matchMedia("(pointer: coarse)").matches ||
+        window.innerWidth < 1024);
 
-    if (!prefersReducedMotion) {
+    if (!prefersReducedMotion && !isTouchOrMobile) {
       const lenis = new Lenis({
-        duration: 1.1,
+        duration: 1.05,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
-        touchMultiplier: 1.4,
       });
 
       lenisRef.current = lenis;
