@@ -55,9 +55,11 @@ export function CatalogShowcaseSection({
   const sectionRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const mobileScrollerRef = useRef<HTMLDivElement | null>(null);
   const stRef = useRef<ScrollTrigger | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [mobileActiveIndex, setMobileActiveIndex] = useState(0);
   const [selected, setSelected] = useState<{
     product: Product;
     layoutId: string;
@@ -184,6 +186,34 @@ export function CatalogShowcaseSection({
     window.setTimeout(() => {
       lastTriggerRef.current?.focus({ preventScroll: true });
     }, 50);
+  };
+
+  const handleMobileScroll = () => {
+    const el = mobileScrollerRef.current;
+    if (!el) return;
+    const center = el.scrollLeft + el.clientWidth / 2;
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i] as HTMLElement;
+      const childCenter = child.offsetLeft + child.offsetWidth / 2;
+      const dist = Math.abs(childCenter - center);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    }
+    setMobileActiveIndex((prev) => (prev === closestIdx ? prev : closestIdx));
+  };
+
+  const scrollMobileToSlide = (idx: number) => {
+    const el = mobileScrollerRef.current;
+    const child = el?.children[idx] as HTMLElement | undefined;
+    if (!el || !child) return;
+    const targetLeft =
+      child.offsetLeft - (el.clientWidth - child.offsetWidth) / 2;
+    el.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+    setMobileActiveIndex(idx);
   };
 
   if (items.length === 0) return null;
@@ -435,13 +465,21 @@ export function CatalogShowcaseSection({
           </div>
         </div>
 
-        {/* MOBILE (< 768px): Horizontal Swipeable Slider */}
+        {/* MOBILE (< 768px): Centered 1-Card Snap Carousel */}
         <div className="mt-8 md:hidden">
-          <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pt-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            ref={mobileScrollerRef}
+            onScroll={handleMobileScroll}
+            className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pt-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            style={{
+              paddingInline: "calc((100% - min(82vw, 320px)) / 2)",
+              WebkitOverflowScrolling: "touch",
+            }}
+          >
             {items.map((entry, idx) => (
               <div
                 key={entry.product.id}
-                className="w-[76vw] max-w-[300px] shrink-0 snap-center"
+                className="w-[82vw] max-w-[320px] shrink-0 snap-center snap-always"
               >
                 <CatalogCard
                   index={idx}
@@ -457,8 +495,29 @@ export function CatalogShowcaseSection({
               </div>
             ))}
           </div>
-          <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ice/60">
-            Geser ke samping · {items.length} desain pilihan
+
+          {items.length > 1 ? (
+            <div className="mt-2 flex items-center justify-center gap-2">
+              {items.map((entry, idx) => {
+                const isActive = idx === mobileActiveIndex;
+                return (
+                  <button
+                    key={entry.product.id}
+                    type="button"
+                    aria-label={`Lihat desain ${idx + 1}: ${entry.product.nama}`}
+                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => scrollMobileToSlide(idx)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      isActive ? "w-6 bg-ice" : "w-1.5 bg-ice/35"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+
+          <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ice/60">
+            Geser ke samping · {mobileActiveIndex + 1} / {items.length} desain pilihan
           </p>
         </div>
 
