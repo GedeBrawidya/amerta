@@ -22,6 +22,10 @@ import {
   computeCouponDiscountedPrice,
   markCouponUsedInBrowser,
 } from "@/lib/promo-coupon";
+import {
+  getTemplatePreviewImage,
+  hasTemplatePreview,
+} from "@/lib/template-previews";
 import type { Product, PromoCoupon, SiteSettings } from "@/lib/types";
 import {
   buildWhatsAppUrl,
@@ -105,7 +109,26 @@ export function ProductDetailModal({
     };
   }, [product, onClose, setLocked]);
 
-  const activeMedia = product?.media[activeMediaIndex] ?? product?.media[0];
+  const galleryMedia = useMemo(() => {
+    if (!product) return [];
+    if (hasTemplatePreview(product.slug)) {
+      return [
+        {
+          type: "image" as const,
+          url: getTemplatePreviewImage(product.slug, "mobile", ""),
+          alt: `${product.nama} — Tampilan Mobile`,
+        },
+        {
+          type: "image" as const,
+          url: getTemplatePreviewImage(product.slug, "desktop", ""),
+          alt: `${product.nama} — Tampilan Desktop`,
+        },
+      ];
+    }
+    return product.media;
+  }, [product]);
+
+  const activeMedia = galleryMedia[activeMediaIndex] ?? galleryMedia[0];
   const parsedVideo = useMemo(() => {
     if (!activeMedia || activeMedia.type !== "video") return null;
     return parseVideoUrl(activeMedia.url, {
@@ -225,6 +248,26 @@ export function ProductDetailModal({
                           className="h-full w-full border-0"
                         />
                       )
+                    ) : hasTemplatePreview(product.slug) ? (
+                      <div className="relative h-full w-full overflow-hidden bg-[#092119]">
+                        <Image
+                          src={activeMedia?.url || "/images/catalog-ivory-clean.jpg"}
+                          alt=""
+                          aria-hidden="true"
+                          fill
+                          sizes="(max-width: 1024px) 100vw, 50vw"
+                          className="pointer-events-none scale-110 object-cover opacity-35 blur-xl"
+                        />
+                        <div className="relative h-full w-full p-4 sm:p-6">
+                          <Image
+                            src={activeMedia?.url || "/images/catalog-ivory-clean.jpg"}
+                            alt={activeMedia?.alt || product.nama}
+                            fill
+                            sizes="(max-width: 1024px) 100vw, 50vw"
+                            className="object-contain"
+                          />
+                        </div>
+                      </div>
                     ) : (
                       <Image
                         src={activeMedia?.url || "/images/catalog-ivory-clean.jpg"}
@@ -238,19 +281,19 @@ export function ProductDetailModal({
                 </AnimatePresence>
 
                 {/* Top-left floating counter pill */}
-                {product.media.length > 1 ? (
+                {galleryMedia.length > 1 ? (
                   <span className="pointer-events-none absolute top-3.5 left-3.5 z-10 rounded-full border border-white/30 bg-[#092119]/60 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-white backdrop-blur-sm tabular-nums">
                     {activeMedia?.type === "video"
                       ? "VIDEO"
-                      : `${String(activeMediaIndex + 1).padStart(2, "0")} / ${String(product.media.length).padStart(2, "0")}`}
+                      : `${String(activeMediaIndex + 1).padStart(2, "0")} / ${String(galleryMedia.length).padStart(2, "0")}`}
                   </span>
                 ) : null}
 
                 {/* Floating rounded Thumbnail Dock */}
-                {product.media.length > 1 ? (
+                {galleryMedia.length > 1 ? (
                   <div className="absolute right-3 bottom-3 left-3 z-10 flex justify-center">
                     <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto rounded-2xl border border-white/25 bg-[#092119]/60 p-1.5 backdrop-blur-md">
-                      {product.media.map((item, idx) => {
+                      {galleryMedia.map((item, idx) => {
                         const selected = idx === activeMediaIndex;
                         return (
                           <button

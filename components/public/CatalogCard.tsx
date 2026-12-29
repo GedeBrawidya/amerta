@@ -10,7 +10,10 @@ import {
   isProductPromoActive,
 } from "@/lib/catalog-logic";
 import { computeCouponDiscountedPrice, markCouponUsedInBrowser } from "@/lib/promo-coupon";
-import { getTemplatePreviewImage } from "@/lib/template-previews";
+import {
+  getTemplatePreviewImage,
+  hasTemplatePreview,
+} from "@/lib/template-previews";
 import type {
   Product,
   ProductStyleItem,
@@ -75,6 +78,7 @@ export function CatalogCard({
   const fallbackImage =
     product.media.find((m) => m.type === "image")?.url ??
     "/images/catalog-ivory-clean.jpg";
+  const hasAutoPreview = hasTemplatePreview(product.slug);
   const primaryImage = getTemplatePreviewImage(
     product.slug,
     "mobile",
@@ -165,13 +169,37 @@ export function CatalogCard({
                 : "border border-hairline bg-paper-alt shadow-[0_14px_26px_-10px_rgba(9,33,25,0.22)]"
             } ${compactMobile ? "aspect-[4/4] sm:aspect-[4/5]" : "aspect-[4/5]"}`}
           >
-            <Image
-              src={primaryImage}
-              alt={product.media[0]?.alt || product.nama}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-cover transition-transform duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:scale-[1.03]"
-            />
+            {hasAutoPreview ? (
+              <>
+                <Image
+                  src={primaryImage}
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="(max-width: 640px) 50vw, 25vw"
+                  className="pointer-events-none scale-110 object-cover opacity-35 blur-lg"
+                />
+                <div className="relative h-full w-full p-2.5 sm:p-3">
+                  <div className="relative h-full w-full overflow-hidden rounded-[8px] shadow-[0_10px_24px_-8px_rgba(9,33,25,0.38)]">
+                    <Image
+                      src={primaryImage}
+                      alt={product.nama}
+                      fill
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-contain transition-transform duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:scale-[1.03]"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <Image
+                src={primaryImage}
+                alt={product.media[0]?.alt || product.nama}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                className="object-cover transition-transform duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:scale-[1.03]"
+              />
+            )}
 
             {/* Top subtle pin-crease dimple shadow */}
             <div

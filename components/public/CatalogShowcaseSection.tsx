@@ -360,16 +360,16 @@ export function CatalogShowcaseSection({
                       </div>
                     </div>
 
-                    {/* Overlapping Mobile Phone Frame */}
-                    <div className="absolute right-0 bottom-0 z-20 w-[32%] max-w-[185px] rounded-[22px] border-[3px] border-ice/40 bg-midnight p-1.5 shadow-[0_26px_54px_rgba(6,12,17,0.82)]">
-                      <div className="mx-auto mb-1.5 h-2 w-10 rounded-full bg-black/75" />
-                      <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[15px] bg-midnight">
+                    {/* Overlapping Mobile Phone Frame (exact 390x844 ratio -> zero crop) */}
+                    <div className="absolute right-0 bottom-0 z-20 w-[30%] max-w-[178px] rounded-[24px] border-[3px] border-ice/40 bg-midnight p-1.5 shadow-[0_26px_54px_rgba(6,12,17,0.82)]">
+                      <div className="mx-auto mb-1.5 h-1.5 w-10 rounded-full bg-black/75" />
+                      <div className="relative aspect-[390/844] w-full overflow-hidden rounded-[17px] bg-midnight">
                         <Image
                           src={primaryImage}
                           alt={`${product.nama} tampilan mobile`}
                           fill
                           sizes="190px"
-                          className="object-cover"
+                          className="object-cover object-top"
                         />
                       </div>
                     </div>

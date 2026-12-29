@@ -10,6 +10,10 @@ import {
   getStyleLabel,
   isProductPromoActive,
 } from "@/lib/catalog-logic";
+import {
+  getTemplatePreviewImage,
+  hasTemplatePreview,
+} from "@/lib/template-previews";
 import type { Product, ProductStyle } from "@/lib/types";
 import { formatRupiah } from "@/lib/whatsapp";
 
@@ -262,9 +266,15 @@ export function CatalogArcShowcase({
             const layoutId = `catalog-card-arc-${product.id}-${slotIndex}`;
             const promoActive = isProductPromoActive(product, referenceTime);
             const effectivePrice = getEffectivePrice(product, referenceTime);
-            const primaryImage =
+            const fallbackImage =
               product.media.find((m) => m.type === "image")?.url ??
               "/images/catalog-ivory-clean.jpg";
+            const hasAutoPreview = hasTemplatePreview(product.slug);
+            const primaryImage = getTemplatePreviewImage(
+              product.slug,
+              "mobile",
+              fallbackImage
+            );
             const autoBadge = autoBadges.get(product.id);
             const badgeLabel =
               autoBadge?.label ??
@@ -327,16 +337,42 @@ export function CatalogArcShowcase({
                       "inset 0 1px 0 rgba(255,255,255,0.98), 0 4px 0 #e6ddd0, 0 5px 0 #d8ccb9, 0 22px 40px -14px rgba(28,77,60,0.22)",
                   }}
                 />
-                {/* Photo Frame 4:5 */}
+                {/* Photo Frame 4:5 (framed full-preview when auto-captured -> zero crop) */}
                 <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-paper-alt">
-                  <Image
-                    src={primaryImage}
-                    alt={product.media[0]?.alt || product.nama}
-                    fill
-                    draggable={false}
-                    sizes="(max-width: 640px) 275px, 355px"
-                    className="pointer-events-none object-cover"
-                  />
+                  {hasAutoPreview ? (
+                    <>
+                      <Image
+                        src={primaryImage}
+                        alt=""
+                        aria-hidden="true"
+                        fill
+                        draggable={false}
+                        sizes="(max-width: 640px) 275px, 355px"
+                        className="pointer-events-none scale-110 object-cover opacity-35 blur-lg"
+                      />
+                      <div className="relative h-full w-full p-3">
+                        <div className="relative h-full w-full overflow-hidden rounded-[12px] shadow-[0_12px_28px_-10px_rgba(9,33,25,0.4)]">
+                          <Image
+                            src={primaryImage}
+                            alt={product.nama}
+                            fill
+                            draggable={false}
+                            sizes="(max-width: 640px) 275px, 355px"
+                            className="pointer-events-none object-contain"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <Image
+                      src={primaryImage}
+                      alt={product.media[0]?.alt || product.nama}
+                      fill
+                      draggable={false}
+                      sizes="(max-width: 640px) 275px, 355px"
+                      className="pointer-events-none object-cover"
+                    />
+                  )}
 
                   {badgeLabel ? (
                     <span
