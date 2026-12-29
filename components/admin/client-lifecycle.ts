@@ -69,10 +69,9 @@ export function formatRemainingDuration(
   return `${days} hari ${hours} jam`;
 }
 
-export function isRevisionOverQuota(item: ClientSubmission): boolean {
-  const used = item.revisions_used ?? 0;
-  const allowed = item.revisions_allowed ?? 1;
-  return used > allowed;
+export function isRevisionOverQuota(_item: ClientSubmission): boolean {
+  // Semua paket bebas revisi sebelum URL undangan final dibuat (tanpa kuota numerik)
+  return false;
 }
 
 export function isExpiringSoon(

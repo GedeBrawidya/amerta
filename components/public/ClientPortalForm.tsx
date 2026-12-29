@@ -38,11 +38,11 @@ export function ClientPortalForm({
   const [photos, setPhotos] = useState<ClientPhotoItem[]>(submission.photos);
 
   const maxPhotos = submission.max_photos ?? 20;
-  const revisionsAllowed = submission.revisions_allowed || 1;
-  const revisionsUsed = submission.revisions_used || 0;
   const isSubmitted = submission.status === "submitted";
-  const revisionsLeft = Math.max(0, revisionsAllowed - revisionsUsed);
-  const isLocked = isSubmitted && revisionsLeft <= 0;
+  const hasPublishedUrl = Boolean(
+    submission.published_url || submission.client_slug
+  );
+  const isLocked = hasPublishedUrl && !submission.is_unlocked;
   const isAdatTemplate = Boolean(
     product?.gaya.some((g) => g === "jawa" || g === "bali")
   );
@@ -135,7 +135,7 @@ export function ClientPortalForm({
                 Maks. {maxPhotos} Foto
               </span>
               <span className="rounded-full border border-ice bg-paper px-3 py-1">
-                Kesempatan Perbaikan: {revisionsAllowed}x
+                Bebas Revisi (sebelum URL final)
               </span>
             </div>
           </div>
@@ -205,13 +205,12 @@ export function ClientPortalForm({
         >
           {isLocked ? (
             <p>
-              <strong>Data sudah terkunci.</strong> Kesempatan perbaikan data ({revisionsAllowed}x) untuk paket{" "}
-              <strong>{submission.product_name}</strong> sudah digunakan. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.
+              <strong>Data sudah terkunci.</strong> URL undangan final untuk{" "}
+              <strong>{submission.product_name}</strong> sudah aktif. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.
             </p>
           ) : (
             <p>
-              <strong>Data sudah diterima tim Elve.</strong> Anda masih memiliki{" "}
-              <strong>{revisionsLeft}x kesempatan</strong> jika ingin memperbaiki data atau mengganti foto sebelum/sesudah diproses.
+              <strong>Data sudah diterima tim Elve.</strong> Kamu masih bebas memperbaiki data atau mengganti foto kapan saja selama link URL undangan final belum dibuat.
             </p>
           )}
         </div>
@@ -493,7 +492,7 @@ export function ClientPortalForm({
               {pending
                 ? "Menyimpan..."
                 : isSubmitted
-                  ? `Simpan Perbaikan Data (Sisa ${revisionsLeft}x)`
+                  ? "Simpan Perbaikan Data"
                   : "Kirim Data & Foto ke Elve"}
             </button>
           </div>

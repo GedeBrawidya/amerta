@@ -88,11 +88,11 @@ export const CLASSIC_VARIANTS: Record<
 > = {
   "text-only": {
     priceShort: "Rp69rb",
-    chips: ["Teks Saja", "Aktif 4 Bulan", "1x Revisi"],
+    chips: ["Teks Saja", "Aktif 4 Bulan", "Bebas Revisi"],
     plusHeading: "Yang kamu dapat:",
     highlights: [
       "Tema clean & minimalis",
-      "1x perbaikan data mandiri",
+      "Bebas revisi sebelum URL undangan final",
       "Masa aktif link 4 bulan",
     ],
     excluded: [
@@ -104,7 +104,7 @@ export const CLASSIC_VARIANTS: Record<
   },
   "with-photo": {
     priceShort: "Rp129rb",
-    chips: ["9 Foto", "Aktif 4 Bulan", "1x Revisi"],
+    chips: ["9 Foto", "Aktif 4 Bulan", "Bebas Revisi"],
     plusHeading: "Semua fitur Teks Saja, plus:",
     highlights: [
       "9 galeri foto (otomatis ringan & cepat)",
@@ -139,14 +139,14 @@ export const INVITATION_TIERS: PackageTier[] = [
     badge: "Paling Diminati",
     priceShort: "Rp159rb",
     priceUnit: "/undangan",
-    chips: ["20 Foto", "Aktif 6 Bulan", "2x Revisi"],
+    chips: ["20 Foto", "Aktif 6 Bulan", "Bebas Revisi"],
     plusHeading: "Semua fitur Classic, plus:",
     highlights: [
       "20 foto galeri (otomatis ringan & cepat)",
       "Kolom live streaming",
       "Amplop digital & konfirmasi WA",
       "Dress code / palet busana",
-      "2x perbaikan data mandiri",
+      "Bebas revisi sebelum URL undangan final",
       "Masa aktif link 6 bulan",
     ],
     excluded: ["Desain sesuai request warna & ornamen"],
@@ -161,13 +161,13 @@ export const INVITATION_TIERS: PackageTier[] = [
     priceShort: "Rp350rb",
     priceUnit: "/undangan",
     priceNote: "Desain eksklusif sesuai request kamu.",
-    chips: ["30 Foto", "Aktif 1 Tahun", "5x Revisi"],
+    chips: ["30 Foto", "Aktif 1 Tahun", "Bebas Revisi"],
     plusHeading: "Semua fitur Premium, plus:",
     highlights: [
       "Desain sesuai request warna & ornamen",
       "Tata letak & monogram eksklusif",
       "Hingga 30 foto galeri (otomatis ringan & cepat)",
-      "5x perbaikan data mandiri",
+      "Bebas revisi sebelum URL undangan final",
       "Masa aktif link 1 tahun penuh",
     ],
     catalogHref: "/catalog?style=custom",
@@ -415,10 +415,10 @@ export const COMPARISON_ROWS: {
     custom: true,
   },
   {
-    feature: "Perbaikan data mandiri",
-    classic: "1x",
-    premium: "2x",
-    custom: "5x",
+    feature: "Perbaikan data mandiri (sebelum URL final)",
+    classic: "Bebas Revisi",
+    premium: "Bebas Revisi",
+    custom: "Bebas Revisi",
   },
   {
     feature: "Masa aktif link undangan",
@@ -463,7 +463,7 @@ export const ADDONS_LIST: AddonItem[] = [
   {
     name: "Custom Link Invitation (Sub Domain)",
     price: "Rp 50.000",
-    note: "Contoh: https://namakamu.byelve.id",
+    note: "Contoh: https://namakamu.byelve.com",
     category: "populer",
   },
   {
@@ -613,7 +613,7 @@ export const INVITATION_PACKAGE_PRESETS: readonly InvitationPackagePreset[] = [
       ...BASE_FEATURES,
       "Tema clean & minimalis",
       ...classicPhotoHighlights,
-      "1x perbaikan data mandiri",
+      "Bebas revisi sebelum URL undangan final",
       "Masa aktif link 4 bulan",
     ]),
   },

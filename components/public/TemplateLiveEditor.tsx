@@ -354,15 +354,11 @@ export function TemplateLiveEditor({
   const photoQuotaPct =
     maxPhotos > 0 ? Math.min(100, Math.round((totalPhotosUsed / maxPhotos) * 100)) : 0;
 
-  const revisionsAllowed = submission?.revisions_allowed ?? 1;
-  const revisionsUsed = submission?.revisions_used ?? 0;
   const isUnlocked = Boolean(submission?.is_unlocked);
-  const isSubmitted = submission?.status === "submitted";
-  const isLocked =
-    mode === "client" &&
-    isSubmitted &&
-    !isUnlocked &&
-    revisionsUsed >= revisionsAllowed;
+  const hasPublishedUrl = Boolean(
+    submission?.published_url || submission?.client_slug
+  );
+  const isLocked = mode === "client" && hasPublishedUrl && !isUnlocked;
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -800,7 +796,7 @@ export function TemplateLiveEditor({
       body:
         mode === "demo"
           ? "Sudah cocok dengan tampilannya? Ketuk 'Pesan Sekarang' untuk melanjutkan order via WhatsApp."
-          : `Setelah semua data lengkap, ketuk 'Simpan & Kirim Data'. Kuota revisi Anda: ${revisionsAllowed}x.`,
+          : "Setelah semua data lengkap, ketuk 'Simpan & Kirim Data'. Kamu bebas mengubah data kapan saja sebelum link URL undangan final dibuat.",
       cta: "Selesai",
     },
   ];
@@ -895,10 +891,10 @@ export function TemplateLiveEditor({
               <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900">
                 <p className="flex items-center gap-1.5 font-semibold">
                   <Lock className="h-3.5 w-3.5 shrink-0 text-rose-600" />
-                  Batas Revisi Tercapai ({revisionsUsed}/{revisionsAllowed})
+                  URL Final Aktif · Edit Terkunci
                 </p>
                 <p className="mt-0.5 text-[11px] text-rose-800">
-                  Fitur ubah data sedang dikunci. Hubungi admin Elve jika butuh revisi tambahan.
+                  Link undangan sudah aktif sehingga fitur ubah data dikunci. Hubungi admin Elve jika butuh revisi tambahan.
                 </p>
               </div>
             ) : (
@@ -914,9 +910,7 @@ export function TemplateLiveEditor({
                   <span className="truncate">
                     {isUnlocked
                       ? "Akses Revisi Dibuka Admin"
-                      : isSubmitted
-                      ? `Revisi terpakai: ${revisionsUsed}/${revisionsAllowed}`
-                      : `Pengisian Pertama (revisi ${revisionsAllowed}x)`}
+                      : "Bebas Revisi (sebelum URL final dibuat)"}
                   </span>
                 </span>
                 {submission?.client_slug && (

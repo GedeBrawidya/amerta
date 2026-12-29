@@ -1403,7 +1403,6 @@ export function ClientLinksPanel({
                 item,
                 referenceTime
               );
-              const overQuota = isRevisionOverQuota(item);
               const remaining = formatRemainingDuration(
                 item.expires_at,
                 referenceTime
@@ -1460,13 +1459,13 @@ export function ClientLinksPanel({
                     {item.photos.length}/{item.max_photos ?? 20}
                   </Td>
                   <Td align="right" className="whitespace-nowrap tabular-nums">
-                    {overQuota ? (
-                      <Badge tone="danger">
-                        {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}
+                    {item.published_url || item.client_slug ? (
+                      <Badge tone={item.is_unlocked ? "gold" : "neutral"}>
+                        {item.is_unlocked ? "Dibuka" : "Terkunci"}
                       </Badge>
                     ) : (
-                      <span>
-                        {item.revisions_used ?? 0}/{item.revisions_allowed ?? 1}
+                      <span className="text-[12px] text-[var(--adm-text-muted)]">
+                        Bebas ({item.revisions_used ?? 0}x)
                       </span>
                     )}
                   </Td>

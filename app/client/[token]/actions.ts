@@ -164,7 +164,7 @@ export async function submitClientPortalAction(
     return {
       ok: false,
       message:
-        "Kesempatan perbaikan data untuk paket ini sudah habis. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.",
+        "URL undangan final sudah aktif sehingga fitur ubah data dikunci. Hubungi tim Elve via WhatsApp jika butuh revisi tambahan.",
     };
   }
 

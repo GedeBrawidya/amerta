@@ -38,13 +38,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isLocked =
-      submission.status === "submitted" &&
-      !submission.is_unlocked &&
-      (submission.revisions_used ?? 0) >= (submission.revisions_allowed ?? 1);
+    const hasPublishedUrl = Boolean(
+      submission.published_url || submission.client_slug
+    );
+    const isLocked = hasPublishedUrl && !submission.is_unlocked;
     if (isLocked) {
       return NextResponse.json(
-        { error: "Batas revisi tercapai. Hubungi admin untuk unlock." },
+        {
+          error:
+            "URL undangan final sudah aktif sehingga edit dikunci. Hubungi admin untuk unlock.",
+        },
         { status: 403 }
       );
     }
