@@ -87,7 +87,7 @@ export const WELCOME_THEMES: Record<WelcomeThemeId, WelcomeThemeStyle> = {
 export function getDefaultWelcomeConfig(
   clientLabel: string,
   sourceMode: WelcomeSourceMode = "invitation",
-  defaultPhotoUrl = "/images/hero-amerta.jpg"
+  defaultPhotoUrl = "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798558306/cover_hero_elve.jpg"
 ): WelcomeScreenConfig {
   if (sourceMode === "wo-custom") {
     return {
@@ -132,7 +132,7 @@ export function getWelcomeStorageKey(token: string): string {
 export function loadWelcomeConfig(
   token: string,
   clientLabel: string,
-  defaultPhotoUrl = "/images/hero-amerta.jpg"
+  defaultPhotoUrl = "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798558306/cover_hero_elve.jpg"
 ): WelcomeScreenConfig {
   const fallback = getDefaultWelcomeConfig(
     clientLabel,

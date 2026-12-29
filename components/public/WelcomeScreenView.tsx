@@ -52,7 +52,7 @@ export function WelcomeScreenView({
   queueCount = 0,
   onIdle,
   onSimulateScan,
-  defaultPhotoUrl = "/images/hero-amerta.jpg",
+  defaultPhotoUrl = "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798558306/cover_hero_elve.jpg",
   config,
   onChangeConfig,
   onClose,

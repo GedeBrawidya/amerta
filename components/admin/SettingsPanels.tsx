@@ -11,9 +11,8 @@ import {
   updateKeunggulanAction,
   type ActionResult,
 } from "@/app/gerbang-elve/panel/actions";
-import { isSupportedVideoUrl } from "@/lib/media";
+import { HERO_MEDIA } from "@/lib/brand";
 import type { SiteSettings } from "@/lib/types";
-import { ImageUploadField } from "./ImageUploadField";
 import {
   Button,
   ConfirmDialog,
@@ -41,12 +40,7 @@ export function SettingsPanels({
   const [confirmReset, setConfirmReset] = useState(false);
   const [mobilePane, setMobilePane] = useState<"form" | "preview">("form");
 
-  // Hero
-  const [heroType, setHeroType] = useState<"image" | "video">(
-    isSupportedVideoUrl(settings.hero_media_url) ? "video" : "image"
-  );
-  const [heroMediaUrl, setHeroMediaUrl] = useState(settings.hero_media_url);
-  const [heroPosterUrl, setHeroPosterUrl] = useState(settings.hero_poster_url);
+  // Hero (media dikelola via HERO_MEDIA di lib/brand.ts)
   const [heroHeadline, setHeroHeadline] = useState(settings.hero_headline);
   const [heroSubheadline, setHeroSubheadline] = useState(
     settings.hero_subheadline
@@ -79,9 +73,6 @@ export function SettingsPanels({
   const [copyrightText, setCopyrightText] = useState(settings.copyright_text);
 
   const isHeroDirty =
-    heroType !== settings.hero_type ||
-    heroMediaUrl !== settings.hero_media_url ||
-    heroPosterUrl !== settings.hero_poster_url ||
     heroHeadline !== settings.hero_headline ||
     heroSubheadline !== settings.hero_subheadline ||
     heroScrollLabel !== settings.hero_scroll_label;
@@ -118,11 +109,6 @@ export function SettingsPanels({
 
   const resetLocalToSaved = () => {
     if (section === "hero") {
-      setHeroType(
-        isSupportedVideoUrl(settings.hero_media_url) ? "video" : "image"
-      );
-      setHeroMediaUrl(settings.hero_media_url);
-      setHeroPosterUrl(settings.hero_poster_url);
       setHeroHeadline(settings.hero_headline);
       setHeroSubheadline(settings.hero_subheadline);
       setHeroScrollLabel(settings.hero_scroll_label);
@@ -165,8 +151,7 @@ export function SettingsPanels({
     });
   };
 
-  const heroCanSave =
-    (heroType === "video" ? isSupportedVideoUrl(heroMediaUrl) : Boolean(heroMediaUrl.trim()));
+  const heroCanSave = true;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,9 +159,9 @@ export function SettingsPanels({
       let res: ActionResult;
       if (section === "hero") {
         res = await updateHeroSettingsAction({
-          hero_type: heroType,
-          hero_media_url: heroMediaUrl,
-          hero_poster_url: heroPosterUrl,
+          hero_type: "video",
+          hero_media_url: HERO_MEDIA.homeVideoUrl,
+          hero_poster_url: HERO_MEDIA.coverImageUrl,
           hero_headline: heroHeadline,
           hero_subheadline: heroSubheadline,
           hero_scroll_label: heroScrollLabel,
@@ -242,78 +227,9 @@ export function SettingsPanels({
           >
             {section === "hero" ? (
               <>
-                <Field label="Tipe media hero">
-                  <div className="flex gap-2">
-                    {(["image", "video"] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        aria-pressed={heroType === t}
-                        onClick={() => {
-                          if (t === heroType) return;
-                          if (t === "image") {
-                            setHeroType("image");
-                            setHeroMediaUrl(
-                              isSupportedVideoUrl(heroMediaUrl)
-                                ? heroPosterUrl
-                                : heroMediaUrl
-                            );
-                          } else {
-                            setHeroType("video");
-                            if (!isSupportedVideoUrl(heroMediaUrl)) {
-                              setHeroMediaUrl("");
-                            }
-                          }
-                        }}
-                        className={`h-9 rounded-[6px] border px-4 text-[13px] font-medium transition-colors ${
-                          heroType === t
-                            ? "border-[var(--adm-primary)] bg-[var(--adm-primary)] text-white"
-                            : "border-[var(--adm-border-strong)] bg-[var(--adm-surface)] text-[var(--adm-text)] hover:bg-[var(--adm-surface-subtle)]"
-                        }`}
-                      >
-                        {t === "image" ? "Gambar" : "Video embed"}
-                      </button>
-                    ))}
-                  </div>
-                </Field>
-
-                {heroType === "image" ? (
-                  <ImageUploadField
-                    label="Media gambar hero"
-                    value={heroMediaUrl}
-                    onChange={(url) => {
-                      setHeroMediaUrl(url);
-                      setHeroPosterUrl(url);
-                    }}
-                    folder="hero"
-                  />
-                ) : (
-                  <>
-                    <Field
-                      label="Link video embed"
-                      error={
-                        heroMediaUrl && !isSupportedVideoUrl(heroMediaUrl)
-                          ? "URL ini belum dikenali sebagai sumber video yang didukung."
-                          : undefined
-                      }
-                      required
-                    >
-                      <Input
-                        type="text"
-                        required
-                        value={heroMediaUrl}
-                        onChange={(e) => setHeroMediaUrl(e.target.value)}
-                        placeholder="https://youtube.com/watch?v=... (YouTube / Vimeo / Drive / MP4)"
-                      />
-                    </Field>
-                    <ImageUploadField
-                      label="Gambar poster cadangan"
-                      value={heroPosterUrl}
-                      onChange={setHeroPosterUrl}
-                      folder="hero"
-                    />
-                  </>
-                )}
+                <div className="rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] p-3.5 text-[12.5px] leading-relaxed text-[var(--adm-text-muted)]">
+                  Media hero dikelola langsung lewat tautan Cloudinary di kode (video untuk Beranda dan gambar cover untuk Product). Form ini hanya mengatur teks hero.
+                </div>
 
                 <Field label="Headline utama" required>
                   <Input
@@ -553,23 +469,13 @@ export function SettingsPanels({
 
               {section === "hero" ? (
                 <div className="relative aspect-[16/10] overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[#092119] text-white">
-                  {heroType === "image" && heroMediaUrl ? (
-                    <Image
-                      src={heroMediaUrl}
-                      alt={heroHeadline}
-                      fill
-                      unoptimized
-                      className="object-cover opacity-55"
-                    />
-                  ) : heroPosterUrl ? (
-                    <Image
-                      src={heroPosterUrl}
-                      alt={heroHeadline}
-                      fill
-                      unoptimized
-                      className="object-cover opacity-55"
-                    />
-                  ) : null}
+                  <Image
+                    src={HERO_MEDIA.coverImageUrl}
+                    alt={heroHeadline}
+                    fill
+                    unoptimized
+                    className="object-cover opacity-55"
+                  />
                   <div className="relative z-10 flex h-full flex-col justify-end p-5">
                     <p className="font-serif text-[18px] font-semibold leading-snug">
                       {heroHeadline || "Headline hero"}

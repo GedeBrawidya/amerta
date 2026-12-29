@@ -1,3 +1,4 @@
+import { HERO_MEDIA } from "../brand";
 import type {
   AdminLogItem,
   FaqItem,
@@ -11,8 +12,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   tagline:
     "Undangan pernikahan digital yang tenang, berkelas, dan sepenuhnya milik Anda.",
   hero_type: "video",
-  hero_media_url: "/videos/hero-amerta.mp4",
-  hero_poster_url: "/images/hero-amerta.jpg",
+  hero_media_url: HERO_MEDIA.homeVideoUrl,
+  hero_poster_url: HERO_MEDIA.coverImageUrl,
   hero_headline: "Satu hari seumur hidup. Undangannya pantas sama istimewa.",
   hero_subheadline:
     "Koleksi undangan pernikahan digital bernuansa editorial & adat Nusantara. Siap dibagikan dalam 10 menit, aktif mulai 4 bulan, mulai Rp69rb.",
@@ -94,7 +95,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       },
       {
         "type": "video",
-        "url": "/videos/hero-amerta.mp4",
+        "url": HERO_MEDIA.homeVideoUrl,
         "alt": "Video highlight undangan Svara Editorial"
       }
     ],
@@ -521,7 +522,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
 export const DEFAULT_LOGS: AdminLogItem[] = [
   {
     id: "log-1",
-    actor_email: "system@byelve.id",
+    actor_email: "system@byelve.com",
     action: "SEED",
     entity_type: "system",
     entity_label: "Inisialisasi katalog awal Elve (7 desain, 4 review, 8 FAQ)",

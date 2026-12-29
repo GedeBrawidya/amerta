@@ -14,7 +14,7 @@ import {
 } from "next/font/google";
 import Script from "next/script";
 import type { CSSProperties } from "react";
-import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
+import { BRAND_LOGOS, BRAND_NAME, HERO_MEDIA } from "@/lib/brand";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import "./globals.css";
@@ -113,33 +113,26 @@ export async function generateMetadata(): Promise<Metadata> {
       "undangan adat bali",
       brandName,
     ],
-    icons: {
-      icon: BRAND_LOGOS.darkSquare,
-      shortcut: BRAND_LOGOS.darkSquare,
-      apple: BRAND_LOGOS.darkSquare,
-    },
     openGraph: {
       type: "website",
       locale: "id_ID",
       siteName: brandName,
       title,
       description,
-      images: settings.hero_poster_url
-        ? [
-            {
-              url: settings.hero_poster_url,
-              width: 1200,
-              height: 630,
-              alt: `${brandName} Digital Wedding Invitation`,
-            },
-          ]
-        : undefined,
+      images: [
+        {
+          url: HERO_MEDIA.coverImageUrl,
+          width: 1200,
+          height: 630,
+          alt: `${brandName} Digital Wedding Invitation`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: settings.hero_poster_url ? [settings.hero_poster_url] : undefined,
+      images: [HERO_MEDIA.coverImageUrl],
     },
   };
 }

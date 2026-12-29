@@ -53,7 +53,7 @@ async function DemoContent({
   const thirdPhoto = productImages[2] ?? coverPhoto;
   const videoUrl =
     product.media.find((m) => m.type === "video")?.url ??
-    "/videos/hero-amerta.mp4";
+    "https://res.cloudinary.com/w5v9ktd6/video/upload/v1796877085/gemini_generated_video_a6c23c35.mp4";
   const guestParam = Array.isArray(query.to) ? query.to[0] : query.to;
   const guestName = guestParam?.trim() || "Bapak/Ibu/Saudara/i";
 

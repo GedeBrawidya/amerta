@@ -103,7 +103,7 @@ async function ClientInvitationContent({
     "/images/catalog-amerta-signature.jpg";
 
   const coverPhoto = uploadedUrls[0] ?? fallbackCover;
-  const secondPhoto = uploadedUrls[1] ?? "/images/hero-amerta.jpg";
+  const secondPhoto = uploadedUrls[1] ?? "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798558306/cover_hero_elve.jpg";
   const initials = submission.client_label
     .split("&")
     .map((part) => part.trim().charAt(0).toUpperCase())

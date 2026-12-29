@@ -25,7 +25,7 @@ async function WelcomeDisplayContent({
     typeof submission.photos?.[0]?.url === "string" &&
     submission.photos[0].url.trim()
       ? submission.photos[0].url
-      : "/images/hero-amerta.jpg";
+      : "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798558306/cover_hero_elve.jpg";
 
   const operatorKey = deriveOperatorAccessKey(submission.id, submission.token);
 

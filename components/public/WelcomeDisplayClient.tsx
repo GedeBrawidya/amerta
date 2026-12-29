@@ -24,7 +24,7 @@ export function WelcomeDisplayClient({
   clientLabel,
   initialGuest,
   initialCheckinAt,
-  defaultPhotoUrl = "/images/hero-amerta.jpg",
+  defaultPhotoUrl = "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798558306/cover_hero_elve.jpg",
 }: WelcomeDisplayClientProps) {
   // Start in Idle (couple photo + name) unless a fresh check-in arrives
   const [activeGuest, setActiveGuest] = useState<ClientGuestItem | null>(

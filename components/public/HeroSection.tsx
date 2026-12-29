@@ -6,9 +6,9 @@ import { ArrowDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
-import { isSupportedVideoUrl, parseVideoUrl } from "@/lib/media";
+import { HERO_MEDIA } from "@/lib/brand";
 import type { SiteSettings } from "@/lib/types";
 import { getGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { useSmoothScroll } from "./SmoothScrollProvider";
@@ -28,31 +28,20 @@ export function HeroSection({ settings }: HeroSectionProps) {
   const containerRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [failedMediaUrl, setFailedMediaUrl] = useState<string | null>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
   const [headlineIndex, setHeadlineIndex] = useState(0);
-  const videoFailed = failedMediaUrl === settings.hero_media_url;
   const { scrollToId } = useSmoothScroll();
 
-  const parsedVideo = useMemo(() => {
-    if (
-      settings.hero_type !== "video" ||
-      !isSupportedVideoUrl(settings.hero_media_url)
-    ) return null;
-    return parseVideoUrl(settings.hero_media_url, {
-      autoplay: true,
-      muted: true,
-      loop: true,
-      controls: false,
-    });
-  }, [settings.hero_type, settings.hero_media_url]);
+  const videoSrc = HERO_MEDIA.homeVideoUrl;
+  const posterSrc = HERO_MEDIA.coverImageUrl;
 
   useEffect(() => {
     const el = videoRef.current;
-    if (el && settings.hero_type === "video") {
+    if (el) {
       el.load();
       el.play().catch(() => {});
     }
-  }, [settings.hero_type, settings.hero_media_url]);
+  }, [videoSrc]);
 
   useEffect(() => {
     const prefersReduced =
@@ -86,12 +75,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
     { scope: containerRef }
   );
 
-  const posterSrc =
-    settings.hero_poster_url ||
-    settings.hero_media_url ||
-    "/images/hero-amerta.jpg";
-  const showVideo =
-    settings.hero_type === "video" && parsedVideo !== null && !videoFailed;
+  const showVideo = !videoFailed;
   const waUrl = getGeneralWhatsAppUrl(settings);
 
   return (
@@ -104,43 +88,25 @@ export function HeroSection({ settings }: HeroSectionProps) {
       {/* Fullscreen Hero Media */}
       <div className="relative h-full w-full overflow-hidden bg-midnight">
         {showVideo ? (
-          parsedVideo.kind === "mp4" || parsedVideo.kind === "gdrive" ? (
-            <video
-              ref={videoRef}
-              src={
-                parsedVideo.kind === "gdrive"
-                  ? parsedVideo.directSrc
-                  : parsedVideo.src
-              }
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              poster={posterSrc}
-              onCanPlay={() => {
-                videoRef.current?.play().catch(() => {});
-              }}
-              onError={() => setFailedMediaUrl(settings.hero_media_url)}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <iframe
-              src={parsedVideo.embedUrl}
-              title="Video latar By Elve"
-              allow="autoplay; fullscreen; picture-in-picture"
-              onError={() => setFailedMediaUrl(settings.hero_media_url)}
-              className="pointer-events-none absolute left-1/2 top-1/2 h-[120vh] w-[177.78vh] min-h-full min-w-full -translate-x-1/2 -translate-y-1/2 border-0"
-            />
-          )
+          <video
+            ref={videoRef}
+            src={videoSrc}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            poster={posterSrc}
+            onCanPlay={() => {
+              videoRef.current?.play().catch(() => {});
+            }}
+            onError={() => setVideoFailed(true)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
         ) : (
           <Image
-            src={
-              settings.hero_type === "image"
-                ? settings.hero_media_url || posterSrc
-                : posterSrc
-            }
+            src={posterSrc}
             alt={settings.hero_headline}
             fill
             priority

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminLoginClient } from "@/components/admin/AdminLoginClient";
 import { getAdminSession } from "@/lib/auth/session";
-import { BRAND_LOGOS, BRAND_NAME } from "@/lib/brand";
+import { BRAND_LOGOS, BRAND_NAME, HERO_MEDIA } from "@/lib/brand";
 import { getPublicSiteBundle } from "@/lib/db/repository";
 import { isSupabaseConfigured } from "@/lib/db/supabase-server";
 
@@ -22,8 +22,7 @@ async function LoginContent({
     redirect("/gerbang-elve/panel");
   }
 
-  const heroImageUrl =
-    bundle.settings.hero_poster_url?.trim() || "/images/hero-amerta.jpg";
+  const heroImageUrl = HERO_MEDIA.coverImageUrl;
   return (
     <AdminLoginClient
       brandName={BRAND_NAME}

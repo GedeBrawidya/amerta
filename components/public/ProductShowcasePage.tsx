@@ -22,7 +22,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, HERO_MEDIA } from "@/lib/brand";
 import { trackAmertaEvent } from "@/lib/analytics";
 import { getEffectivePrice } from "@/lib/catalog-logic";
 import { parseVideoUrl } from "@/lib/media";
@@ -420,8 +420,7 @@ export function ProductShowcasePage({
       .slice(0, 4);
   }, [publishedProducts]);
 
-  const PRODUCT_HERO_VIDEO_URL =
-    "https://res.cloudinary.com/w5v9ktd6/video/upload/v1796877085/gemini_generated_video_a6c23c35.mp4";
+  const PRODUCT_HERO_VIDEO_URL = HERO_MEDIA.homeVideoUrl;
 
   const videoSource = useMemo(() => {
     return parseVideoUrl(PRODUCT_HERO_VIDEO_URL, {
@@ -430,7 +429,7 @@ export function ProductShowcasePage({
       loop: true,
       controls: false,
     });
-  }, []);
+  }, [PRODUCT_HERO_VIDEO_URL]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -459,7 +458,7 @@ export function ProductShowcasePage({
     { scope: rootRef }
   );
 
-  const posterSrc = settings.hero_poster_url || "/images/hero-amerta.jpg";
+  const posterSrc = HERO_MEDIA.coverImageUrl;
   const defaultVideoSrc =
     videoSource?.kind === "mp4"
       ? videoSource.src
@@ -506,49 +505,21 @@ export function ProductShowcasePage({
 
   return (
     <div ref={rootRef} className="bg-paper text-midnight">
-      {/* SECTION 1: FULL-BLEED HERO VIDEO WITH NOTCHED SHAPE & "SEE OUR PRODUCT" BUTTON */}
+      {/* SECTION 1: FULL-BLEED HERO IMAGE WITH NOTCHED SHAPE & "SEE OUR PRODUCT" BUTTON */}
       <section
         data-header-theme="dark"
-        aria-label="Video pengenalan produk Elve"
+        aria-label="Cover pengenalan produk Elve"
         className="relative flex h-[100dvh] min-h-[600px] w-full items-center justify-center overflow-hidden bg-midnight text-white"
       >
-        {/* Video / Poster Layer */}
-        {!videoFailed && videoSource ? (
-          videoSource.kind === "mp4" || videoSource.kind === "gdrive" ? (
-            <video
-              ref={videoRef}
-              src={
-                videoSource.kind === "mp4"
-                  ? videoSource.src
-                  : videoSource.directSrc
-              }
-              poster={posterSrc}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              onError={() => setVideoFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <iframe
-              src={videoSource.embedUrl}
-              title="Elve Product Showcase Video"
-              allow="autoplay; fullscreen; picture-in-picture"
-              className="pointer-events-none absolute inset-0 h-full w-full scale-[1.15] border-0 object-cover"
-            />
-          )
-        ) : (
-          <Image
-            src={posterSrc}
-            alt="Elve Product Showcase"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-          />
-        )}
+        {/* Hero Cover Image Layer */}
+        <Image
+          src={posterSrc}
+          alt="Elve Product Showcase"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
 
         {/* Atmospheric Overlay */}
         <div
@@ -1014,7 +985,7 @@ export function ProductShowcasePage({
                       <div className="flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                         <span className="font-mono text-[11px] text-ice/85">
-                          checkin.byelve.id/live
+                          checkin.byelve.com/live
                         </span>
                       </div>
                       <span className="rounded-full border border-ice/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ice">
@@ -1107,7 +1078,7 @@ export function ProductShowcasePage({
                         <span className="h-2.5 w-2.5 rounded-full bg-ice/20" />
                       </div>
                       <span className="truncate rounded-full border border-ice/15 bg-white/5 px-3 py-0.5 font-mono text-[10px] text-ice/80 sm:text-[11px]">
-                        byelve.id/studio
+                        byelve.com/studio
                       </span>
                       <span className="hidden rounded-full bg-accent px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white sm:inline-block">
                         Next.js
