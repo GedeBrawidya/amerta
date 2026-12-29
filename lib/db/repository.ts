@@ -44,6 +44,7 @@ import {
   type ReviewItem,
   type SiteSettings,
 } from "../types";
+import { ACTIVE_TEMPLATES } from "@/components/templates/core/template-registry";
 import { getDb, getPgClient } from "./client";
 import { mutateLocalStore, readLocalStore } from "./local-store";
 import {
@@ -1764,25 +1765,86 @@ function buildLast7DaysKeys(): string[] {
   return keys;
 }
 
+function resolveCanonicalAnalyticsProduct(
+  productId: string,
+  fallbackName: string | null,
+  productNameById: Map<string, string>
+): { product_id: string; product_name: string } | null {
+  const matchedTemplate = ACTIVE_TEMPLATES.find((tpl) =>
+    tpl.productIds.includes(productId)
+  );
+
+  let canonicalId = productId;
+  if (!productNameById.has(productId) && matchedTemplate) {
+    const existingAliasId = matchedTemplate.productIds.find((id) =>
+      productNameById.has(id)
+    );
+    canonicalId = existingAliasId ?? matchedTemplate.productIds[0] ?? productId;
+  }
+
+  const latestName =
+    productNameById.get(canonicalId) ??
+    matchedTemplate?.label ??
+    fallbackName?.trim() ??
+    "";
+
+  if (!latestName) return null;
+  return { product_id: canonicalId, product_name: latestName };
+}
+
+function mergeTopProducts(
+  rows: { product_id: string | null; product_name: string | null; count: number }[],
+  productNameById: Map<string, string>
+): { product_id: string; product_name: string; count: number }[] {
+  const merged = new Map<string, { product_id: string; product_name: string; count: number }>();
+
+  for (const row of rows) {
+    if (!row.product_id) continue;
+    const resolved = resolveCanonicalAnalyticsProduct(
+      row.product_id,
+      row.product_name,
+      productNameById
+    );
+    if (!resolved) continue;
+
+    const existing = merged.get(resolved.product_id);
+    if (existing) {
+      existing.count += row.count;
+      existing.product_name = resolved.product_name;
+    } else {
+      merged.set(resolved.product_id, {
+        product_id: resolved.product_id,
+        product_name: resolved.product_name,
+        count: row.count,
+      });
+    }
+  }
+
+  return [...merged.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+}
+
 export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
   const pg = getPgClient();
   const last7Keys = buildLast7DaysKeys();
   const currentMonthPrefix = last7Keys[last7Keys.length - 1].slice(0, 7);
 
   if (pg) {
-    const [eventCounts, topRows, dailyRows, monthlyTopRows] = await Promise.all([
+    const [eventCounts, topRows, dailyRows, monthlyTopRows, productRows] = await Promise.all([
       pg<{ event_name: string; count: number }[]>`
         SELECT event_name, COUNT(*)::int AS count
         FROM analytics_events
         GROUP BY event_name
       `,
       pg<{ product_id: string | null; product_name: string | null; count: number }[]>`
-        SELECT product_id, product_name, COUNT(*)::int AS count
+        SELECT product_id,
+               (ARRAY_AGG(product_name ORDER BY created_at DESC) FILTER (WHERE product_name IS NOT NULL))[1] AS product_name,
+               COUNT(*)::int AS count
         FROM analytics_events
-        WHERE product_id IS NOT NULL AND product_name IS NOT NULL
-        GROUP BY product_id, product_name
+        WHERE product_id IS NOT NULL
+        GROUP BY product_id
         ORDER BY COUNT(*) DESC
-        LIMIT 5
       `,
       pg<{ day: string; count: number }[]>`
         SELECT to_char((created_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS day,
@@ -1794,16 +1856,26 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
         ORDER BY day ASC
       `,
       pg<{ product_id: string | null; product_name: string | null; count: number }[]>`
-        SELECT product_id, product_name, COUNT(*)::int AS count
+        SELECT product_id,
+               (ARRAY_AGG(product_name ORDER BY created_at DESC) FILTER (WHERE product_name IS NOT NULL))[1] AS product_name,
+               COUNT(*)::int AS count
         FROM analytics_events
         WHERE product_id IS NOT NULL
-          AND product_name IS NOT NULL
           AND date_trunc('month', created_at AT TIME ZONE 'Asia/Jakarta') = date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')
-        GROUP BY product_id, product_name
+        GROUP BY product_id
         ORDER BY COUNT(*) DESC
-        LIMIT 5
+      `,
+      pg<{ id: string; nama: string }[]>`
+        SELECT id, nama FROM products
       `,
     ]);
+
+    const productNameById = new Map<string, string>();
+    for (const p of productRows) {
+      if (p.id && p.nama) {
+        productNameById.set(p.id, p.nama);
+      }
+    }
 
     let website_visits = 0;
     let wa_clicks = 0;
@@ -1819,15 +1891,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
       if (row.event_name === "catalog_filter") filter_uses = row.count;
     }
 
-    const top_products = topRows
-      .filter((r): r is { product_id: string; product_name: string; count: number } =>
-        Boolean(r.product_id && r.product_name)
-      )
-      .map((r) => ({
-        product_id: r.product_id,
-        product_name: r.product_name,
-        count: r.count,
-      }));
+    const top_products = mergeTopProducts(topRows, productNameById);
 
     const dailyMap = new Map<string, number>();
     for (const row of dailyRows) {
@@ -1839,15 +1903,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
       count: dailyMap.get(date) ?? 0,
     }));
 
-    const monthly_top_products = monthlyTopRows
-      .filter((r): r is { product_id: string; product_name: string; count: number } =>
-        Boolean(r.product_id && r.product_name)
-      )
-      .map((r) => ({
-        product_id: r.product_id,
-        product_name: r.product_name,
-        count: r.count,
-      }));
+    const monthly_top_products = mergeTopProducts(monthlyTopRows, productNameById);
 
     return {
       website_visits,
@@ -1863,6 +1919,12 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
 
   const store = await readLocalStore();
   const rows = store.analytics;
+  const productNameById = new Map<string, string>();
+  for (const p of store.products ?? []) {
+    if (p.id && p.nama) {
+      productNameById.set(p.id, p.nama);
+    }
+  }
 
   let website_visits = 0;
   let wa_clicks = 0;
@@ -1891,28 +1953,37 @@ export async function getAnalyticsSummary(): Promise<AnalyticsCounts> {
     if (row.event_name === "view_demo") demo_clicks++;
     if (row.event_name === "catalog_filter") filter_uses++;
 
-    if (row.product_id && row.product_name) {
-      const existing = productMap.get(row.product_id);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        productMap.set(row.product_id, {
-          product_id: row.product_id,
-          product_name: row.product_name,
-          count: 1,
-        });
-      }
-
-      if (rowDayKey && rowDayKey.startsWith(currentMonthPrefix)) {
-        const existingMonth = monthlyProductMap.get(row.product_id);
-        if (existingMonth) {
-          existingMonth.count += 1;
+    if (row.product_id) {
+      const resolved = resolveCanonicalAnalyticsProduct(
+        row.product_id,
+        row.product_name,
+        productNameById
+      );
+      if (resolved) {
+        const existing = productMap.get(resolved.product_id);
+        if (existing) {
+          existing.count += 1;
+          existing.product_name = resolved.product_name;
         } else {
-          monthlyProductMap.set(row.product_id, {
-            product_id: row.product_id,
-            product_name: row.product_name,
+          productMap.set(resolved.product_id, {
+            product_id: resolved.product_id,
+            product_name: resolved.product_name,
             count: 1,
           });
+        }
+
+        if (rowDayKey && rowDayKey.startsWith(currentMonthPrefix)) {
+          const existingMonth = monthlyProductMap.get(resolved.product_id);
+          if (existingMonth) {
+            existingMonth.count += 1;
+            existingMonth.product_name = resolved.product_name;
+          } else {
+            monthlyProductMap.set(resolved.product_id, {
+              product_id: resolved.product_id,
+              product_name: resolved.product_name,
+              count: 1,
+            });
+          }
         }
       }
     }
@@ -2182,12 +2253,15 @@ export async function submitClientDataByToken(
     const idx = store.client_submissions.findIndex((c) => c.token === token);
     if (idx < 0) return { submission: null };
     const existing = store.client_submissions[idx];
-    const revisionsAllowed = existing.revisions_allowed ?? 1;
     const revisionsUsed = existing.revisions_used ?? 0;
     const isResubmission = existing.status === "submitted";
     const isUnlocked = Boolean(existing.is_unlocked);
+    const hasPublishedUrl = Boolean(
+      existing.published_url || existing.client_slug
+    );
 
-    if (isResubmission && !isUnlocked && revisionsUsed >= revisionsAllowed) {
+    // Bebas revisi selama URL undangan final belum dibuat; setelah URL final ada, otomatis terkunci kecuali di-unlock admin
+    if (hasPublishedUrl && !isUnlocked) {
       return { submission: existing, limitReached: true };
     }
 

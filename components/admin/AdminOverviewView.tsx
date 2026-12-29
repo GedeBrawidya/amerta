@@ -216,14 +216,18 @@ export function AdminOverviewView({
     chartData.length > 0 ? Math.round(total7DaysVisits / chartData.length) : 0;
 
   const monthlyTopProducts = useMemo(() => {
-    if (
+    const source =
       analytics.monthly_top_products &&
       analytics.monthly_top_products.length > 0
-    ) {
-      return analytics.monthly_top_products;
-    }
-    return analytics.top_products;
-  }, [analytics.monthly_top_products, analytics.top_products]);
+        ? analytics.monthly_top_products
+        : analytics.top_products;
+
+    const productNameById = new Map(products.map((p) => [p.id, p.nama]));
+    return source.map((tp) => ({
+      ...tp,
+      product_name: productNameById.get(tp.product_id) ?? tp.product_name,
+    }));
+  }, [analytics.monthly_top_products, analytics.top_products, products]);
 
   const isMonthlyScoped = Boolean(
     analytics.monthly_top_products && analytics.monthly_top_products.length > 0
