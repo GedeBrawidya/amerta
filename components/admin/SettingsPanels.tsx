@@ -228,7 +228,7 @@ export function SettingsPanels({
             {section === "hero" ? (
               <>
                 <div className="rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)] p-3.5 text-[12.5px] leading-relaxed text-[var(--adm-text-muted)]">
-                  Media hero dikelola langsung lewat tautan Cloudinary di kode (video untuk Beranda dan gambar cover untuk Product). Form ini hanya mengatur teks hero.
+                  Media hero dikelola langsung lewat tautan gambar cover Cloudinary di kode (Beranda & Product). Form ini hanya mengatur teks hero.
                 </div>
 
                 <Field label="Headline utama" required>

@@ -26,22 +26,10 @@ const ROTATING_HEADLINES = [
 
 export function HeroSection({ settings }: HeroSectionProps) {
   const containerRef = useRef<HTMLElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  const [videoFailed, setVideoFailed] = useState(false);
   const [headlineIndex, setHeadlineIndex] = useState(0);
   const { scrollToId } = useSmoothScroll();
 
-  const videoSrc = HERO_MEDIA.homeVideoUrl;
-  const posterSrc = HERO_MEDIA.coverImageUrl;
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (el) {
-      el.load();
-      el.play().catch(() => {});
-    }
-  }, [videoSrc]);
+  const coverSrc = HERO_MEDIA.coverImageUrl;
 
   useEffect(() => {
     const prefersReduced =
@@ -75,7 +63,6 @@ export function HeroSection({ settings }: HeroSectionProps) {
     { scope: containerRef }
   );
 
-  const showVideo = !videoFailed;
   const waUrl = getGeneralWhatsAppUrl(settings);
 
   return (
@@ -85,35 +72,16 @@ export function HeroSection({ settings }: HeroSectionProps) {
       aria-label="Halaman utama By Elve"
       className="relative flex h-[100dvh] min-h-[600px] w-full items-center justify-center overflow-hidden bg-midnight text-white"
     >
-      {/* Fullscreen Hero Media */}
+      {/* Fullscreen Hero Cover Image */}
       <div className="relative h-full w-full overflow-hidden bg-midnight">
-        {showVideo ? (
-          <video
-            ref={videoRef}
-            src={videoSrc}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            poster={posterSrc}
-            onCanPlay={() => {
-              videoRef.current?.play().catch(() => {});
-            }}
-            onError={() => setVideoFailed(true)}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <Image
-            src={posterSrc}
-            alt={settings.hero_headline}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center"
-          />
-        )}
+        <Image
+          src={coverSrc}
+          alt={settings.hero_headline}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
 
         {/* Full-size Opacity Scrim Box matching Hero Frame */}
         <div
