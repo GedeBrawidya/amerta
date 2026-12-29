@@ -28,7 +28,7 @@ export function constantTimeEquals(a: string, b: string): boolean {
 }
 
 function getLocalAdminCredentials(): { email: string; password: string } | null {
-  const email = process.env.ADMIN_EMAIL || "admin@byelve.id";
+  const email = process.env.ADMIN_EMAIL || "admin@byelve.com";
   const envPassword = process.env.ADMIN_PASSWORD;
   if (envPassword) {
     return { email, password: envPassword };

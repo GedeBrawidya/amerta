@@ -219,7 +219,7 @@ export function AdminLoginClient({
                     inputMode="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@byelve.id"
+                    placeholder="admin@byelve.com"
                     aria-invalid={Boolean(state && !state.ok)}
                     className="login-dark-input min-h-[48px] w-full rounded-full border border-ice/25 bg-[#132f25] pr-4 pl-11 text-base text-white placeholder:text-ice/45 transition focus:border-accent focus:bg-[#173a2e] focus:outline-none focus:ring-2 focus:ring-accent/35 md:text-sm"
                   />
@@ -321,7 +321,7 @@ export function AdminLoginClient({
               {!supabaseConfigured && isDev ? (
                 <div className="rounded-2xl border border-ice/15 bg-white/[0.04] px-4 py-2.5 text-[11px] leading-relaxed text-ice/75">
                   Mode Dev Lokal ·{" "}
-                  <code className="text-white">admin@byelve.id</code> /{" "}
+                  <code className="text-white">admin@byelve.com</code> /{" "}
                   <code className="text-white">elve2026</code>
                 </div>
               ) : null}
@@ -347,7 +347,7 @@ export function AdminLoginClient({
                     inputMode="email"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
-                    placeholder="admin@byelve.id"
+                    placeholder="admin@byelve.com"
                     className="login-dark-input min-h-[48px] w-full rounded-full border border-ice/25 bg-[#132f25] pr-4 pl-11 text-base text-white placeholder:text-ice/45 transition focus:border-accent focus:bg-[#173a2e] focus:outline-none focus:ring-2 focus:ring-accent/35 md:text-sm"
                   />
                 </div>

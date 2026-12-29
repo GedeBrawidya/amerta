@@ -250,7 +250,7 @@ async function main() {
     const guestInvite = renderWaInviteMessage(DEFAULT_WA_INVITE_TEMPLATE, {
       guestName: "Bapak Hendra & Ibu Sari",
       coupleLabel: "Raka & Nadia",
-      invitationUrl: "https://byelve.id/raka-nadia?p=tok123",
+      invitationUrl: "https://byelve.com/raka-nadia?p=tok123",
     });
     assert.ok(guestInvite.includes("Bapak Hendra & Ibu Sari"));
     assert.ok(guestInvite.includes("Raka & Nadia"));

@@ -3,7 +3,7 @@ import { getPublicSiteBundle } from "@/lib/db/repository";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://byelve.id"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://byelve.com"
   ).replace(/\/+$/, "");
 
   const { products, referenceTime } = await getPublicSiteBundle();
