@@ -97,7 +97,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = settings.hero_subheadline || settings.tagline;
 
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://byelve.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.byelve.com"
   ).replace(/\/+$/, "");
 
   return {
@@ -151,7 +151,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   } as CSSProperties;
 
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://byelve.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.byelve.com"
   ).replace(/\/+$/, "");
   const jsonLd = [
     {

@@ -173,7 +173,7 @@ export async function requestPasswordResetAction(
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
   const fallbackOrigin =
     process.env.NODE_ENV === "production"
-      ? "https://byelve.com"
+      ? "https://www.byelve.com"
       : `http://${hdrs.get("host") || "localhost:3000"}`;
   const result = await sendAdminPasswordReset(
     emailCheck.data,

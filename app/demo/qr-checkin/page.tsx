@@ -8,6 +8,23 @@ export const metadata: Metadata = {
   title: "Live Demo Paket QR Check-In Tamu",
   description:
     "Coba langsung sistem QR Check-In tamu pernikahan digital Elve: generate QR otomatis, scan kamera HP, buku tamu real-time, dan export laporan Excel.",
+  alternates: {
+    canonical: "/demo/qr-checkin",
+  },
+  openGraph: {
+    title: "Live Demo Paket QR Check-In Tamu | Elve",
+    description:
+      "Coba langsung sistem QR Check-In tamu pernikahan digital Elve: generate QR otomatis, scan kamera HP, buku tamu real-time, dan export laporan Excel.",
+    url: "/demo/qr-checkin",
+    type: "website",
+    locale: "id_ID",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Live Demo Paket QR Check-In Tamu | Elve",
+    description:
+      "Coba langsung sistem QR Check-In tamu pernikahan digital Elve: generate QR otomatis, scan kamera HP, buku tamu real-time, dan export laporan Excel.",
+  },
 };
 
 export default async function QrCheckInDemoPage() {
