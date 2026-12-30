@@ -73,9 +73,77 @@ export default async function HomePage() {
     await getPublicSiteBundle();
 
   const templateCount = products.filter((p) => p.status === "published").length;
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.byelve.com"
+  ).replace(/\/+$/, "");
+
+  const lowestPrice = products.reduce<number | null>((min, p) => {
+    const val = typeof p.harga === "number" && p.harga > 0 ? p.harga : null;
+    if (val === null) return min;
+    return min === null ? val : Math.min(min, val);
+  }, null);
+
+  const highestPrice = products.reduce<number | null>((max, p) => {
+    const val = typeof p.harga === "number" && p.harga > 0 ? p.harga : null;
+    if (val === null) return max;
+    return max === null ? val : Math.max(max, val);
+  }, null);
+
+  const homeJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: "Jasa Undangan Pernikahan Digital & Adat Nusantara",
+      serviceType: "Digital Wedding Invitation",
+      provider: {
+        "@type": "Organization",
+        name: "Elve",
+        url: siteUrl,
+      },
+      areaServed: {
+        "@type": "Country",
+        name: "Indonesia",
+      },
+      description:
+        settings.hero_subheadline ||
+        "Koleksi undangan pernikahan digital, undangan nikah online, dan undangan adat Nusantara.",
+      ...(lowestPrice !== null
+        ? {
+            offers: {
+              "@type": "AggregateOffer",
+              priceCurrency: "IDR",
+              lowPrice: lowestPrice,
+              highPrice: highestPrice ?? lowestPrice,
+              offerCount: templateCount,
+              url: `${siteUrl}/catalog`,
+            },
+          }
+        : {}),
+    },
+    ...(faqs.length > 0
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faqs.map((faq) => ({
+              "@type": "Question",
+              name: faq.pertanyaan,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: faq.jawaban,
+              },
+            })),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       <HeroSection settings={settings} />
       <Suspense
         fallback={

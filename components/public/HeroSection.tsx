@@ -120,6 +120,11 @@ export function HeroSection({ settings }: HeroSectionProps) {
             >
               By Elve
             </motion.span>
+            <span className="sr-only">
+              {" "}
+              — Jasa Undangan Pernikahan Digital, Undangan Nikah Online &amp;
+              Undangan Adat Nusantara
+            </span>
           </h1>
 
           {/* Rotating Wedding Subheadline Centered Visually Between Title & Buttons */}

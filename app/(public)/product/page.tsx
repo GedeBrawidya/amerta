@@ -30,13 +30,36 @@ async function ProductPageContent() {
   const [{ settings, products, referenceTime }, portfolios] =
     await Promise.all([getPublicSiteBundle(), getPortfolioItems()]);
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.byelve.com"
+  ).replace(/\/+$/, "");
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Beranda", item: `${siteUrl}/` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Produk",
+        item: `${siteUrl}/product`,
+      },
+    ],
+  };
+
   return (
-    <ProductShowcasePage
-      settings={settings}
-      products={products}
-      portfolios={portfolios}
-      referenceTime={referenceTime}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <ProductShowcasePage
+        settings={settings}
+        products={products}
+        portfolios={portfolios}
+        referenceTime={referenceTime}
+      />
+    </>
   );
 }
 

@@ -93,8 +93,10 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublicSiteBundle();
   const brandName = BRAND_NAME;
-  const title = `${brandName} — Jasa Undangan Pernikahan Digital`;
-  const description = settings.hero_subheadline || settings.tagline;
+  const title = `${brandName} — Jasa Undangan Pernikahan Digital & Adat Nusantara`;
+  const description =
+    settings.hero_subheadline ||
+    "Jasa undangan pernikahan digital, undangan nikah online, dan undangan adat Nusantara (Jawa, Bali, modern). Siap dibagikan dalam 10 menit, mulai Rp69rb.";
 
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.byelve.com"
@@ -111,13 +113,35 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description,
     keywords: [
+      "jasa undangan digital",
+      "undangan digital",
+      "undangan nikah",
       "undangan pernikahan digital",
-      "wedding invitation digital",
-      "undangan online",
+      "undangan pernikahan online",
+      "undangan adat",
       "undangan adat jawa",
       "undangan adat bali",
+      "undangan adat nusantara",
+      "wedding invitations",
+      "digital wedding invitation",
+      "website undangan pernikahan",
+      "buku tamu digital",
+      "qr check in pernikahan",
+      "by elve",
+      "byelve",
       brandName,
     ],
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     openGraph: {
       type: "website",
       locale: "id_ID",
@@ -158,8 +182,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: BRAND_NAME,
+      alternateName: ["By Elve", "byelve", "Elve Undangan Digital"],
       url: siteUrl,
       logo: `${siteUrl}/icon.png`,
+      description:
+        "Jasa pembuatan undangan pernikahan digital, undangan nikah online, dan undangan adat Nusantara.",
       sameAs: settings.instagram_url?.trim() ? [settings.instagram_url.trim()] : [],
       contactPoint: settings.whatsapp_number
         ? {
@@ -167,7 +194,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             telephone: `+${settings.whatsapp_number.replace(/\D/g, "")}`,
             contactType: "customer service",
             areaServed: "ID",
-            availableLanguage: "Indonesian",
+            availableLanguage: ["Indonesian", "English"],
           }
         : undefined,
     },
@@ -175,6 +202,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: BRAND_NAME,
+      alternateName: ["By Elve", "byelve"],
       url: siteUrl,
       inLanguage: "id-ID",
       description: settings.hero_subheadline || settings.tagline,

@@ -28,6 +28,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.85,
     },
+    {
+      url: `${siteUrl}/demo/qr-checkin`,
+      lastModified: lastMod,
+      changeFrequency: "monthly",
+      priority: 0.75,
+    },
+    {
+      url: `${siteUrl}/demo/dashboard-tamu-pro`,
+      lastModified: lastMod,
+      changeFrequency: "monthly",
+      priority: 0.75,
+    },
   ];
 
   const demoRoutes: MetadataRoute.Sitemap = products.map((product) => ({

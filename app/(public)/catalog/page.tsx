@@ -5,25 +5,25 @@ import { getPublicSiteBundle } from "@/lib/db/repository";
 import { PRODUCT_STYLES, type ProductStyle } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: "Katalog Desain Undangan Digital",
+  title: "Katalog Template Undangan Pernikahan Digital & Adat",
   description:
-    "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+    "Jelajahi koleksi template undangan digital, undangan nikah online, dan undangan adat Nusantara (Jawa, Bali, Botanical, Luxury & Clean) dari Elve.",
   alternates: {
     canonical: "/catalog",
   },
   openGraph: {
-    title: "Katalog Desain Undangan Digital | Elve",
+    title: "Katalog Template Undangan Pernikahan Digital & Adat | Elve",
     description:
-      "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+      "Jelajahi koleksi template undangan digital, undangan nikah online, dan undangan adat Nusantara (Jawa, Bali, Botanical, Luxury & Clean) dari Elve.",
     url: "/catalog",
     type: "website",
     locale: "id_ID",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Katalog Desain Undangan Digital | Elve",
+    title: "Katalog Template Undangan Pernikahan Digital & Adat | Elve",
     description:
-      "Jelajahi seluruh koleksi desain undangan pernikahan digital Elve: Luxury, Clean, Adat Jawa, Adat Bali, dan Custom.",
+      "Jelajahi koleksi template undangan digital, undangan nikah online, dan undangan adat Nusantara (Jawa, Bali, Botanical, Luxury & Clean) dari Elve.",
   },
 };
 
@@ -54,17 +54,40 @@ async function CatalogContent({
   const initialCategory =
     rawTab === "guestbook" ? "guestbook" : "invitations";
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.byelve.com"
+  ).replace(/\/+$/, "");
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Beranda", item: `${siteUrl}/` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Katalog Undangan Digital",
+        item: `${siteUrl}/catalog`,
+      },
+    ],
+  };
+
   return (
-    <FullCatalogSection
-      key={`${initialCategory}-${initialStyles.join(",") || "all"}`}
-      products={products}
-      catalogStyles={availableStyles}
-      settings={settings}
-      referenceTime={referenceTime}
-      initialStyles={initialStyles}
-      initialCategory={initialCategory}
-      isStandalonePage
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <FullCatalogSection
+        key={`${initialCategory}-${initialStyles.join(",") || "all"}`}
+        products={products}
+        catalogStyles={availableStyles}
+        settings={settings}
+        referenceTime={referenceTime}
+        initialStyles={initialStyles}
+        initialCategory={initialCategory}
+        isStandalonePage
+      />
+    </>
   );
 }
 
