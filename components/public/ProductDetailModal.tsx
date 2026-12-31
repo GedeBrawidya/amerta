@@ -24,7 +24,9 @@ import {
 import {
   getTemplatePreviewImage,
   hasTemplatePreview,
+  isMissingProductImage,
 } from "@/lib/template-previews";
+import { ElveLogoPlaceholder } from "./ElveLogoPlaceholder";
 import type { Product, PromoCoupon, SiteSettings } from "@/lib/types";
 import {
   buildWhatsAppUrl,
@@ -231,22 +233,22 @@ export function ProductDetailModal({
                     <div className="rounded-t-[14px] border border-white/20 bg-[#101815] p-2 shadow-[0_34px_75px_-16px_rgba(0,0,0,0.8)] sm:rounded-t-[16px] sm:p-2.5">
                       <div className="mx-auto mb-1.5 h-1.5 w-1.5 rounded-full bg-white/20" />
                       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] bg-[#092119]">
-                        <Image
-                          src={
-                            hasTemplatePreview(product.slug)
-                              ? getTemplatePreviewImage(
-                                  product.slug,
-                                  "desktop",
-                                  "/images/catalog-ivory-clean.jpg"
-                                )
-                              : activeMedia?.url ||
-                                "/images/catalog-ivory-clean.jpg"
-                          }
-                          alt={`${product.nama} tampilan desktop`}
-                          fill
-                          sizes="(max-width: 1024px) 80vw, 560px"
-                          className="object-cover object-top"
-                        />
+                        {(() => {
+                          const desktopUrl = hasTemplatePreview(product.slug)
+                            ? getTemplatePreviewImage(product.slug, "desktop", "")
+                            : activeMedia?.url || "";
+                          return isMissingProductImage(desktopUrl) ? (
+                            <ElveLogoPlaceholder variant="dark" label="Preview segera hadir" />
+                          ) : (
+                            <Image
+                              src={desktopUrl}
+                              alt={`${product.nama} tampilan desktop`}
+                              fill
+                              sizes="(max-width: 1024px) 80vw, 560px"
+                              className="object-cover object-top"
+                            />
+                          );
+                        })()}
                       </div>
                     </div>
                     {/* Metallic Laptop Base */}
@@ -259,22 +261,22 @@ export function ProductDetailModal({
                   <div className="absolute right-0 bottom-0 z-20 w-[28%] min-w-[92px] max-w-[168px] -rotate-1 rounded-[20px] border-[3px] border-[#d6d1c8]/80 bg-[#0d1412] p-1 shadow-[0_30px_60px_-12px_rgba(0,0,0,0.88)] sm:rounded-[26px] sm:p-1.5">
                     <div className="mx-auto mb-1 h-1.5 w-8 rounded-full bg-black/80 sm:mb-1.5 sm:w-10" />
                     <div className="relative aspect-[390/844] w-full overflow-hidden rounded-[15px] bg-[#092119] sm:rounded-[19px]">
-                      <Image
-                        src={
-                          hasTemplatePreview(product.slug)
-                            ? getTemplatePreviewImage(
-                                product.slug,
-                                "mobile",
-                                "/images/catalog-ivory-clean.jpg"
-                              )
-                            : activeMedia?.url ||
-                              "/images/catalog-ivory-clean.jpg"
-                        }
-                        alt={`${product.nama} tampilan mobile`}
-                        fill
-                        sizes="180px"
-                        className="object-cover object-top"
-                      />
+                      {(() => {
+                        const mobileUrl = hasTemplatePreview(product.slug)
+                          ? getTemplatePreviewImage(product.slug, "mobile", "")
+                          : activeMedia?.url || "";
+                        return isMissingProductImage(mobileUrl) ? (
+                          <ElveLogoPlaceholder variant="dark" compact />
+                        ) : (
+                          <Image
+                            src={mobileUrl}
+                            alt={`${product.nama} tampilan mobile`}
+                            fill
+                            sizes="180px"
+                            className="object-cover object-top"
+                          />
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>

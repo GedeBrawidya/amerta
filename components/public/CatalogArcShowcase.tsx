@@ -13,7 +13,9 @@ import {
 import {
   getTemplatePreviewImage,
   hasTemplatePreview,
+  isMissingProductImage,
 } from "@/lib/template-previews";
+import { ElveLogoPlaceholder } from "./ElveLogoPlaceholder";
 import type { Product, ProductStyle } from "@/lib/types";
 import { formatRupiah } from "@/lib/whatsapp";
 
@@ -266,15 +268,16 @@ export function CatalogArcShowcase({
             const layoutId = `catalog-card-arc-${product.id}-${slotIndex}`;
             const promoActive = isProductPromoActive(product, referenceTime);
             const effectivePrice = getEffectivePrice(product, referenceTime);
-            const fallbackImage =
-              product.media.find((m) => m.type === "image")?.url ??
-              "/images/catalog-ivory-clean.jpg";
+            const rawFallbackImage =
+              product.media.find((m) => m.type === "image")?.url ?? "";
             const hasAutoPreview = hasTemplatePreview(product.slug);
             const primaryImage = getTemplatePreviewImage(
               product.slug,
               "mobile",
-              fallbackImage
+              rawFallbackImage
             );
+            const showPlaceholder =
+              !hasAutoPreview && isMissingProductImage(primaryImage);
             const autoBadge = autoBadges.get(product.id);
             const badgeLabel =
               autoBadge?.label ??
@@ -339,7 +342,12 @@ export function CatalogArcShowcase({
                 />
                 {/* Photo Frame 4:5 (framed full-preview when auto-captured -> zero crop) */}
                 <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-paper-alt">
-                  {hasAutoPreview ? (
+                  {showPlaceholder ? (
+                    <ElveLogoPlaceholder
+                      variant="light"
+                      label="Preview segera hadir"
+                    />
+                  ) : hasAutoPreview ? (
                     <>
                       <Image
                         src={primaryImage}

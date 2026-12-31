@@ -38,6 +38,7 @@ yarn-error.log*
 /data/*.json
 /backups/
 /public/uploads/
+/public/images/previews/
 
 # vercel
 .vercel

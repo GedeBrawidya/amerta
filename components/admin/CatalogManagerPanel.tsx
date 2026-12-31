@@ -41,7 +41,9 @@ import { formatRupiah } from "@/lib/whatsapp";
 import {
   getTemplatePreviewImage,
   hasTemplatePreview,
+  isMissingProductImage,
 } from "@/lib/template-previews";
+import { ElveLogoPlaceholder } from "@/components/public/ElveLogoPlaceholder";
 import {
   ActionMenu,
   Badge,
@@ -124,9 +126,7 @@ function productToDraft(p: Product): ProductDraftForm {
     featured_promo: p.featured_promo,
     jumlah_terjual: String(p.jumlah_terjual),
     override_best_seller: p.override_best_seller,
-    media: p.media.length
-      ? p.media
-      : [{ type: "image", url: "/images/catalog-ivory-clean.jpg" }],
+    media: p.media.length ? p.media : [{ type: "image", url: "" }],
     deskripsi: p.deskripsi,
     fitur: p.fitur.length ? p.fitur : getInvitationPackageFeatures(packageId),
     link_demo: p.link_demo === "/demo/" ? `/demo/${p.slug}` : p.link_demo,
@@ -1049,19 +1049,28 @@ export function CatalogManagerPanel({
                 {previewMode === "card" ? (
                   <div className="mx-auto max-w-[260px] overflow-hidden rounded-[8px] border border-[var(--adm-border)] bg-[var(--adm-surface)]">
                     <div className="relative aspect-[4/5] w-full bg-[#092119]">
-                      <Image
-                        src={getTemplatePreviewImage(
+                      {(() => {
+                        const previewUrl = getTemplatePreviewImage(
                           draft.slug,
                           "mobile",
-                          draft.media.find((m) => m.type === "image")?.url ||
-                            "/images/catalog-ivory-clean.jpg"
-                        )}
-                        alt={draft.nama || "Preview"}
-                        fill
-                        unoptimized
-                        sizes="260px"
-                        className="object-cover"
-                      />
+                          draft.media.find((m) => m.type === "image")?.url || ""
+                        );
+                        return isMissingProductImage(previewUrl) ? (
+                          <ElveLogoPlaceholder
+                            variant="dark"
+                            label="Preview segera hadir"
+                          />
+                        ) : (
+                          <Image
+                            src={previewUrl}
+                            alt={draft.nama || "Preview"}
+                            fill
+                            unoptimized
+                            sizes="260px"
+                            className="object-cover"
+                          />
+                        );
+                      })()}
                       {draft.promo_aktif ? (
                         <span className="absolute top-3 left-3 rounded-[6px] bg-[var(--adm-accent-gold)] px-2 py-0.5 text-[12px] font-medium text-white">
                           {draft.label_promo || "Promo"}
@@ -1350,9 +1359,9 @@ export function CatalogManagerPanel({
               const thumb = getTemplatePreviewImage(
                 item.slug,
                 "mobile",
-                item.media.find((m) => m.type === "image")?.url ??
-                  "/images/catalog-ivory-clean.jpg"
+                item.media.find((m) => m.type === "image")?.url ?? ""
               );
+              const thumbMissing = isMissingProductImage(thumb);
 
               // Maximum 2 badges per row
               const secondaryBadge = !hasTemplate ? (
@@ -1369,15 +1378,19 @@ export function CatalogManagerPanel({
                   className="transition-colors hover:bg-[var(--adm-surface-subtle)]/60"
                 >
                   <Td>
-                    <div className="relative h-12 w-10 overflow-hidden rounded-[4px] border border-[var(--adm-border)] bg-[var(--adm-surface-subtle)]">
-                      <Image
-                        src={thumb}
-                        alt={item.nama}
-                        fill
-                        unoptimized
-                        sizes="40px"
-                        className="object-cover"
-                      />
+                    <div className="relative h-12 w-10 overflow-hidden rounded-[4px] border border-[var(--adm-border)] bg-[#092119]">
+                      {thumbMissing ? (
+                        <ElveLogoPlaceholder variant="dark" compact className="!p-1" />
+                      ) : (
+                        <Image
+                          src={thumb}
+                          alt={item.nama}
+                          fill
+                          unoptimized
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      )}
                     </div>
                   </Td>
                   <Td className="max-w-[260px]">

@@ -21,7 +21,11 @@ import {
   isProductPromoActive,
 } from "@/lib/catalog-logic";
 import { computeCouponDiscountedPrice } from "@/lib/promo-coupon";
-import { getTemplatePreviewImage } from "@/lib/template-previews";
+import {
+  getTemplatePreviewImage,
+  isMissingProductImage,
+} from "@/lib/template-previews";
+import { ElveLogoPlaceholder } from "./ElveLogoPlaceholder";
 import type {
   FeaturedProductEntry,
   Product,
@@ -282,8 +286,7 @@ export function CatalogShowcaseSection({
                 ? couponResult.finalPrice
                 : baseEffectivePrice;
               const fallbackPrimary =
-                product.media.find((m) => m.type === "image")?.url ??
-                "/images/catalog-ivory-clean.jpg";
+                product.media.find((m) => m.type === "image")?.url ?? "";
               const fallbackSecondary =
                 product.media.filter((m) => m.type === "image")[1]?.url ??
                 fallbackPrimary;
@@ -297,6 +300,8 @@ export function CatalogShowcaseSection({
                 "desktop",
                 fallbackSecondary
               );
+              const primaryMissing = isMissingProductImage(primaryImage);
+              const secondaryMissing = isMissingProductImage(secondaryImage);
               const waUrl =
                 couponResult.eligible && appliedCoupon
                   ? buildWhatsAppUrl(
@@ -345,13 +350,17 @@ export function CatalogShowcaseSection({
                           <span className="h-2 w-2 rounded-full bg-ice/20" />
                         </div>
                         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-midnight">
-                          <Image
-                            src={secondaryImage}
-                            alt={`${product.nama} tampilan desktop`}
-                            fill
-                            sizes="(max-width: 1280px) 55vw, 600px"
-                            className="object-cover"
-                          />
+                          {secondaryMissing ? (
+                            <ElveLogoPlaceholder variant="dark" label="Preview segera hadir" />
+                          ) : (
+                            <Image
+                              src={secondaryImage}
+                              alt={`${product.nama} tampilan desktop`}
+                              fill
+                              sizes="(max-width: 1280px) 55vw, 600px"
+                              className="object-cover"
+                            />
+                          )}
                         </div>
                       </div>
                       {/* Laptop Base */}
@@ -364,13 +373,17 @@ export function CatalogShowcaseSection({
                     <div className="absolute right-0 bottom-0 z-20 w-[30%] max-w-[178px] rounded-[24px] border-[3px] border-ice/40 bg-midnight p-1.5 shadow-[0_26px_54px_rgba(6,12,17,0.82)]">
                       <div className="mx-auto mb-1.5 h-1.5 w-10 rounded-full bg-black/75" />
                       <div className="relative aspect-[390/844] w-full overflow-hidden rounded-[17px] bg-midnight">
-                        <Image
-                          src={primaryImage}
-                          alt={`${product.nama} tampilan mobile`}
-                          fill
-                          sizes="190px"
-                          className="object-cover object-top"
-                        />
+                        {primaryMissing ? (
+                          <ElveLogoPlaceholder variant="dark" compact />
+                        ) : (
+                          <Image
+                            src={primaryImage}
+                            alt={`${product.nama} tampilan mobile`}
+                            fill
+                            sizes="190px"
+                            className="object-cover object-top"
+                          />
+                        )}
                       </div>
                     </div>
                   </div>

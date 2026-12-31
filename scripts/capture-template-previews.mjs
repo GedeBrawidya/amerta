@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -5,6 +6,108 @@ import sharp from "sharp";
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 const OUTPUT_DIR = path.join(ROOT_DIR, "public", "images", "previews");
 const MANIFEST_PATH = path.join(ROOT_DIR, "lib", "template-previews.json");
+
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  const content = fs.readFileSync(filePath, "utf8");
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadEnvFile(path.join(ROOT_DIR, ".env"));
+loadEnvFile(path.join(ROOT_DIR, ".env.local"));
+
+function getCloudinaryConfig() {
+  const cloudinaryUrl = process.env.CLOUDINARY_URL?.trim();
+  if (cloudinaryUrl) {
+    try {
+      const parsed = new URL(cloudinaryUrl);
+      if (
+        parsed.protocol === "cloudinary:" &&
+        parsed.username &&
+        parsed.password &&
+        parsed.hostname
+      ) {
+        return {
+          cloudName: parsed.hostname,
+          apiKey: decodeURIComponent(parsed.username),
+          apiSecret: decodeURIComponent(parsed.password),
+        };
+      }
+    } catch {
+      // fall through
+    }
+  }
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (cloudName && apiKey && apiSecret) {
+    return { cloudName, apiKey, apiSecret };
+  }
+  return null;
+}
+
+async function uploadPreviewToCloudinary(slug, variant, buffer) {
+  const config = getCloudinaryConfig();
+  if (!config) return null;
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = "elve/previews";
+  const publicId = `${slug}-${variant}`;
+  const overwrite = "true";
+
+  // Params must be sorted alphabetically for Cloudinary signature
+  const paramsToSign = `folder=${folder}&overwrite=${overwrite}&public_id=${publicId}&timestamp=${timestamp}${config.apiSecret}`;
+  const signature = crypto
+    .createHash("sha1")
+    .update(paramsToSign)
+    .digest("hex");
+
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([new Uint8Array(buffer)], { type: "image/webp" }),
+    `${publicId}.webp`
+  );
+  form.append("api_key", config.apiKey);
+  form.append("timestamp", String(timestamp));
+  form.append("signature", signature);
+  form.append("folder", folder);
+  form.append("public_id", publicId);
+  form.append("overwrite", overwrite);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(
+    config.cloudName
+  )}/image/upload`;
+
+  const response = await fetch(endpoint, { method: "POST", body: form });
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(
+      `Gagal upload ke Cloudinary (${response.status}): ${errText}`
+    );
+  }
+  const payload = await response.json();
+  if (!payload.secure_url) {
+    throw new Error("Cloudinary tidak mengembalikan secure_url.");
+  }
+  return payload.secure_url;
+}
 
 const DEFAULT_SLUGS = [
   "dayak-modern",
@@ -104,10 +207,12 @@ async function clickOpenInvitation(page) {
 }
 
 async function saveWebp(buffer, outPath, width) {
-  await sharp(buffer)
+  const webpBuffer = await sharp(buffer)
     .resize({ width, withoutEnlargement: true })
     .webp({ quality: 82 })
-    .toFile(outPath);
+    .toBuffer();
+  fs.writeFileSync(outPath, webpBuffer);
+  return webpBuffer;
 }
 
 async function captureVariant(browser, { url, slug, variant, width, height, settleMs }) {
@@ -136,14 +241,24 @@ async function captureVariant(browser, { url, slug, variant, width, height, sett
     });
 
     const outPath = path.join(OUTPUT_DIR, `${slug}-${variant}.webp`);
-    await saveWebp(pngBuffer, outPath, variant === "desktop" ? 1200 : 720);
+    const webpBuffer = await saveWebp(
+      pngBuffer,
+      outPath,
+      variant === "desktop" ? 1200 : 720
+    );
     const stat = fs.statSync(outPath);
+    let cloudUrl = null;
+    if (getCloudinaryConfig()) {
+      cloudUrl = await uploadPreviewToCloudinary(slug, variant, webpBuffer);
+    }
     console.log(
       `  [${variant}] saved ${path.relative(ROOT_DIR, outPath)} (${Math.round(
         stat.size / 1024
-      )} KB)${clicked ? "" : " [no open btn found]"}`
+      )} KB)${cloudUrl ? ` -> uploaded to Cloudinary` : " [local only]"}${
+        clicked ? "" : " [no open btn found]"
+      }`
     );
-    return true;
+    return { ok: true, cloudUrl };
   } finally {
     await context.close();
   }
@@ -153,18 +268,24 @@ async function main() {
   const { baseUrl, slugs, settleMs } = parseArgs(process.argv.slice(2));
   const { chromium } = await loadPlaywright();
 
+  const hasCloudinary = Boolean(getCloudinaryConfig());
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  console.log(`Capturing ${slugs.length} templates from ${baseUrl} ...\n`);
+  console.log(
+    `Capturing ${slugs.length} templates from ${baseUrl} (Cloudinary: ${
+      hasCloudinary ? "ACTIVE" : "not configured, local only"
+    }) ...\n`
+  );
 
   const browser = await chromium.launch({ headless: true });
   const succeeded = new Set();
+  const capturedUrls = {};
 
   try {
     for (const slug of slugs) {
       const url = `${baseUrl}/demo/${slug}`;
       console.log(`-> ${slug} (${url})`);
       try {
-        const okDesktop = await captureVariant(browser, {
+        const desktop = await captureVariant(browser, {
           url,
           slug,
           variant: "desktop",
@@ -172,7 +293,7 @@ async function main() {
           height: 800,
           settleMs,
         });
-        const okMobile = await captureVariant(browser, {
+        const mobile = await captureVariant(browser, {
           url,
           slug,
           variant: "mobile",
@@ -180,8 +301,14 @@ async function main() {
           height: 844,
           settleMs,
         });
-        if (okDesktop && okMobile) {
+        if (desktop.ok && mobile.ok) {
           succeeded.add(slug);
+          if (desktop.cloudUrl || mobile.cloudUrl) {
+            capturedUrls[slug] = {
+              ...(desktop.cloudUrl ? { desktop: desktop.cloudUrl } : {}),
+              ...(mobile.cloudUrl ? { mobile: mobile.cloudUrl } : {}),
+            };
+          }
         }
       } catch (err) {
         console.error(`  FAILED ${slug}:`, err?.message || err);
@@ -191,22 +318,42 @@ async function main() {
     await browser.close();
   }
 
-  // Merge with any previously captured slugs that still have both files on disk
+  // Merge with any previously captured slugs/urls
   let existingSlugs = [];
+  let existingUrls = {};
   if (fs.existsSync(MANIFEST_PATH)) {
     try {
       const prev = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
       existingSlugs = Array.isArray(prev.slugs) ? prev.slugs : [];
+      existingUrls =
+        prev.urls && typeof prev.urls === "object" ? prev.urls : {};
     } catch {
       existingSlugs = [];
+      existingUrls = {};
     }
+  }
+
+  const mergedUrls = { ...existingUrls };
+  for (const [slug, pair] of Object.entries(capturedUrls)) {
+    mergedUrls[slug] = {
+      ...(mergedUrls[slug] || {}),
+      ...pair,
+    };
   }
 
   const allSlugs = [...new Set([...existingSlugs, ...succeeded])].filter(
     (slug) =>
-      fs.existsSync(path.join(OUTPUT_DIR, `${slug}-desktop.webp`)) &&
-      fs.existsSync(path.join(OUTPUT_DIR, `${slug}-mobile.webp`))
+      (mergedUrls[slug]?.desktop && mergedUrls[slug]?.mobile) ||
+      (fs.existsSync(path.join(OUTPUT_DIR, `${slug}-desktop.webp`)) &&
+        fs.existsSync(path.join(OUTPUT_DIR, `${slug}-mobile.webp`)))
   );
+
+  const sortedUrls = {};
+  for (const slug of allSlugs.sort()) {
+    if (mergedUrls[slug]) {
+      sortedUrls[slug] = mergedUrls[slug];
+    }
+  }
 
   fs.writeFileSync(
     MANIFEST_PATH,
@@ -214,6 +361,7 @@ async function main() {
       {
         generatedAt: new Date().toISOString(),
         slugs: allSlugs.sort(),
+        urls: sortedUrls,
       },
       null,
       2
@@ -221,7 +369,7 @@ async function main() {
   );
 
   console.log(
-    `\nDone! ${allSlugs.length} templates listed in lib/template-previews.json`
+    `\nDone! ${allSlugs.length} templates listed in lib/template-previews.json (${Object.keys(sortedUrls).length} on Cloudinary)`
   );
 }
 

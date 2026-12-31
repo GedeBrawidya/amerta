@@ -13,7 +13,9 @@ import { computeCouponDiscountedPrice, markCouponUsedInBrowser } from "@/lib/pro
 import {
   getTemplatePreviewImage,
   hasTemplatePreview,
+  isMissingProductImage,
 } from "@/lib/template-previews";
+import { ElveLogoPlaceholder } from "./ElveLogoPlaceholder";
 import type {
   Product,
   ProductStyleItem,
@@ -75,15 +77,14 @@ export function CatalogCard({
   const crossedOutPrice = couponResult.eligible
     ? baseEffectivePrice
     : product.harga;
-  const fallbackImage =
-    product.media.find((m) => m.type === "image")?.url ??
-    "/images/catalog-ivory-clean.jpg";
+  const rawFallbackImage = product.media.find((m) => m.type === "image")?.url ?? "";
   const hasAutoPreview = hasTemplatePreview(product.slug);
   const primaryImage = getTemplatePreviewImage(
     product.slug,
     "mobile",
-    fallbackImage
+    rawFallbackImage
   );
+  const showPlaceholder = !hasAutoPreview && isMissingProductImage(primaryImage);
 
   const badgeType: "promo" | "best-seller" | "new" | null =
     badgeOverride ??
@@ -169,7 +170,12 @@ export function CatalogCard({
                 : "border border-hairline bg-paper-alt shadow-[0_14px_26px_-10px_rgba(9,33,25,0.22)]"
             } ${compactMobile ? "aspect-[4/4] sm:aspect-[4/5]" : "aspect-[4/5]"}`}
           >
-            {hasAutoPreview ? (
+            {showPlaceholder ? (
+              <ElveLogoPlaceholder
+                variant={isDark ? "dark" : "light"}
+                label="Preview segera hadir"
+              />
+            ) : hasAutoPreview ? (
               <>
                 <Image
                   src={primaryImage}
