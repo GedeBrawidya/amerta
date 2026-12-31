@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T18:53:09.750Z",
+  "generatedAt": "2026-12-31T02:35:09.447Z",
   "slugs": [
     "dayak-modern",
     "haru-minka",
@@ -10,5 +10,31 @@
     "villa-oliva",
     "yunshan-noir",
     "yunshan-pavilion"
-  ]
+  ],
+  "urls": {
+    "dayak-modern": {
+      "desktop": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798684322/elve/previews/dayak-modern-desktop.webp",
+      "mobile": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798683322/elve/previews/dayak-modern-mobile.webp"
+    },
+    "haru-minka": {
+      "desktop": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798683068/elve/previews/haru-minka-desktop.webp",
+      "mobile": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798683093/elve/previews/haru-minka-mobile.webp"
+    },
+    "nila-pendopo": {
+      "desktop": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798682965/elve/previews/nila-pendopo-desktop.webp",
+      "mobile": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798682986/elve/previews/nila-pendopo-mobile.webp"
+    },
+    "taman-botanical": {
+      "desktop": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798683125/elve/previews/taman-botanical-desktop.webp",
+      "mobile": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798683143/elve/previews/taman-botanical-mobile.webp"
+    },
+    "villa-oliva": {
+      "desktop": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798682885/elve/previews/villa-oliva-desktop.webp",
+      "mobile": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798682931/elve/previews/villa-oliva-mobile.webp"
+    },
+    "yunshan-noir": {
+      "desktop": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798682998/elve/previews/yunshan-noir-desktop.webp",
+      "mobile": "https://res.cloudinary.com/w5v9ktd6/image/upload/v1798683016/elve/previews/yunshan-noir-mobile.webp"
+    }
+  }
 }

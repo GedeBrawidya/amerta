@@ -28,6 +28,7 @@ const FOOTER_NAV_ITEMS = [
 export function FooterSection({ settings }: FooterSectionProps) {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isProduct = pathname === "/product";
   const waUrl = getGeneralWhatsAppUrl(settings);
   const logoSrc = BRAND_LOGOS.darkTransparent;
 
@@ -49,13 +50,23 @@ export function FooterSection({ settings }: FooterSectionProps) {
   };
 
   return (
-    <div className={isHome ? "bg-midnight" : "bg-paper pt-4 sm:pt-6"}>
+    <div
+      className={
+        isHome
+          ? "bg-midnight"
+          : isProduct
+            ? "bg-[#0a0a0a]"
+            : "bg-paper pt-4 sm:pt-6"
+      }
+    >
       <footer
         data-header-theme="dark"
         className={`relative overflow-hidden text-white ${
           isHome
             ? "bg-[linear-gradient(180deg,#092119_0%,#0E2E23_35%,#1C4D3C_100%)]"
-            : "rounded-t-[28px] border-t border-ice/15 bg-[linear-gradient(180deg,#1C4D3C_0%,#133A2C_52%,#092119_100%)] sm:rounded-t-[40px]"
+            : isProduct
+              ? "rounded-t-[28px] border-t border-white/10 bg-[linear-gradient(180deg,#112920_0%,#0D241C_52%,#092119_100%)] sm:rounded-t-[40px]"
+              : "rounded-t-[28px] border-t border-ice/15 bg-[linear-gradient(180deg,#1C4D3C_0%,#133A2C_52%,#092119_100%)] sm:rounded-t-[40px]"
         }`}
       >
         {/* Subtle top gradient sheen tailored to adjacent section */}
@@ -64,7 +75,9 @@ export function FooterSection({ settings }: FooterSectionProps) {
           className={`pointer-events-none absolute inset-x-0 top-0 ${
             isHome
               ? "h-24 bg-[linear-gradient(180deg,rgba(9,33,25,1)_0%,rgba(9,33,25,0)_100%)]"
-              : "h-28 bg-[linear-gradient(180deg,rgba(231,220,204,0.12)_0%,rgba(28,77,60,0)_100%)]"
+              : isProduct
+                ? "h-24 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_0%,rgba(17,41,32,0)_100%)]"
+                : "h-28 bg-[linear-gradient(180deg,rgba(231,220,204,0.12)_0%,rgba(28,77,60,0)_100%)]"
           }`}
         />
         {/* Subtle champagne gold ambient glow */}

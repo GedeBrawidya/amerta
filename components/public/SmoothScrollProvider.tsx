@@ -127,9 +127,15 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const setLocked = useCallback((locked: boolean) => {
     if (locked) {
       lenisRef.current?.stop();
+      document.documentElement.style.overflow = "hidden";
+      document.documentElement.style.overscrollBehavior = "none";
       document.body.style.overflow = "hidden";
+      document.body.style.overscrollBehavior = "none";
     } else {
+      document.documentElement.style.overflow = "";
+      document.documentElement.style.overscrollBehavior = "";
       document.body.style.overflow = "";
+      document.body.style.overscrollBehavior = "";
       lenisRef.current?.start();
     }
   }, []);

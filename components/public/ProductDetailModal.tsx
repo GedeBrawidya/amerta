@@ -6,7 +6,14 @@ import {
   MessageCircle,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "motion/react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
@@ -63,8 +70,59 @@ export function ProductDetailModal({
       : 0;
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dragStartRef = useRef<{ y: number; time: number } | null>(null);
+  const sheetDragY = useMotionValue(0);
+  const backdropFade = useTransform(sheetDragY, [0, 360], [1, 0.15]);
   const { setLocked } = useSmoothScroll();
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (product) {
+      sheetDragY.set(0);
+    }
+  }, [product, sheetDragY]);
+
+  const handleDragPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartRef.current = { y: e.clientY, time: performance.now() };
+  };
+
+  const handleDragPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dy = Math.max(0, e.clientY - dragStartRef.current.y);
+    sheetDragY.set(dy);
+  };
+
+  const handleDragPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dy = Math.max(0, e.clientY - dragStartRef.current.y);
+    const dt = Math.max(1, performance.now() - dragStartRef.current.time);
+    const velocity = dy / dt; // px per ms
+    dragStartRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+
+    if (dy > 90 || (dy > 35 && velocity > 0.42)) {
+      animate(sheetDragY, window.innerHeight, {
+        duration: 0.3,
+        ease: [0.22, 1, 0.36, 1],
+        onComplete: () => {
+          onClose();
+        },
+      });
+    } else {
+      animate(sheetDragY, 0, {
+        type: "spring",
+        stiffness: 340,
+        damping: 30,
+      });
+    }
+  };
 
   useEffect(() => {
     if (!product) {
@@ -168,9 +226,10 @@ export function ProductDetailModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-[#092119]/75 p-0 backdrop-blur-md sm:items-center sm:p-5 lg:p-8"
+          style={{ opacity: backdropFade }}
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden bg-[#092119]/75 p-0 backdrop-blur-md sm:items-center sm:p-5 lg:p-8"
         >
           <motion.div
             ref={dialogRef}
@@ -178,10 +237,11 @@ export function ProductDetailModal({
             aria-modal="true"
             aria-labelledby="product-modal-title"
             onClick={(e) => e.stopPropagation()}
+            style={{ y: sheetDragY }}
             initial={
               prefersReducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, scale: 0.96, y: 20 }
+                : { opacity: 0, scale: 0.96, y: 28 }
             }
             animate={
               prefersReducedMotion
@@ -191,10 +251,15 @@ export function ProductDetailModal({
             exit={
               prefersReducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, scale: 0.97, y: 12 }
+                : {
+                    opacity: 0,
+                    scale: 0.98,
+                    y: 44,
+                    transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+                  }
             }
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="relative flex max-h-[95dvh] w-full flex-col gap-5 sm:max-w-[1140px] lg:max-h-[88dvh] lg:grid lg:grid-cols-12 lg:items-center lg:gap-8"
+            transition={{ type: "spring", stiffness: 280, damping: 28 }}
+            className="relative flex max-h-[95dvh] w-full flex-col gap-5 will-change-transform sm:max-w-[1140px] lg:max-h-[88dvh] lg:grid lg:grid-cols-12 lg:items-center lg:gap-8"
           >
             {/* Left Side: Floating Laptop + Overlapping Phone Mockup (NO background box) */}
             <div className="relative flex shrink-0 items-center justify-center px-4 pt-6 sm:px-8 lg:col-span-7 lg:p-0">
@@ -285,11 +350,19 @@ export function ProductDetailModal({
 
             {/* Right Side: Single Clean Cream Detail Card */}
             <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[28px] bg-paper shadow-[0_36px_90px_-20px_rgba(0,0,0,0.65)] sm:rounded-[28px] lg:col-span-5 lg:max-h-[82dvh]">
-              {/* Mobile drag hint pill */}
+              {/* Mobile drag-to-close handle bar */}
               <div
-                aria-hidden="true"
-                className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-sage/40 sm:hidden"
-              />
+                role="button"
+                tabIndex={-1}
+                aria-label="Tarik ke bawah untuk menutup"
+                onPointerDown={handleDragPointerDown}
+                onPointerMove={handleDragPointerMove}
+                onPointerUp={handleDragPointerEnd}
+                onPointerCancel={handleDragPointerEnd}
+                className="flex shrink-0 cursor-grab touch-none items-center justify-center pt-3 pb-2 active:cursor-grabbing sm:hidden"
+              >
+                <div className="h-1.5 w-12 rounded-full bg-sage/45 transition-colors active:bg-deep/60" />
+              </div>
 
               {/* Circular Close Button inside card */}
               <button

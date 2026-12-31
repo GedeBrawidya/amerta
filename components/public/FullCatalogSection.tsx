@@ -11,7 +11,13 @@ import {
   TicketPercent,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { claimPromoCouponAction } from "@/app/(public)/catalog/promo-actions";
 import { trackAmertaEvent } from "@/lib/analytics";
@@ -294,14 +300,68 @@ export function FullCatalogSection({
     );
   };
 
+  const filterDragStartRef = useRef<{ y: number; time: number } | null>(null);
+  const filterSheetY = useMotionValue(0);
+
   const openMobileSheet = () => {
-    setLocked(true);
     setSheetOpen(true);
   };
 
   const closeMobileSheet = () => {
-    setLocked(false);
     setSheetOpen(false);
+  };
+
+  useEffect(() => {
+    if (sheetOpen) {
+      filterSheetY.set(0);
+      setLocked(true);
+      return () => {
+        setLocked(false);
+      };
+    }
+    setLocked(false);
+  }, [sheetOpen, setLocked, filterSheetY]);
+
+  const handleFilterDragDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    filterDragStartRef.current = { y: e.clientY, time: performance.now() };
+  };
+
+  const handleFilterDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!filterDragStartRef.current) return;
+    const dy = Math.max(0, e.clientY - filterDragStartRef.current.y);
+    filterSheetY.set(dy);
+  };
+
+  const handleFilterDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!filterDragStartRef.current) return;
+    const dy = Math.max(0, e.clientY - filterDragStartRef.current.y);
+    const dt = Math.max(1, performance.now() - filterDragStartRef.current.time);
+    const velocity = dy / dt;
+    filterDragStartRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+
+    if (dy > 90 || (dy > 35 && velocity > 0.42)) {
+      animate(filterSheetY, window.innerHeight, {
+        duration: 0.28,
+        ease: [0.22, 1, 0.36, 1],
+        onComplete: () => {
+          closeMobileSheet();
+        },
+      });
+    } else {
+      animate(filterSheetY, 0, {
+        type: "spring",
+        stiffness: 340,
+        damping: 30,
+      });
+    }
   };
 
   const handleOpenClassicView = (style?: ProductStyle) => {
@@ -864,8 +924,9 @@ export function FullCatalogSection({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             onClick={closeMobileSheet}
-            className="fixed inset-0 z-50 flex items-end bg-midnight/70 backdrop-blur-xs md:hidden"
+            className="fixed inset-0 z-50 flex items-end overflow-hidden overscroll-none bg-midnight/75 md:hidden"
           >
             <motion.div
               role="dialog"
@@ -874,11 +935,28 @@ export function FullCatalogSection({
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[6px] border-t border-hairline bg-paper px-5 pt-4 pb-7 shadow-2xl"
+              className="w-full"
             >
-              <div className="mx-auto mb-4 h-1 w-12 bg-hairline" />
+              <motion.div
+                data-lenis-prevent
+                style={{ y: filterSheetY }}
+                className="max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-hairline bg-paper px-5 pt-1 pb-7 shadow-2xl will-change-transform"
+              >
+                {/* Drag-to-close handle bar */}
+                <div
+                  role="button"
+                  tabIndex={-1}
+                  aria-label="Tarik ke bawah untuk menutup filter"
+                  onPointerDown={handleFilterDragDown}
+                  onPointerMove={handleFilterDragMove}
+                  onPointerUp={handleFilterDragEnd}
+                  onPointerCancel={handleFilterDragEnd}
+                  className="flex cursor-grab touch-none items-center justify-center pt-3 pb-4 active:cursor-grabbing"
+                >
+                  <div className="h-1.5 w-12 rounded-full bg-sage/45 transition-colors active:bg-deep/60" />
+                </div>
               <div className="flex items-center justify-between border-b border-hairline pb-3">
                 <h3 className="text-xl font-normal tracking-tight text-midnight">
                   Filter &amp; Urutan
@@ -1005,6 +1083,7 @@ export function FullCatalogSection({
                   Terapkan ({filteredProducts.length})
                 </button>
               </div>
+              </motion.div>
             </motion.div>
           </motion.div>
         ) : null}

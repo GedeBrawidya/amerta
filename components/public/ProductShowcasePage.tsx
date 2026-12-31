@@ -1,39 +1,41 @@
 "use client";
 
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowDown,
   ArrowUpRight,
-  BarChart3,
-  Clock,
-  Globe,
-  Layers,
-  LayoutTemplate,
+  ChevronLeft,
+  ChevronRight,
   MessageCircle,
-  Palette,
-  Play,
-  QrCode,
-  Send,
-  ShieldCheck,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BRAND_NAME, HERO_MEDIA } from "@/lib/brand";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { trackAmertaEvent } from "@/lib/analytics";
 import { getEffectivePrice } from "@/lib/catalog-logic";
-import { parseVideoUrl } from "@/lib/media";
+import { INVITATION_PACKAGE_PRESETS } from "@/lib/packages-data";
+import {
+  getTemplatePreviewImage,
+  hasTemplatePreview,
+  isMissingProductImage,
+} from "@/lib/template-previews";
 import type { PortfolioItem, Product, SiteSettings } from "@/lib/types";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { GuestSystemCatalogDemos } from "./GuestSystemCatalogDemos";
-import { useSmoothScroll } from "./SmoothScrollProvider";
+import { ElveLogoPlaceholder } from "./ElveLogoPlaceholder";
 
-gsap.registerPlugin(ScrollTrigger);
-
-type ProductCategoryId = "wedding-invitation" | "guestbook-dashboard" | "website";
+type ProductCategoryId =
+  | "wedding-invitation"
+  | "guestbook-dashboard"
+  | "website";
 
 interface PortfolioHighlight {
   title: string;
@@ -43,87 +45,88 @@ interface PortfolioHighlight {
   image: string;
 }
 
-interface BentoHighlight {
+interface SpecRow {
+  label: string;
+  value: string;
+}
+
+interface ShowcaseCardItem {
+  id: string;
   title: string;
-  desc: string;
-  icon: "palette" | "layout" | "shield" | "clock" | "qr" | "chart" | "send" | "globe";
+  subtitle: string;
+  image: string;
+  href?: string;
+  external?: boolean;
+  missing?: boolean;
 }
 
 interface ProductCategoryConfig {
   id: ProductCategoryId;
+  indexLabel: string;
   label: string;
-  microLabel: string;
-  quote: string;
-  headline: string;
-  portoDescription: string;
-  priceRange: string;
-  priceSummaryNote: string;
+  headlineTop: string;
+  headlineAccent: string;
+  description: string;
+  priceDisplay: string;
+  priceSuffix: string;
   heroImage: string;
-  heroBadge: string;
-  videoUrl?: string;
+  primaryCtaLabel: string;
   secondaryCtaLabel: string;
   secondaryCtaHref: string;
-  tags: string[];
-  watermark: [string, string];
-  highlights: BentoHighlight[];
-  deliverables: string[];
+  waMessage: string;
+  specs: SpecRow[];
   portfolio: PortfolioHighlight[];
 }
 
-const EASE_KINETIC = [0.22, 1, 0.36, 1] as const;
+const EASE_EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
-const HIGHLIGHT_ICON_MAP = {
-  palette: Palette,
-  layout: LayoutTemplate,
-  shield: ShieldCheck,
-  clock: Clock,
-  qr: QrCode,
-  chart: BarChart3,
-  send: Send,
-  globe: Globe,
-} as const;
+function mapScrollToSteppedSlide(
+  p: number,
+  morphEnd: number,
+  slideEnd: number,
+  maxIndex: number
+): number {
+  if (p <= morphEnd || maxIndex <= 0) return 0;
+  if (p >= slideEnd) return maxIndex;
+
+  const u = (p - morphEnd) / (slideEnd - morphEnd);
+  const scaled = u * maxIndex;
+  const seg = Math.floor(scaled);
+  const local = scaled - seg;
+
+  // Pause cleanly in the center of each slide before gliding to the next
+  const holdStart = 0.24;
+  const holdEnd = 0.84;
+  if (local <= holdStart) return seg;
+  if (local >= holdEnd) return seg + 1;
+
+  const t = (local - holdStart) / (holdEnd - holdStart);
+  const eased = t * t * t * (t * (t * 6 - 15) + 10);
+  return seg + eased;
+}
 
 const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
   {
     id: "wedding-invitation",
+    indexLabel: "01",
     label: "Wedding Invitation",
-    microLabel: "01 · DIGITAL INVITATION",
-    quote:
-      "Dirancang dengan tipografi editorial, musik latar, serta alur RSVP yang personal untuk setiap tamu.",
-    headline: "Wedding Invitation",
-    portoDescription:
-      "Lebih dari 500+ undangan pernikahan digital telah diterbitkan dengan pilihan gaya Clean Minimalist, Luxury Editorial, hingga Adat Jawa & Bali. Setiap undangan dilengkapi link personalisasi nama tamu, galeri foto terkompresi otomatis, peta lokasi, dan konfirmasi kehadiran real-time.",
-    priceRange: "Rp69rb – Rp350rb",
-    priceSummaryNote: "Tersedia varian Classic, Premium, hingga Custom Eksklusif.",
+    headlineTop: "Undangan yang",
+    headlineAccent: "berkesan.",
+    description:
+      "Tipografi editorial, musik latar, galeri ringan, dan RSVP personal untuk setiap tamu yang Anda undang.",
+    priceDisplay: "Rp69.000",
+    priceSuffix: "mulai dari",
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880124/01-invitation-meja-taman-golden-hour.jpg",
-    heroBadge: "500+ Undangan Terbit",
+    primaryCtaLabel: "Pesan Undangan",
     secondaryCtaLabel: "Buka Katalog",
     secondaryCtaHref: "/catalog",
-    tags: ["#Editorial", "#AdatBali", "#ExpressDay"],
-    watermark: ["elve", "story"],
-    highlights: [
-      {
-        title: "Link Nama Tamu Tanpa Batas",
-        desc: "Buat ribuan tautan personal untuk tiap tamu & share langsung ke WA.",
-        icon: "send",
-      },
-      {
-        title: "Tema Editorial, Jawa & Bali",
-        desc: "Tipografi kurasi studio lengkap dengan animasi gebyok & gapura.",
-        icon: "palette",
-      },
-      {
-        title: "Portal Klien & Revisi Mandiri",
-        desc: "Isi detail acara, unggah galeri foto WebP ringan, dan pantau RSVP tamu.",
-        icon: "clock",
-      },
-    ],
-    deliverables: [
-      "Link personalisasi nama tamu tanpa batas",
-      "Tema Clean, Luxury, Adat Jawa & Bali",
-      "RSVP, ucapan tamu, & amplop digital",
-      "Revisi mandiri lewat link khusus klien",
+    waMessage:
+      "Halo Tim Elve, saya tertarik dengan layanan *Wedding Invitation Digital*. Mohon informasi pilihan paket dan katalog desainnya. Terima kasih.",
+    specs: [
+      { label: "Pilihan Gaya", value: "Clean, Adat & Custom" },
+      { label: "Masa Aktif", value: "4 – 12 Bulan" },
+      { label: "Link Tamu", value: "Tanpa Batas" },
     ],
     portfolio: [
       {
@@ -175,44 +178,25 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
   },
   {
     id: "guestbook-dashboard",
+    indexLabel: "02",
     label: "GuestBook Dashboard",
-    microLabel: "02 · QR CHECK-IN & GUESTBOOK",
-    quote:
-      "Meja registrasi lebih tertib tanpa antrean panjang, dengan pantauan tamu VIP dan rekap kehadiran instan.",
-    headline: "GuestBook Dashboard",
-    portoDescription:
-      "Sistem buku tamu digital dan QR check-in berbasis web yang digunakan oleh Wedding Organizer dan penyelenggara acara korporat. Cukup scan menggunakan kamera smartphone, data tamu VIP, nomor meja, hingga layar sapaan TV/proyektor langsung tersinkronisasi.",
-    priceRange: "Rp250rb – Rp950rb+",
-    priceSummaryNote: "Sekali bayar per acara, mendukung 300 hingga unlimited tamu.",
+    headlineTop: "Buku tamu",
+    headlineAccent: "real-time.",
+    description:
+      "Check-in QR cepat lewat kamera HP, pantauan tamu VIP & nomor meja, serta layar sapaan TV tanpa antrean.",
+    priceDisplay: "Rp250.000",
+    priceSuffix: "per acara",
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880125/03-guestbook-meja-tablet-anggrek-bali.jpg",
-    heroBadge: "Real-Time QR Check-In",
+    primaryCtaLabel: "Konsultasi Sistem",
     secondaryCtaLabel: "Coba Live Demo",
     secondaryCtaHref: "/demo/dashboard-tamu-pro",
-    tags: ["#QRCheckIn", "#VIPReady", "#RealTime"],
-    watermark: ["guest", "book"],
-    highlights: [
-      {
-        title: "QR Check-in Instan",
-        desc: "Scan tiket unik langsung dari kamera HP tanpa alat khusus.",
-        icon: "qr",
-      },
-      {
-        title: "Rekap Tamu Realtime",
-        desc: "Live counter hadir, tag VIP/meja, & export laporan Excel instan.",
-        icon: "chart",
-      },
-      {
-        title: "Broadcast WhatsApp",
-        desc: "Kirim undangan berisi kode QR personal ke seluruh daftar tamu.",
-        icon: "send",
-      },
-    ],
-    deliverables: [
-      "Generate QR Code unik otomatis per tamu",
-      "Scanner berbasis web via kamera HP",
-      "Dashboard live counter & tag VIP / meja",
-      "Layar sapaan selamat datang & export Excel",
+    waMessage:
+      "Halo Tim Elve, saya tertarik dengan sistem *GuestBook Dashboard & QR Check-In* (mulai *Rp250.000*). Boleh berkonsultasi mengenai paket yang sesuai untuk acara kami? Terima kasih.",
+    specs: [
+      { label: "Check-In", value: "QR Kamera HP" },
+      { label: "Kapasitas", value: "300 – Unlimited" },
+      { label: "Output", value: "Layar TV & Excel" },
     ],
     portfolio: [
       {
@@ -264,44 +248,25 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
   },
   {
     id: "website",
+    indexLabel: "03",
     label: "Website",
-    microLabel: "03 · BRAND & CUSTOM WEBSITE",
-    quote:
-      "Website cepat dengan arsitektur modern, desain editorial khas studio, dan alur konversi yang rapi.",
-    headline: "Website",
-    portoDescription:
-      "Layanan pembuatan website mulai dari Brand Landing Page, Katalog Micro-Store, Company Profile Multi-Page, hingga sistem Booking & Custom Web App berbasis Next.js. Dirancang ringan, SEO-ready, dan mudah dikelola melalui panel admin mandiri.",
-    priceRange: "Rp850rb – Rp3,2jt+",
-    priceSummaryNote: "Tersedia paket Landing Page, Corporate, Katalog, hingga Web App.",
+    headlineTop: "Website yang",
+    headlineAccent: "berkarakter.",
+    description:
+      "Landing page, katalog produk, company profile, hingga web app custom berbasis Next.js yang cepat dan siap SEO.",
+    priceDisplay: "Rp850.000",
+    priceSuffix: "mulai dari",
     heroImage:
       "https://res.cloudinary.com/w5v9ktd6/image/upload/v1796880125/08-guestbook-meja-marmer-tablet-akrilik.jpg",
-    heroBadge: "Next.js & GSAP Editorial",
-    secondaryCtaLabel: "Lihat Studi Kasus",
-    secondaryCtaHref: "#best-seller-grid",
-    tags: ["#NextJS", "#SEOReady", "#Responsive"],
-    watermark: ["web", "studio"],
-    highlights: [
-      {
-        title: "Custom UI/UX",
-        desc: "Tata letak editorial responsif yang dirancang sesuai identitas brand.",
-        icon: "layout",
-      },
-      {
-        title: "Performa & SEO Optimal",
-        desc: "Arsitektur Next.js cepat dengan metadata OpenGraph siap terindeks.",
-        icon: "globe",
-      },
-      {
-        title: "Maintenance Terjamin",
-        desc: "Garansi dukungan teknis, panel admin mandiri, & bantuan deploy.",
-        icon: "shield",
-      },
-    ],
-    deliverables: [
-      "Desain editorial responsif desktop & mobile",
-      "Optimasi kecepatan, SEO on-page & OpenGraph",
-      "Integrasi WhatsApp, Maps, & Panel Admin",
-      "Garansi maintenance teknis & bantuan deploy",
+    primaryCtaLabel: "Konsultasi Proyek",
+    secondaryCtaLabel: "Lihat Portofolio",
+    secondaryCtaHref: "#explore",
+    waMessage:
+      "Halo Tim Elve, saya tertarik dengan layanan pembuatan *Website & Company Profile* (mulai *Rp850.000*). Boleh berkonsultasi mengenai kebutuhan proyek kami? Terima kasih.",
+    specs: [
+      { label: "Teknologi", value: "Next.js & SEO Ready" },
+      { label: "Cakupan", value: "Landing – Web App" },
+      { label: "Dukungan", value: "Panel Admin & Deploy" },
     ],
     portfolio: [
       {
@@ -353,6 +318,66 @@ const PRODUCT_CATEGORIES: ProductCategoryConfig[] = [
   },
 ];
 
+interface CarouselSlideCardProps {
+  item: ShowcaseCardItem;
+  index: number;
+  isActive: boolean;
+  slideFloat: MotionValue<number>;
+  cardWidth: number;
+  cardHeight: number;
+  onSelect: () => void;
+}
+
+const CarouselSlideCard = memo(function CarouselSlideCard({
+  item,
+  index,
+  isActive,
+  slideFloat,
+  cardWidth,
+  cardHeight,
+  onSelect,
+}: CarouselSlideCardProps) {
+  // Pure GPU compositor transforms (no per-frame CSS filter recalc)
+  const scale = useTransform(slideFloat, (v) => {
+    const dist = Math.min(1.5, Math.abs(v - index));
+    return 1 - dist * 0.055;
+  });
+  const opacity = useTransform(slideFloat, (v) => {
+    const dist = Math.min(1.5, Math.abs(v - index));
+    return Math.max(0.45, 1 - dist * 0.36);
+  });
+
+  return (
+    <motion.div
+      style={{
+        width: cardWidth,
+        height: cardHeight,
+        scale,
+        opacity,
+      }}
+      onClick={onSelect}
+      className="group relative shrink-0 transform-gpu cursor-pointer overflow-hidden rounded-[26px] bg-[#161311] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.75)] will-change-transform"
+    >
+      {item.missing || !item.image ? (
+        <ElveLogoPlaceholder variant="dark" label="Preview segera hadir" />
+      ) : (
+        <Image
+          src={item.image}
+          alt={item.title}
+          fill
+          sizes="56vw"
+          className={`object-cover object-center transition-[filter,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            isActive
+              ? "scale-100 blur-0 group-hover:scale-[1.03]"
+              : "scale-[1.04] blur-[4px]"
+          }`}
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-55 transition-opacity duration-300 group-hover:opacity-20" />
+    </motion.div>
+  );
+});
+
 interface ProductShowcasePageProps {
   settings: SiteSettings;
   products?: Product[];
@@ -366,14 +391,27 @@ export function ProductShowcasePage({
   portfolios = [],
   referenceTime,
 }: ProductShowcasePageProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const { scrollToId } = useSmoothScroll();
+  const stageRef = useRef<HTMLElement | null>(null);
+  const mobileRailRef = useRef<HTMLDivElement | null>(null);
+  const dragStartXRef = useRef<number | null>(null);
 
   const [activeProductId, setActiveProductId] =
     useState<ProductCategoryId>("wedding-invitation");
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [heroInteractive, setHeroInteractive] = useState(true);
+  const [galleryInteractive, setGalleryInteractive] = useState(false);
+  const [isTrackActive, setIsTrackActive] = useState(false);
+  const [vp, setVp] = useState({ width: 1440, height: 900 });
+
+  useEffect(() => {
+    const update = () => {
+      setVp({ width: window.innerWidth, height: window.innerHeight });
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   useEffect(() => {
     try {
@@ -391,6 +429,21 @@ export function ProductShowcasePage({
     }
   }, []);
 
+  const isMobile = vp.width < 768;
+  // Lock card aspect ratio to the viewport so GPU-only hero scale() lands PIXEL-EXACTLY on Card 0 (zero ghost/jump, zero clip-path!)
+  const cardWidth = Math.round(Math.min(vp.width * 0.56, 820));
+  const cardHeight = Math.round(
+    vp.width > 0 ? cardWidth * (vp.height / vp.width) : Math.min(vp.height * 0.6, 560)
+  );
+  const cardGap = 28;
+  const stepPx = cardWidth + cardGap;
+
+  const targetInsetX = Math.max(0, (vp.width - cardWidth) / 2);
+
+  // Exact uniform scale & pre-scaled border radius matching rounded-[26px]
+  const heroTargetScale = vp.width > 0 ? cardWidth / vp.width : 0.56;
+  const heroTargetRadius = Math.round(26 / Math.max(0.2, heroTargetScale));
+
   const activeProduct =
     PRODUCT_CATEGORIES.find((p) => p.id === activeProductId) ??
     PRODUCT_CATEGORIES[0];
@@ -400,16 +453,40 @@ export function ProductShowcasePage({
     [products]
   );
 
-  const cheapestWedding = useMemo(() => {
-    if (publishedProducts.length === 0) return null;
-    return [...publishedProducts].sort(
-      (a, b) =>
-        getEffectivePrice(a, referenceTime) -
-        getEffectivePrice(b, referenceTime)
-    )[0];
+  const cheapestWeddingPrice = useMemo(() => {
+    const presetMin = Math.min(...INVITATION_PACKAGE_PRESETS.map((p) => p.price));
+    const publishedMin =
+      publishedProducts.length > 0
+        ? Math.min(
+            ...publishedProducts.map((p) => getEffectivePrice(p, referenceTime))
+          )
+        : presetMin;
+    const min = Math.min(presetMin, publishedMin);
+    return `Rp${min.toLocaleString("id-ID")}`;
   }, [publishedProducts, referenceTime]);
 
-  const top4BestSellers = useMemo(() => {
+  const activePriceDisplay =
+    activeProduct.id === "wedding-invitation"
+      ? cheapestWeddingPrice
+      : activeProduct.priceDisplay;
+
+  const activeWaMessage =
+    activeProduct.id === "wedding-invitation"
+      ? `Halo Tim Elve, saya tertarik dengan layanan *Wedding Invitation Digital* (mulai *${activePriceDisplay}*). Mohon informasi pilihan paket dan katalog desainnya. Terima kasih.`
+      : activeProduct.waMessage;
+
+  const activeWaHref = buildWhatsAppUrl(
+    settings.whatsapp_number,
+    activeWaMessage
+  );
+
+  const dynamicPortfolios = useMemo(
+    () => portfolios.filter((p) => p.category === activeProduct.id),
+    [portfolios, activeProduct.id]
+  );
+
+  const topWeddingTemplates = useMemo(() => {
+    if (activeProduct.id !== "wedding-invitation") return [];
     return [...publishedProducts]
       .sort((a, b) => {
         if (a.override_best_seller !== b.override_best_seller) {
@@ -417,217 +494,341 @@ export function ProductShowcasePage({
         }
         return b.jumlah_terjual - a.jumlah_terjual;
       })
-      .slice(0, 4);
-  }, [publishedProducts]);
+      .slice(0, 6);
+  }, [activeProduct.id, publishedProducts]);
 
-  const PRODUCT_HERO_VIDEO_URL = HERO_MEDIA.homeVideoUrl;
+  // Unified gallery list: Index 0 is ALWAYS the exact active Hero image
+  const galleryItems = useMemo<ShowcaseCardItem[]>(() => {
+    const heroCard: ShowcaseCardItem = {
+      id: `hero-${activeProduct.id}`,
+      title: activeProduct.label,
+      subtitle: `${activePriceDisplay} · ${activeProduct.priceSuffix}`,
+      image: activeProduct.heroImage,
+      href: activeProduct.secondaryCtaHref.startsWith("#")
+        ? undefined
+        : activeProduct.secondaryCtaHref,
+    };
 
-  const videoSource = useMemo(() => {
-    return parseVideoUrl(PRODUCT_HERO_VIDEO_URL, {
-      autoplay: true,
-      muted: true,
-      loop: true,
-      controls: false,
-    });
-  }, [PRODUCT_HERO_VIDEO_URL]);
+    const extras: ShowcaseCardItem[] =
+      dynamicPortfolios.length > 0
+        ? dynamicPortfolios.map((porto) => ({
+            id: `dyn-${porto.id}`,
+            title: porto.title,
+            subtitle: porto.category.replace("-", " "),
+            image: porto.cover_url || "",
+            href: porto.link_url || undefined,
+            external: Boolean(porto.link_url),
+            missing: !porto.cover_url,
+          }))
+        : activeProduct.id === "wedding-invitation" &&
+            topWeddingTemplates.length > 0
+          ? topWeddingTemplates.map((item) => {
+              const rawFallback =
+                item.media.find((m) => m.type === "image")?.url ?? "";
+              const hasAuto = hasTemplatePreview(item.slug);
+              const img = getTemplatePreviewImage(
+                item.slug,
+                "desktop",
+                rawFallback
+              );
+              const effPrice = getEffectivePrice(item, referenceTime);
+              return {
+                id: `tpl-${item.id}`,
+                title: item.nama,
+                subtitle: `Rp${effPrice.toLocaleString("id-ID")} · ${item.jumlah_terjual}x dipilih`,
+                image: img,
+                href: `/demo/${item.slug}`,
+                missing: !hasAuto && isMissingProductImage(img),
+              };
+            })
+          : activeProduct.portfolio.map((porto, idx) => ({
+              id: `static-${activeProduct.id}-${idx}`,
+              title: porto.title,
+              subtitle: porto.clientType,
+              image: porto.image,
+            }));
 
-  useEffect(() => {
-    const el = videoRef.current;
-    if (el) {
-      el.load();
-      el.play().catch(() => {});
+    return [heroCard, ...extras];
+  }, [
+    activeProduct,
+    activePriceDisplay,
+    dynamicPortfolios,
+    topWeddingTemplates,
+    referenceTime,
+  ]);
+
+  const totalSlides = galleryItems.length;
+  const maxSlideIndex = Math.max(0, totalSlides - 1);
+
+  // Desktop scroll budget (snappier & lighter)
+  const MORPH_END = 0.22;
+  const SLIDE_END = 0.94;
+  const stageHeightVh =
+    isMobile || prefersReducedMotion
+      ? undefined
+      : 100 + 56 + Math.max(1, maxSlideIndex) * 56;
+
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ["start start", "end end"],
+  });
+
+  // Crisp & light spring for hero fade/scale
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 30,
+    mass: 0.35,
+    restDelta: 0.001,
+  });
+
+  // 1) Hero UI fade out quickly
+  const heroUiOpacity = useTransform(smoothProgress, [0, 0.09], [1, 0]);
+  const heroUiY = useTransform(smoothProgress, [0, 0.1], [0, -20]);
+  const heroOverlayOpacity = useTransform(smoothProgress, [0.02, 0.16], [1, 0]);
+
+  // 2) GPU-only hero scale down -> lands pixel-exact on Card 0 at MORPH_END (no overlap/ghost!)
+  const heroLayerScale = useTransform(
+    smoothProgress,
+    [0.03, MORPH_END],
+    [1, heroTargetScale]
+  );
+  const heroLayerRadius = useTransform(
+    smoothProgress,
+    [0.03, MORPH_END],
+    [0, heroTargetRadius]
+  );
+
+  // 3) Side cards & backdrop fade in once hero approaches card size
+  const trackOpacity = useTransform(
+    smoothProgress,
+    [MORPH_END * 0.62, MORPH_END * 0.96],
+    [0, 1]
+  );
+
+  // 4) Stepped dwell-and-glide target -> air-cushion spring
+  const rawSlideTarget = useTransform(scrollYProgress, (p) =>
+    mapScrollToSteppedSlide(p, MORPH_END, SLIDE_END, maxSlideIndex)
+  );
+  const slideFloat = useSpring(rawSlideTarget, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.42,
+    restDelta: 0.001,
+  });
+
+  const trackX = useTransform(slideFloat, (sf) => -sf * stepPx);
+
+  // 5) Caption & Controls reveal
+  const captionOpacity = useTransform(
+    smoothProgress,
+    [MORPH_END * 0.82, MORPH_END + 0.05],
+    [0, 1]
+  );
+  const captionY = useTransform(
+    smoothProgress,
+    [MORPH_END * 0.82, MORPH_END + 0.05],
+    [12, 0]
+  );
+
+  const progressBarScaleX = useTransform(slideFloat, (v) =>
+    maxSlideIndex > 0 ? Math.max(0.08, v / maxSlideIndex) : 1
+  );
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (isMobile) return;
+    const nextHeroInt = latest < 0.1;
+    setHeroInteractive((prev) => (prev === nextHeroInt ? prev : nextHeroInt));
+
+    const nextTrackActive = latest >= MORPH_END - 0.004;
+    setIsTrackActive((prev) =>
+      prev === nextTrackActive ? prev : nextTrackActive
+    );
+
+    const nextGalleryInt = latest >= MORPH_END * 0.88;
+    setGalleryInteractive((prev) =>
+      prev === nextGalleryInt ? prev : nextGalleryInt
+    );
+
+    if (maxSlideIndex > 0) {
+      const idx = Math.round(
+        mapScrollToSteppedSlide(latest, MORPH_END, SLIDE_END, maxSlideIndex)
+      );
+      setActiveSlideIndex((prev) => (prev === idx ? prev : idx));
     }
-  }, [videoSource]);
+  });
 
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from(".prod-hero-char", {
-          yPercent: 110,
-          opacity: 0,
-          duration: 0.7,
-          stagger: 0.065,
-          delay: 0.2,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-        });
+  const scrollToSlide = (targetIndex: number) => {
+    const clamped = Math.max(0, Math.min(maxSlideIndex, targetIndex));
+    if (isMobile) {
+      setActiveSlideIndex(clamped);
+      const rail = mobileRailRef.current;
+      const child = rail?.children[clamped] as HTMLElement | undefined;
+      child?.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
       });
-      return () => mm.revert();
-    },
-    { scope: rootRef }
-  );
+      return;
+    }
 
-  const posterSrc = HERO_MEDIA.coverImageUrl;
-  const defaultVideoSrc =
-    videoSource?.kind === "mp4"
-      ? videoSource.src
-      : videoSource?.kind === "gdrive"
-      ? videoSource.directSrc
-      : PRODUCT_HERO_VIDEO_URL;
-  // Per-tab video mapping (falls back cleanly to uploaded hero/product video)
-  const categoryVideoMap: Record<ProductCategoryId, string> = {
-    "wedding-invitation":
-      PRODUCT_CATEGORIES[0].videoUrl || defaultVideoSrc,
-    "guestbook-dashboard":
-      PRODUCT_CATEGORIES[1].videoUrl || defaultVideoSrc,
-    website: PRODUCT_CATEGORIES[2].videoUrl || defaultVideoSrc,
+    const el = stageRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.offsetHeight - window.innerHeight);
+    const ratio =
+      maxSlideIndex > 0
+        ? clamped === 0
+          ? MORPH_END + (0.12 / maxSlideIndex) * (SLIDE_END - MORPH_END)
+          : clamped >= maxSlideIndex
+            ? SLIDE_END
+            : MORPH_END +
+              ((clamped + 0.1) / maxSlideIndex) * (SLIDE_END - MORPH_END)
+        : MORPH_END;
+    window.scrollTo({
+      top: el.offsetTop + maxScroll * ratio,
+      behavior: "smooth",
+    });
   };
-  const activeVideoSrc = categoryVideoMap[activeProduct.id];
-  const totalSold = publishedProducts.reduce(
-    (sum, p) => sum + (p.jumlah_terjual ?? 0),
-    0
-  );
-  const bentoPreviewImage =
-    activeProduct.portfolio[0]?.image ||
-    activeProduct.heroImage ||
-    posterSrc;
-  const categoryWaMessageMap: Record<ProductCategoryId, string> = {
-    "wedding-invitation":
-      "Halo Tim Elve, saya tertarik dengan layanan *Wedding Invitation Digital* (mulai *Rp69rb – Rp350rb*). Mohon informasi pilihan paket dan katalog desainnya. Terima kasih.",
-    "guestbook-dashboard":
-      "Halo Tim Elve, saya tertarik dengan sistem *GuestBook Dashboard & QR Check-In* (*Rp250rb – Rp950rb+*). Boleh berkonsultasi mengenai paket yang sesuai untuk acara kami? Terima kasih.",
-    website:
-      "Halo Tim Elve, saya tertarik dengan layanan pembuatan *Website & Company Profile* (*Rp850rb – Rp3,2jt+*). Boleh berkonsultasi mengenai kebutuhan proyek kami? Terima kasih.",
+
+  const handleSelectProduct = (id: ProductCategoryId) => {
+    setActiveProductId(id);
+    setActiveSlideIndex(0);
+    if (mobileRailRef.current) {
+      mobileRailRef.current.scrollTo({ left: 0, behavior: "smooth" });
+    }
+    trackAmertaEvent("catalog_filter", { product: id });
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", id);
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      // ignore
+    }
   };
-  const activeWaHref = buildWhatsAppUrl(
-    settings.whatsapp_number,
-    categoryWaMessageMap[activeProduct.id]
-  );
-  const getRevealProps = (yOffset: number, delay: number) =>
-    prefersReducedMotion
-      ? { initial: { opacity: 1 }, animate: { opacity: 1 } }
-      : {
-          initial: { opacity: 0, y: yOffset },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.45, delay, ease: EASE_KINETIC },
-        };
 
-  return (
-    <div ref={rootRef} className="bg-paper text-midnight">
-      {/* SECTION 1: FULL-BLEED HERO IMAGE WITH NOTCHED SHAPE & "SEE OUR PRODUCT" BUTTON */}
-      <section
-        data-header-theme="dark"
-        aria-label="Cover pengenalan produk Elve"
-        className="relative flex h-[100dvh] min-h-[600px] w-full items-center justify-center overflow-hidden bg-midnight text-white"
-      >
-        {/* Hero Cover Image Layer */}
-        <Image
-          src={posterSrc}
-          alt="Elve Product Showcase"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!galleryInteractive || isMobile) return;
+    dragStartXRef.current = e.clientX;
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!galleryInteractive || isMobile || dragStartXRef.current === null) return;
+    const dx = e.clientX - dragStartXRef.current;
+    dragStartXRef.current = null;
+    if (Math.abs(dx) > 44) {
+      scrollToSlide(activeSlideIndex + (dx < 0 ? 1 : -1));
+    }
+  };
 
-        {/* Atmospheric Overlay */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-midnight/55 via-midnight/25 to-midnight/65"
-        />
+  const onMobileRailScroll = () => {
+    const rail = mobileRailRef.current;
+    if (!rail || rail.children.length === 0) return;
+    const center = rail.scrollLeft + rail.clientWidth / 2;
+    let bestIdx = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < rail.children.length; i += 1) {
+      const child = rail.children[i] as HTMLElement;
+      const childCenter = child.offsetLeft + child.offsetWidth / 2;
+      const dist = Math.abs(childCenter - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    setActiveSlideIndex((prev) => (prev === bestIdx ? prev : bestIdx));
+  };
 
-        {/* Center Editorial Title Overlay & "See Our Product" Button Below */}
-        <div className="pointer-events-none relative z-10 flex flex-col items-center justify-center gap-7 px-6 text-center text-white sm:gap-8">
-          <h1
-            aria-label="Our Product"
-            className="overflow-hidden font-serif text-[clamp(3.25rem,8.5vw,7.5rem)] leading-[1.02] font-normal tracking-[-0.02em] text-white drop-shadow-sm"
+  const activeItem = galleryItems[activeSlideIndex] ?? galleryItems[0];
+
+  const heroContent = (
+    <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col justify-between px-5 pt-28 pb-8 sm:px-8 sm:pt-32 sm:pb-12 lg:px-12 lg:pt-36 lg:pb-14">
+      {/* Upper / Left Editorial Headline */}
+      <div className="max-w-3xl pt-2 lg:pt-4">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`copy-${activeProduct.id}`}
+            initial={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            transition={{ duration: 0.42, ease: EASE_EXPO_OUT }}
           >
-            {"Our Product".split("").map((char, idx) => (
-              <span
-                key={`${char}-${idx}`}
-                aria-hidden="true"
-                className={`prod-hero-char inline-block ${
-                  char === " " ? "w-[0.28em]" : ""
-                }`}
-              >
-                {char === " " ? "\u00A0" : char}
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#e8dfd1]/80">
+              {activeProduct.label}
+            </p>
+            <h1 className="mt-3 font-sans text-[clamp(2.5rem,5.8vw,5.4rem)] font-light leading-[0.98] tracking-[-0.035em] text-white">
+              <span className="block md:whitespace-nowrap">
+                {activeProduct.headlineTop}
               </span>
-            ))}
-          </h1>
+              <span className="block font-semibold md:whitespace-nowrap">
+                {activeProduct.headlineAccent}
+              </span>
+            </h1>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-white/80 sm:text-[15px]">
+              {activeProduct.description}
+            </p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              trackAmertaEvent("see_detail", {
-                target: "our-products",
-              });
-              scrollToId("our-products");
-            }}
-            className="pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 py-3 text-sm font-semibold text-midnight shadow-sm transition-all duration-300 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice sm:px-9 sm:py-3.5"
-          >
-            <span>See Our Product</span>
-            <ArrowDown className="h-4 w-4 text-midnight" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
+      {/* Bottom Row: 3 Product Switcher Buttons + Glass Summary Card */}
+      <div className="mt-10 flex flex-col gap-6 lg:mt-auto lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3">
+          {!prefersReducedMotion && !isMobile && (
+            <button
+              type="button"
+              onClick={() => scrollToSlide(1)}
+              className="hidden w-fit cursor-pointer items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/65 transition hover:text-white lg:inline-flex"
+            >
+              <span>Scroll to explore</span>
+              <ArrowDown className="h-3 w-3 animate-bounce" aria-hidden="true" />
+            </button>
+          )}
 
-      {/* SECTION 2: 3 PRODUCTS SELECTOR, STAGGERED PORTFOLIO CARDS & DESCRIPTION BELOW */}
-      <section
-        data-header-theme="light"
-        aria-label="Pilihan 3 produk utama Elve"
-        className="bg-paper pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pb-24"
-      >
-        <div
-          id="our-products"
-          className="mx-auto max-w-[1440px] px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8"
-        >
-          {/* Centered Serif Heading (mirrors reference) */}
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="micro-label text-accent">
-              01 — CURATED PRODUCTS
-            </span>
-            <h2 className="mt-3 font-serif text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.06] font-normal tracking-[-0.02em] text-midnight">
-              Tiga Produk <span className="italic text-deep">&amp;</span>{" "}
-              Layanan
-              <br />
-              Unggulan Elve
-            </h2>
-          </div>
-
-          {/* Exactly 3 Product Tabs with Sliding Pill Indicator */}
           <div
             role="tablist"
-            aria-label="Pilih kategori produk"
-            className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10"
+            aria-label="Pilih produk Elve"
+            className="grid w-full grid-cols-2 gap-2 sm:gap-2.5 lg:flex lg:w-auto lg:flex-wrap lg:items-center"
           >
-            {PRODUCT_CATEGORIES.map((product) => {
+            {PRODUCT_CATEGORIES.map((product, idx) => {
               const isActive = product.id === activeProductId;
               return (
                 <button
                   key={product.id}
+                  id={`product-tab-${product.id}`}
                   role="tab"
                   aria-selected={isActive}
+                  aria-controls={`product-panel-${product.id}`}
                   type="button"
-                  onClick={() => {
-                    setActiveProductId(product.id);
-                    trackAmertaEvent("catalog_filter", {
-                      product: product.id,
-                    });
-                  }}
-                  className={`relative cursor-pointer rounded-[12px] px-6 py-3 text-sm font-medium transition-colors duration-200 sm:min-w-[190px] ${
+                  onClick={() => handleSelectProduct(product.id)}
+                  className={`relative flex cursor-pointer items-center justify-center rounded-full px-3.5 py-2.5 text-center text-xs font-medium tracking-wide transition-colors duration-200 sm:px-5 sm:py-3 sm:text-[13px] ${
+                    idx === 0 ? "col-span-2 lg:col-span-1" : ""
+                  } ${
                     isActive
-                      ? "border border-transparent"
-                      : "border border-hairline bg-white/70 hover:border-deep/40 hover:bg-white"
+                      ? "text-[#171310]"
+                      : "border border-white/25 bg-black/25 text-white/85 backdrop-blur-md hover:border-white/50 hover:bg-white/15 hover:text-white"
                   }`}
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="active-product-tab-pill"
+                      layoutId="product-hero-active-pill"
                       transition={{
-                        duration: 0.35,
-                        ease: [0.22, 1, 0.36, 1],
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
                       }}
-                      className="absolute inset-0 rounded-[12px] bg-deep shadow-sm"
+                      className="absolute inset-0 rounded-full bg-[#f0e9dc] shadow-md"
                       aria-hidden="true"
                     />
                   )}
-                  <span
-                    className={`relative z-10 transition-colors duration-200 ${
-                      isActive ? "text-white" : "text-midnight"
-                    }`}
-                  >
-                    {product.label}
+                  <span className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2">
+                    <span
+                      className={`font-mono text-[10px] ${
+                        isActive ? "text-[#171310]/60" : "text-white/55"
+                      }`}
+                    >
+                      {product.indexLabel}
+                    </span>
+                    <span className="whitespace-nowrap">{product.label}</span>
                   </span>
                 </button>
               );
@@ -635,900 +836,564 @@ export function ProductShowcasePage({
           </div>
         </div>
 
-        {/* Editorial Brochure Spreads Layout (Kinetic Tab Transition with Depth Blur) */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={activeProduct.id}
+            key={`card-${activeProduct.id}`}
             initial={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 16, scale: 0.99 }
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }
             }
-            animate={
-              prefersReducedMotion
-                ? { opacity: 1 }
-                : { opacity: 1, y: 0, scale: 1 }
-            }
-            exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -12, scale: 0.99 }
-            }
-            transition={{ duration: 0.4, ease: EASE_KINETIC }}
-            className="mx-auto mt-10 max-w-[1320px] space-y-12 px-4 sm:px-6 lg:mt-14 lg:space-y-16 lg:px-8"
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            transition={{ duration: 0.38, ease: EASE_EXPO_OUT }}
+            className="w-full rounded-[26px] border border-white/20 bg-black/35 p-6 text-white shadow-[0_24px_60px_-16px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:max-w-[440px] sm:p-8 lg:w-[440px]"
           >
-            {/* 1. Deskripsi Produk */}
-            <div className="rounded-3xl border border-hairline bg-white p-6 shadow-xs sm:p-10">
-              <p className="micro-label text-accent">{activeProduct.microLabel}</p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold text-midnight sm:text-4xl">
-                {activeProduct.headline}
-              </h2>
-              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-muted sm:text-base">
-                {activeProduct.portoDescription}
-              </p>
-            </div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/60">
+              Ringkasan produk
+            </p>
+            <h2 className="mt-1.5 font-sans text-2xl font-medium tracking-tight text-white sm:text-[1.7rem]">
+              {activeProduct.label}
+            </h2>
 
-            {/* 2. Distinct Emerald Bento Showcase per Tab (Solid bg-deep — ZERO gradients) */}
-            <div className="relative overflow-hidden rounded-[28px] bg-deep p-5 text-white shadow-[0_24px_60px_-24px_rgba(28,77,60,0.4)] sm:p-8 lg:rounded-[34px] lg:p-10">
-              {activeProduct.id === "wedding-invitation" && (
-                /* A. WEDDING INVITATION — Editorial Story (4–4–4) */
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  {/* Left (4): Tall Story Video Card */}
-                  <motion.div
-                    {...getRevealProps(18, 0.04)}
-                    className="relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[26px] border border-ice/20 bg-midnight p-5 lg:col-span-4 lg:min-h-[520px]"
-                  >
-                    <video
-                      key={`wed-${activeVideoSrc}`}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      poster={activeProduct.heroImage || posterSrc}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    >
-                      <source src={activeVideoSrc} type="video/mp4" />
-                    </video>
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-[#092119]/45"
-                    />
-
-                    <div className="relative z-10 flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-ice/35 bg-accent font-serif text-sm font-semibold text-white">
-                        {(BRAND_NAME)
-                          .charAt(0)
-                          .toUpperCase()}
-                      </span>
-                      <div className="text-left">
-                        <p className="text-xs font-semibold text-white">
-                          By Elve
-                        </p>
-                        <p className="text-[11px] text-ice/85">
-                          {activeProduct.heroBadge}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="relative z-10 mt-auto space-y-4">
-                      <h3 className="font-serif text-3xl font-medium leading-[1.08] text-white sm:text-[2.15rem]">
-                        {activeProduct.headline}
-                      </h3>
-
-                      <div className="space-y-1 border-t border-ice/25 pt-3.5">
-                        <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ice/80">
-                          Mulai dari
-                        </span>
-                        {cheapestWedding ? (
-                          <span className="block font-sans text-3xl font-semibold leading-none tracking-tight text-white sm:text-4xl tabular-nums">
-                            Rp{getEffectivePrice(cheapestWedding, referenceTime).toLocaleString("id-ID")}
-                          </span>
-                        ) : (
-                          <span className="block font-sans text-2xl font-semibold leading-none tracking-tight text-white sm:text-3xl tabular-nums">
-                            {activeProduct.priceRange}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2.5 pt-1">
-                        <motion.div
-                          whileHover={prefersReducedMotion ? undefined : { scale: 1.06, y: -2 }}
-                          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                        >
-                          <Link
-                            href="/catalog"
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:bg-ice hover:text-deep"
-                            aria-label="Preview katalog undangan"
-                          >
-                            <Play className="h-4 w-4 fill-current" />
-                          </Link>
-                        </motion.div>
-                        <motion.a
-                          whileHover={prefersReducedMotion ? undefined : { scale: 1.02, y: -2 }}
-                          href={activeWaHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-white px-5 text-xs font-semibold text-deep transition hover:bg-ice"
-                        >
-                          Lihat Detail
-                        </motion.a>
-                      </div>
-                    </div>
-                  </motion.div>
-
-                  {/* Middle (4): KPI Tile + Mini Theme Card + Tagline/Watermark */}
-                  <motion.div
-                    {...getRevealProps(-14, 0.12)}
-                    className="flex flex-col justify-between gap-6 lg:col-span-4"
-                  >
-                    <div className="grid grid-cols-1 items-stretch gap-4 rounded-[26px] border border-ice/20 bg-white/[0.04] p-4 sm:grid-cols-12">
-                      <div className="flex flex-col justify-between sm:col-span-6">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
-                          {BRAND_NAME}
-                        </span>
-                        <div className="mt-6">
-                          <p className="font-sans text-4xl font-semibold tracking-tight text-white sm:text-5xl tabular-nums">
-                            {totalSold}+
-                          </p>
-                          <p className="mt-1 text-xs text-ice/80">
-                            Undangan Terjual
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col justify-between rounded-[20px] bg-ice p-3 text-deep sm:col-span-6">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs font-semibold leading-snug text-midnight">
-                            Koleksi Tema
-                          </p>
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-white">
-                            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-                        </div>
-                        <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-paper-alt">
-                          <Image
-                            src={bentoPreviewImage}
-                            alt={activeProduct.label}
-                            fill
-                            sizes="(max-width: 768px) 50vw, 180px"
-                            className="object-cover"
-                          />
-                          <Link
-                            href="/catalog"
-                            aria-label="Buka katalog tema"
-                            className="absolute bottom-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-deep shadow-sm transition hover:bg-accent hover:text-white"
-                          >
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="relative overflow-hidden rounded-[22px] px-1 py-4">
-                      <p className="relative z-10 max-w-[22ch] font-sans text-2xl font-normal leading-snug text-ice sm:text-[1.75rem]">
-                        Undangan yang{" "}
-                        <span className="font-serif italic text-white">
-                          mencerminkan
-                        </span>{" "}
-                        cerita cintamu.
-                      </p>
-                      <p
-                        aria-hidden="true"
-                        className="pointer-events-none mt-2 select-none font-sans text-5xl font-semibold leading-[0.9] tracking-tight text-sage/25 sm:text-6xl"
-                      >
-                        {activeProduct.watermark[0]}
-                        <br />
-                        {activeProduct.watermark[1]}
-                      </p>
-                    </div>
-                  </motion.div>
-
-                  {/* Right (4): 3 Specific Wedding Highlights + Tilted Stacked Photo */}
-                  <motion.div
-                    {...getRevealProps(18, 0.2)}
-                    className="flex flex-col justify-between gap-6 lg:col-span-4"
-                  >
-                    <ul className="space-y-4">
-                      {activeProduct.highlights.map((item) => {
-                        const Icon = HIGHLIGHT_ICON_MAP[item.icon];
-                        return (
-                          <li key={item.title} className="flex items-start gap-3.5">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm">
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0 pt-0.5">
-                              <p className="text-sm font-semibold leading-snug text-white">
-                                {item.title}
-                              </p>
-                              <p className="mt-0.5 text-xs leading-relaxed text-ice/75">
-                                {item.desc}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    <div className="relative overflow-hidden rounded-[24px] p-3">
-                      <motion.div
-                        whileHover={
-                          prefersReducedMotion
-                            ? undefined
-                            : { scale: 1.02, y: -4, rotate: 0 }
-                        }
-                        transition={{ duration: 0.35, ease: EASE_KINETIC }}
-                        className="relative"
-                      >
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 -rotate-3 rounded-[22px] bg-sage/35"
-                        />
-                        <div className="relative isolate aspect-[16/11] w-full overflow-hidden rounded-[22px] border border-ice/25 bg-paper-alt shadow-lg">
-                          <Image
-                            src={activeProduct.heroImage || bentoPreviewImage}
-                            alt={`Highlight ${activeProduct.label}`}
-                            fill
-                            sizes="(max-width: 1024px) 100vw, 33vw"
-                            className="object-cover"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="absolute inset-0 bg-[#092119]/30"
-                          />
-                          <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2 p-4">
-                            {activeProduct.tags.map((tag) => (
-                              <motion.span
-                                key={tag}
-                                whileHover={
-                                  prefersReducedMotion
-                                    ? undefined
-                                    : { scale: 1.05, y: -2 }
-                                }
-                                className="rounded-full border border-white/35 bg-[#092119]/45 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm"
-                              >
-                                {tag}
-                              </motion.span>
-                            ))}
-                          </div>
-                        </div>
-                      </motion.div>
-                    </div>
-                  </motion.div>
-                </div>
-              )}
-
-              {activeProduct.id === "guestbook-dashboard" && (
-                /* B. GUESTBOOK DASHBOARD — Asymmetric System Showcase (5–7) */
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  {/* Left (5): Big System Metric Tile + 3 Specific Features */}
-                  <motion.div
-                    {...getRevealProps(18, 0.04)}
-                    className="flex flex-col justify-between gap-6 lg:col-span-5"
-                  >
-                    <div className="rounded-[26px] border border-ice/20 bg-white/[0.04] p-5 sm:p-6">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
-                          Kecepatan Registrasi
-                        </span>
-                        <span className="rounded-full bg-accent px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
-                          Live Sync
-                        </span>
-                      </div>
-                      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                          <p className="font-sans text-4xl font-semibold tracking-tight text-white sm:text-5xl tabular-nums">
-                            {activeProduct.deliverables.length}+
-                          </p>
-                          <p className="mt-1 text-xs text-ice/80">
-                            Fitur Sistem Terintegrasi
-                          </p>
-                        </div>
-                        <div className="rounded-2xl border border-ice/20 bg-ice/10 px-4 py-2.5 text-right">
-                          <p className="font-sans text-xl font-semibold text-ice tabular-nums">
-                            &lt; 2 dtk
-                          </p>
-                          <p className="text-[11px] text-ice/75">
-                            Rata-rata scan QR
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <ul className="space-y-4">
-                      {activeProduct.highlights.map((item) => {
-                        const Icon = HIGHLIGHT_ICON_MAP[item.icon];
-                        return (
-                          <li key={item.title} className="flex items-start gap-3.5">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm">
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0 pt-0.5">
-                              <p className="text-sm font-semibold leading-snug text-white">
-                                {item.title}
-                              </p>
-                              <p className="mt-0.5 text-xs leading-relaxed text-ice/75">
-                                {item.desc}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    <div className="border-t border-ice/20 pt-4">
-                      <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
-                        Estimasi Harga
-                      </span>
-                      <p className="mt-1.5 font-sans text-2xl font-semibold leading-tight tracking-tight text-white sm:text-[2rem] tabular-nums">
-                        {activeProduct.priceRange}
-                      </p>
-                      <p className="mt-1 text-xs text-ice/80">
-                        {activeProduct.priceSummaryNote}
-                      </p>
-                    </div>
-                  </motion.div>
-
-                  {/* Right (7): Large Live Dashboard Preview Frame + Watermark */}
-                  <motion.div
-                    {...getRevealProps(-14, 0.14)}
-                    className="relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-ice/20 bg-midnight/35 p-4 sm:p-5 lg:col-span-7"
-                  >
-                    <p
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-2 -bottom-6 select-none font-sans text-7xl font-semibold leading-none tracking-tight text-sage/20 sm:text-8xl"
-                    >
-                      {activeProduct.watermark[0]}
-                    </p>
-
-                    {/* Minimal Dashboard Top Bar */}
-                    <div className="relative z-10 mb-3 flex items-center justify-between gap-3 rounded-2xl border border-ice/15 bg-midnight/75 px-4 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                        <span className="font-mono text-[11px] text-ice/85">
-                          checkin.byelve.com/live
-                        </span>
-                      </div>
-                      <span className="rounded-full border border-ice/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ice">
-                        Multi-Operator
-                      </span>
-                    </div>
-
-                    {/* Preview Viewport with Floating Frosted Status Pills */}
-                    <div className="relative z-10 aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-ice/20 bg-midnight">
-                      <video
-                        key={`gb-${activeVideoSrc}`}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        poster={activeProduct.heroImage || posterSrc}
-                        className="h-full w-full object-cover"
-                      >
-                        <source src={activeVideoSrc} type="video/mp4" />
-                      </video>
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-[#092119]/35"
-                      />
-
-                      <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-                        {activeProduct.tags.map((tag) => (
-                          <motion.span
-                            key={tag}
-                            whileHover={
-                              prefersReducedMotion
-                                ? undefined
-                                : { scale: 1.05, y: -2 }
-                            }
-                            className="rounded-full border border-white/35 bg-white/20 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md"
-                          >
-                            {tag}
-                          </motion.span>
-                        ))}
-                      </div>
-
-                      <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-3">
-                        <div className="rounded-2xl border border-white/25 bg-[#092119]/65 px-3.5 py-2 backdrop-blur-md">
-                          <p className="font-mono text-[10px] uppercase tracking-wider text-ice/80">
-                            Status Sistem
-                          </p>
-                          <p className="text-xs font-semibold text-white">
-                            Siap untuk 300 – Unlimited Tamu
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <motion.a
-                            whileHover={prefersReducedMotion ? undefined : { scale: 1.03, y: -2 }}
-                            href={activeWaHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-accent px-4 text-xs font-semibold text-white transition hover:bg-ice hover:text-deep"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Konsultasi</span>
-                          </motion.a>
-                          <Link
-                            href="/demo/dashboard-tamu-pro"
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-white/35 bg-white/20 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white hover:text-deep"
-                          >
-                            <span>Coba Demo Pro</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                </div>
-              )}
-
-              {activeProduct.id === "website" && (
-                /* C. WEBSITE — Studio Browser Showcase (7–5) */
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  {/* Left (7): Wide Minimalist Browser Window Frame */}
-                  <motion.div
-                    {...getRevealProps(18, 0.04)}
-                    className="flex flex-col overflow-hidden rounded-[26px] border border-ice/20 bg-midnight/45 p-3.5 sm:p-4 lg:col-span-7"
-                  >
-                    {/* Browser Control Bar */}
-                    <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-ice/15 bg-midnight/80 px-3.5 py-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-ice/35" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-ice/25" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-ice/20" />
-                      </div>
-                      <span className="truncate rounded-full border border-ice/15 bg-white/5 px-3 py-0.5 font-mono text-[10px] text-ice/80 sm:text-[11px]">
-                        byelve.com/studio
-                      </span>
-                      <span className="hidden rounded-full bg-accent px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white sm:inline-block">
-                        Next.js
-                      </span>
-                    </div>
-
-                    {/* Wide Preview Canvas */}
-                    <div className="relative aspect-[16/11] w-full flex-1 overflow-hidden rounded-[18px] border border-ice/20 bg-midnight">
-                      <video
-                        key={`web-${activeVideoSrc}`}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        poster={activeProduct.heroImage || posterSrc}
-                        className="h-full w-full object-cover"
-                      >
-                        <source src={activeVideoSrc} type="video/mp4" />
-                      </video>
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-[#092119]/35"
-                      />
-
-                      <div className="absolute top-3 right-3 rounded-2xl border border-white/30 bg-[#092119]/75 px-4 py-2.5 backdrop-blur-sm">
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
-                          Estimasi Harga
-                        </p>
-                        <p className="mt-0.5 font-sans text-lg font-semibold leading-tight text-white sm:text-xl tabular-nums">
-                          {activeProduct.priceRange}
-                        </p>
-                      </div>
-
-                      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
-                        <motion.div
-                          whileHover={prefersReducedMotion ? undefined : { scale: 1.03, y: -2 }}
-                        >
-                          <Link
-                            href="#best-seller-grid"
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-deep transition hover:bg-ice"
-                          >
-                            <Play className="h-3.5 w-3.5 fill-current" />
-                            <span>Lihat Studi Kasus</span>
-                          </Link>
-                        </motion.div>
-                        <motion.a
-                          whileHover={prefersReducedMotion ? undefined : { scale: 1.03, y: -2 }}
-                          href={activeWaHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/35 bg-white/20 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:border-accent hover:bg-accent"
-                        >
-                          <span>Konsultasi Proyek</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </motion.a>
-                      </div>
-                    </div>
-                  </motion.div>
-
-                  {/* Right (5): Tagline + Watermark + 3 Specific Deliverables + Tech Pills */}
-                  <motion.div
-                    {...getRevealProps(-14, 0.14)}
-                    className="flex flex-col justify-between gap-6 lg:col-span-5"
-                  >
-                    <div className="relative overflow-hidden">
-                      <p className="relative z-10 font-sans text-2xl font-normal leading-snug text-ice sm:text-[1.85rem]">
-                        Website{" "}
-                        <span className="font-serif italic text-white">
-                          editorial
-                        </span>{" "}
-                        yang cepat &amp; siap konversi.
-                      </p>
-                      <p
-                        aria-hidden="true"
-                        className="pointer-events-none mt-1 select-none font-sans text-5xl font-semibold leading-[0.88] tracking-tight text-sage/20 sm:text-6xl"
-                      >
-                        {activeProduct.watermark[0]} {activeProduct.watermark[1]}
-                      </p>
-                    </div>
-
-                    <ul className="space-y-4">
-                      {activeProduct.highlights.map((item) => {
-                        const Icon = HIGHLIGHT_ICON_MAP[item.icon];
-                        return (
-                          <li key={item.title} className="flex items-start gap-3.5">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm">
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0 pt-0.5">
-                              <p className="text-sm font-semibold leading-snug text-white">
-                                {item.title}
-                              </p>
-                              <p className="mt-0.5 text-xs leading-relaxed text-ice/75">
-                                {item.desc}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    <div className="rounded-[22px] border border-ice/20 bg-white/[0.04] p-4">
-                      <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-ice/75">
-                        Tech &amp; Fokus Studio
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {activeProduct.tags.map((tag) => (
-                          <motion.span
-                            key={tag}
-                            whileHover={
-                              prefersReducedMotion
-                                ? undefined
-                                : { scale: 1.05, y: -2 }
-                            }
-                            className="rounded-full border border-ice/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-ice backdrop-blur-md"
-                          >
-                            {tag}
-                          </motion.span>
-                        ))}
-                      </div>
-                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-ice/15 pt-3">
-                        <span className="text-xs text-ice/75">
-                          Landing, Company Profile &amp; Web App
-                        </span>
-                        <Link
-                          href="#best-seller-grid"
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:bg-ice hover:text-deep"
-                          aria-label="Lihat studi kasus website"
-                        >
-                          <ArrowUpRight className="h-4 w-4" />
-                        </Link>
-                      </div>
-                    </div>
-                  </motion.div>
-                </div>
-              )}
-            </div>
-
-            {/* 2B. STEP-BY-STEP & 2 LIVE DEMOS (GuestBook Dashboard Tab Only) */}
-            {activeProduct.id === "guestbook-dashboard" && (
-              <div
-                id="guestbook-step-by-step"
-                className="scroll-mt-28 space-y-10"
-              >
-                {/* Redesigned Step-by-Step Card */}
-                <div className="overflow-hidden rounded-[28px] border border-[#092119]/12 bg-white shadow-[0_18px_40px_-28px_rgba(9,33,25,0.22)]">
-                  <div className="flex flex-col justify-between gap-4 border-b border-[#092119]/10 bg-[#F6F1E7] px-6 py-7 sm:px-10 lg:flex-row lg:items-end">
-                    <div>
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A27A41]">
-                        ALUR PENGGUNAAN · 5 LANGKAH
-                      </p>
-                      <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-[#092119] sm:text-4xl">
-                        Cara Kerja Sistem{" "}
-                        <span className="italic text-[#1C4D3C]">
-                          QR Check-In &amp; Dashboard Pro
-                        </span>
-                      </h3>
-                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#092119]/70">
-                        Dari pemesanan undangan pernikahan hingga meja
-                        registrasi di hari-H — seluruh daftar tamu terhubung
-                        dalam satu ekosistem tanpa install aplikasi tambahan.
-                      </p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#092119]/15 bg-[#092119] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#E7DCCC]">
-                      <QrCode className="h-3.5 w-3.5 text-[#A27A41]" aria-hidden="true" />
-                      5 Langkah Praktis
-                    </span>
-                  </div>
-
-                  {/* Balanced 3 + 2 Editorial Grid (no cramped 5-column cards) */}
-                  <div className="grid grid-cols-1 gap-4 p-6 sm:p-8 md:grid-cols-2 lg:grid-cols-6">
-                    {[
-                      {
-                        step: "01",
-                        badge: "Integrasi Klien",
-                        title: "Aktivasi & Hubungkan ke Undangan",
-                        desc: "Pesan undangan saja memakai Daftar Tamu Standar, atau tambahkan paket QR Check-In / Dashboard Pro — admin Elve langsung mengaktifkan sistemnya pada link klien Anda.",
-                      },
-                      {
-                        step: "02",
-                        badge: "Input & Excel",
-                        title: "Tambah Tamu, Tag VIP & Nomor Meja",
-                        desc: "Masukkan nama tamu manual, ambil dari kontak HP, atau Import Excel (.CSV) ratusan tamu sekaligus lengkap dengan kategori VIP, Keluarga, dan Nomor Meja (Pro).",
-                      },
-                      {
-                        step: "03",
-                        badge: "Distribusi WA",
-                        title: "Kirim Undangan + E-Ticket QR Personal",
-                        desc: "Klik Kirim WA dari dashboard — setiap tamu menerima pesan personal berisi link undangan sekaligus E-Ticket QR unik (dan tombol Tiket QR di halaman undangan).",
-                      },
-                      {
-                        step: "04",
-                        badge: "Hari-H Resepsi",
-                        title: "Scan Kamera HP & Multi-Operator WO",
-                        desc: "Di meja penerima tamu, staf atau WO cukup membuka link Scanner Operator di HP/tablet, arahkan kamera ke QR tamu (atau cari nama cepat), serta validasi pengambilan suvenir.",
-                      },
-                      {
-                        step: "05",
-                        badge: "TV & Laporan",
-                        title: "Layar Sapaan TV & Export Excel",
-                        desc: "Saat QR di-scan, Layar Sapaan TV/Proyektor otomatis menampilkan nama tamu + badge VIP & Nomor Meja (Pro). Selesai acara, unduh rekap kehadiran Excel 1-klik.",
-                      },
-                    ].map((s, idx) => (
-                      <div
-                        key={s.step}
-                        className={`group flex flex-col justify-between rounded-[22px] border border-[#092119]/10 bg-[#FAF8F4] p-5 transition-all duration-200 hover:border-[#1C4D3C]/35 hover:bg-white hover:shadow-[0_14px_28px_-18px_rgba(9,33,25,0.22)] sm:p-6 ${
-                          idx < 3
-                            ? "lg:col-span-2"
-                            : idx === 3
-                              ? "md:col-span-1 lg:col-span-3"
-                              : "md:col-span-2 lg:col-span-3"
-                        }`}
-                      >
-                        <div className="space-y-3.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#092119] font-mono text-sm font-bold text-[#F7E7C4] ring-1 ring-[#A27A41]/40">
-                              {s.step}
-                            </span>
-                            <span className="rounded-full border border-[#092119]/12 bg-white px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1C4D3C]">
-                              {s.badge}
-                            </span>
-                          </div>
-                          <h4 className="font-serif text-[1.2rem] font-semibold leading-snug text-[#092119]">
-                            {s.title}
-                          </h4>
-                          <p className="text-[13px] leading-relaxed text-[#092119]/68">
-                            {s.desc}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2 Live Demo Package Cards */}
-                <div className="pt-2">
-                  <GuestSystemCatalogDemos settings={settings} />
-                </div>
-              </div>
-            )}
-
-            {/* 3. 4 Produk Paling Laris (Wedding) & Portofolio (Website only — Guestbook does not need portfolio) */}
-            {activeProduct.id !== "guestbook-dashboard" && (
-            <div id="best-seller-grid" className="scroll-mt-28 space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="micro-label text-accent">Best Seller</p>
-                  <h3 className="mt-1 font-serif text-2xl font-semibold text-midnight sm:text-3xl">
-                    {activeProduct.id === "wedding-invitation"
-                      ? "4 Template Paling Laris"
-                      : `Portofolio ${activeProduct.label}`}
-                  </h3>
-                </div>
-                {activeProduct.id === "wedding-invitation" && (
-                  <Link
-                    href="/catalog"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
-                  >
-                    Lihat Semua Katalog <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </div>
-
-              {activeProduct.id === "wedding-invitation" &&
-              top4BestSellers.length > 0 ? (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {top4BestSellers.map((item) => {
-                    const img =
-                      item.media.find((m) => m.type === "image")?.url ??
-                      "/images/catalog-amerta-signature.jpg";
-                    const effPrice = getEffectivePrice(item, referenceTime);
-                    return (
-                      <Link
-                        key={item.id}
-                        href={`/demo/${item.slug}`}
-                        className="group overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs transition duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_14px_30px_-14px_rgba(28,77,60,0.22)]"
-                      >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-alt">
-                          <Image
-                            src={img}
-                            alt={item.nama}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 25vw"
-                            className="object-cover transition duration-500 group-hover:scale-105"
-                          />
-                        </div>
-                        <div className="p-4">
-                          <h4 className="font-serif text-base font-semibold text-midnight line-clamp-1">
-                            {item.nama}
-                          </h4>
-                          <div className="mt-2 flex items-center justify-between text-xs">
-                            <span className="font-semibold text-accent">
-                              Rp{effPrice.toLocaleString("id-ID")}
-                            </span>
-                            <span className="rounded-full border border-hairline bg-paper-alt px-2.5 py-0.5 text-[11px] font-medium text-deep">
-                              {item.jumlah_terjual}x Transaksi
-                            </span>
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {(() => {
-                    const dynamicList = portfolios
-                      .filter((p) => p.category === activeProduct.id)
-                      .slice(0, 6);
-                    if (dynamicList.length > 0) {
-                      return dynamicList.map((porto) => (
-                        <div
-                          key={porto.id}
-                          className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
-                        >
-                          {porto.cover_url && (
-                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-paper-alt">
-                              <Image
-                                src={porto.cover_url}
-                                alt={porto.title}
-                                fill
-                                unoptimized
-                                sizes="(max-width: 768px) 100vw, 33vw"
-                                className="object-cover object-top"
-                              />
-                            </div>
-                          )}
-                          <div className="p-4">
-                            <h4 className="font-serif text-lg font-semibold text-midnight">
-                              {porto.title}
-                            </h4>
-                            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                              {porto.description}
-                            </p>
-                            {porto.link_url && (
-                              <a
-                                href={porto.link_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-                              >
-                                Lihat Proyek <ArrowUpRight className="h-3.5 w-3.5" />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      ));
-                    }
-                    return activeProduct.portfolio.map((porto) => (
-                      <div
-                        key={porto.title}
-                        className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs"
-                      >
-                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-paper-alt">
-                          <Image
-                            src={porto.image}
-                            alt={porto.title}
-                            fill
-                            unoptimized
-                            sizes="(max-width: 768px) 100vw, 33vw"
-                            className="object-cover object-top"
-                          />
-                        </div>
-                        <div className="p-4">
-                          <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                            {porto.clientType}
-                          </p>
-                          <h4 className="mt-1 font-serif text-lg font-semibold text-midnight">
-                            {porto.title}
-                          </h4>
-                          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                            {porto.summary}
-                          </p>
-                        </div>
-                      </div>
-                    ));
-                  })()}
-                </div>
-              )}
-            </div>
-            )}
-
-            {/* 4. Full-Bleed Video Banner CTA (NO gradient fill — per-tab video & secondary CTA) */}
-            <div className="space-y-6 pt-2">
-              <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-deep sm:text-base">
-                Kami membantu pasangan &amp; brand menghadirkan undangan digital,
-                buku tamu QR, dan website yang berkesan.
-              </p>
-
-              <div className="group relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[26px] border border-hairline bg-deep px-6 py-14 text-center text-white sm:min-h-[380px] sm:px-12">
-                <video
-                  key={`cta-${activeProduct.id}-${activeVideoSrc}`}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  poster={activeProduct.heroImage || posterSrc}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 [@media(hover:hover)]:group-hover:scale-105"
-                >
-                  <source src={activeVideoSrc} type="video/mp4" />
-                </video>
+            <div className="mt-6 divide-y divide-white/15 border-y border-white/15 text-sm">
+              {activeProduct.specs.map((spec) => (
                 <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-[#092119]/50"
-                />
-
-                <div className="relative z-10 flex max-w-3xl flex-col items-center">
-                  <h3 className="font-sans text-3xl font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl">
-                    Siap membuat {activeProduct.label} berikutnya?
-                  </h3>
-
-                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                    <motion.a
-                      whileHover={
-                        prefersReducedMotion
-                          ? undefined
-                          : { scale: 1.06, y: -2 }
-                      }
-                      whileTap={
-                        prefersReducedMotion ? undefined : { scale: 0.96 }
-                      }
-                      href={activeWaHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-md transition duration-300 hover:border-accent hover:bg-accent"
-                      aria-label={`Konsultasi ${activeProduct.label} via WhatsApp`}
-                    >
-                      <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                    </motion.a>
-                    <motion.div
-                      whileHover={
-                        prefersReducedMotion
-                          ? undefined
-                          : { scale: 1.03, y: -2 }
-                      }
-                    >
-                      <Link
-                        href={activeProduct.secondaryCtaHref}
-                        className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-white/35 bg-white/15 px-6 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md transition hover:border-accent hover:bg-accent"
-                      >
-                        {activeProduct.secondaryCtaLabel}
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </motion.div>
-                  </div>
+                  key={spec.label}
+                  className="flex items-center justify-between gap-4 py-3.5"
+                >
+                  <span className="text-white/65">{spec.label}</span>
+                  <span className="text-right font-medium text-white">
+                    {spec.value}
+                  </span>
                 </div>
-              </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex items-baseline gap-2.5 tabular-nums">
+              <span className="font-sans text-4xl font-light tracking-tight text-white sm:text-[2.6rem]">
+                {activePriceDisplay}
+              </span>
+              <span className="text-sm text-white/65">
+                {activeProduct.priceSuffix}
+              </span>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3">
+              <a
+                href={activeWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  trackAmertaEvent("cta_whatsapp", {
+                    source: "product_hero_card",
+                    product: activeProduct.id,
+                  })
+                }
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#f0e9dc] px-6 text-[13px] font-semibold text-[#171310] transition hover:bg-white"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>{activeProduct.primaryCtaLabel}</span>
+              </a>
+
+              {activeProduct.secondaryCtaHref.startsWith("#") ? (
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(1)}
+                  className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-medium text-white/80 transition hover:text-white"
+                >
+                  <span>{activeProduct.secondaryCtaLabel}</span>
+                  <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : (
+                <Link
+                  href={activeProduct.secondaryCtaHref}
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full text-xs font-medium text-white/80 transition hover:text-white"
+                >
+                  <span>{activeProduct.secondaryCtaLabel}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </motion.div>
         </AnimatePresence>
+      </div>
+    </div>
+  );
+
+  // MOBILE: Pure native momentum scroll (zero scroll-hijack, zero stutter!)
+  if (isMobile) {
+    return (
+      <div className="bg-[#0a0a0a] text-white">
+        <section
+          id={`product-panel-${activeProduct.id}`}
+          role="tabpanel"
+          aria-labelledby={`product-tab-${activeProduct.id}`}
+          data-header-theme="dark"
+          className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-[#161311]"
+        >
+          <Image
+            src={activeProduct.heroImage}
+            alt={activeProduct.label}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/30 to-[#0a0a0a]"
+          />
+          <div className="relative z-10 flex-1">{heroContent}</div>
+        </section>
+
+        {/* Native Touch Horizontal Snap Carousel */}
+        <section
+          data-header-theme="dark"
+          className="relative -mt-px overflow-hidden bg-[#0a0a0a] pt-8 pb-14"
+        >
+          {/* Lightweight ambient blurred background matching active mobile slide */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          >
+            <AnimatePresence mode="sync">
+              {activeItem?.image && !activeItem.missing ? (
+                <motion.div
+                  key={`mobile-ambient-${activeItem.id}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.55, ease: EASE_EXPO_OUT }}
+                  className="absolute -inset-6 will-change-[opacity]"
+                >
+                  <Image
+                    src={activeItem.image}
+                    alt=""
+                    fill
+                    sizes="25vw"
+                    quality={30}
+                    className="scale-105 object-cover object-center blur-[16px] saturate-115"
+                  />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+            <div className="absolute inset-0 bg-black/52" />
+            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0a0a0a] via-[#0a0a0a]/60 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
+          </div>
+
+          <div className="relative z-10 mb-5 flex items-center justify-between px-5">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/50">
+                Portofolio
+              </p>
+              <h2 className="mt-1 font-sans text-xl font-medium text-white">
+                {activeProduct.label}
+              </h2>
+            </div>
+            <span className="font-mono text-[11px] tracking-[0.14em] text-white/60 tabular-nums">
+              {String(activeSlideIndex + 1).padStart(2, "0")} /{" "}
+              {String(totalSlides).padStart(2, "0")}
+            </span>
+          </div>
+
+          <div
+            ref={mobileRailRef}
+            onScroll={onMobileRailScroll}
+            className="relative z-10 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {galleryItems.map((item, idx) => {
+              const isCardActive = idx === activeSlideIndex;
+              const cardInner = (
+                <>
+                  <div
+                    className={`relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-[#161311] transition-[opacity,transform] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      isCardActive
+                        ? "scale-100 opacity-100"
+                        : "scale-[0.95] opacity-65"
+                    }`}
+                  >
+                    {item.missing || !item.image ? (
+                      <ElveLogoPlaceholder
+                        variant="dark"
+                        label="Preview segera hadir"
+                      />
+                    ) : (
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        sizes="84vw"
+                        className={`object-cover object-center transition-[filter,transform] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          isCardActive
+                            ? "scale-100 blur-0"
+                            : "scale-[1.04] blur-[4px]"
+                        }`}
+                      />
+                    )}
+                  </div>
+                  <div className="mt-3 flex items-start justify-between gap-2 px-1">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-white/50">
+                        {item.subtitle}
+                      </p>
+                      <h3 className="mt-0.5 truncate text-base font-medium text-white">
+                        {item.title}
+                      </h3>
+                    </div>
+                    {item.href && (
+                      <ArrowUpRight
+                        className="mt-1 h-4 w-4 shrink-0 text-white/65"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                </>
+              );
+
+              return (
+                <div key={item.id} className="w-[82vw] shrink-0 snap-center">
+                  {item.href ? (
+                    item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        {cardInner}
+                      </a>
+                    ) : (
+                      <Link href={item.href} className="block">
+                        {cardInner}
+                      </Link>
+                    )
+                  ) : (
+                    cardInner
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="relative z-10 mt-5 flex justify-center">
+            {activeProduct.id === "wedding-invitation" && (
+              <Link
+                href="/catalog"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-xs font-medium text-white/90"
+              >
+                <span>Lihat Katalog</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
+            {activeProduct.id === "guestbook-dashboard" && (
+              <Link
+                href="/demo/dashboard-tamu-pro"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-xs font-medium text-white/90"
+              >
+                <span>Coba Live Demo</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
+            {activeProduct.id === "website" && (
+              <a
+                href={activeWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-xs font-medium text-white/90"
+              >
+                <span>Konsultasi Website</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // DESKTOP: Lightweight GPU-composited Hero -> Stepped Dwell Slider
+  return (
+    <div className="bg-[#0a0a0a] text-white">
+      <section
+        ref={stageRef}
+        id={`product-panel-${activeProduct.id}`}
+        role="tabpanel"
+        aria-labelledby={`product-tab-${activeProduct.id}`}
+        data-header-theme="dark"
+        style={{ height: stageHeightVh ? `${stageHeightVh}vh` : undefined }}
+        className="relative w-full bg-[#0a0a0a] text-white"
+      >
+        <div
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          className={`${
+            prefersReducedMotion
+              ? "relative min-h-[100dvh]"
+              : "sticky top-0 h-[100dvh]"
+          } w-full overflow-hidden bg-[#0a0a0a] select-none`}
+        >
+          {/* AMBIENT BLURRED BACKGROUND (lightweight tiny texture -> super fast GPU) */}
+          {!prefersReducedMotion && (
+            <motion.div
+              aria-hidden="true"
+              style={{ opacity: trackOpacity }}
+              className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+            >
+              <AnimatePresence mode="sync">
+                {activeItem?.image && !activeItem.missing ? (
+                  <motion.div
+                    key={`ambient-bg-${activeItem.id}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.65, ease: EASE_EXPO_OUT }}
+                    className="absolute -inset-8 will-change-[opacity]"
+                  >
+                    <Image
+                      src={activeItem.image}
+                      alt=""
+                      fill
+                      sizes="25vw"
+                      quality={30}
+                      className="scale-105 object-cover object-center blur-[16px] saturate-115"
+                    />
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+              <div className="absolute inset-0 bg-black/48" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.08)_0%,rgba(10,10,10,0.68)_82%)]" />
+              <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-b from-transparent to-[#0a0a0a]" />
+            </motion.div>
+          )}
+
+          {/* CONTINUOUS HORIZONTAL SLIDER TRACK */}
+          {!prefersReducedMotion && (
+            <motion.div
+              style={{ opacity: trackOpacity }}
+              className={`absolute inset-0 z-10 flex items-center ${
+                galleryInteractive ? "pointer-events-auto" : "pointer-events-none"
+              }`}
+            >
+              <motion.div
+                style={{
+                  x: trackX,
+                  gap: cardGap,
+                  paddingLeft: targetInsetX,
+                  paddingRight: targetInsetX,
+                }}
+                className="flex transform-gpu items-center will-change-transform"
+              >
+                {galleryItems.map((item, idx) => (
+                  <CarouselSlideCard
+                    key={item.id}
+                    item={item}
+                    index={idx}
+                    isActive={idx === activeSlideIndex}
+                    slideFloat={slideFloat}
+                    cardWidth={cardWidth}
+                    cardHeight={cardHeight}
+                    onSelect={() => scrollToSlide(idx)}
+                  />
+                ))}
+              </motion.div>
+            </motion.div>
+          )}
+
+          {/* GPU-ONLY FULL-BLEED HERO MORPH LAYER (pixel-exact scale handoff, zero ghosting!) */}
+          <motion.div
+            style={
+              prefersReducedMotion
+                ? undefined
+                : {
+                    scale: heroLayerScale,
+                    borderRadius: heroLayerRadius,
+                  }
+            }
+            className={`pointer-events-none absolute inset-0 z-20 transform-gpu overflow-hidden will-change-transform ${
+              isTrackActive && !prefersReducedMotion
+                ? "opacity-0"
+                : "opacity-100"
+            }`}
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`hero-img-${activeProduct.id}`}
+                initial={{ opacity: 0.35 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0.35 }}
+                transition={{ duration: 0.45, ease: EASE_EXPO_OUT }}
+                className="relative h-full w-full"
+              >
+                <Image
+                  src={activeProduct.heroImage}
+                  alt={activeProduct.label}
+                  fill
+                  priority
+                  sizes="100vw"
+                  className="object-cover object-center"
+                />
+              </motion.div>
+            </AnimatePresence>
+
+            <motion.div
+              aria-hidden="true"
+              style={
+                prefersReducedMotion
+                  ? undefined
+                  : { opacity: heroOverlayOpacity }
+              }
+              className="absolute inset-0"
+            >
+              <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/72" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent" />
+            </motion.div>
+          </motion.div>
+
+          {/* GALLERY BOTTOM CAPTIONS, ARROWS & PROGRESS BAR */}
+          {!prefersReducedMotion && (
+            <motion.div
+              style={{
+                opacity: captionOpacity,
+                y: captionY,
+              }}
+              className={`absolute inset-x-0 bottom-[5.5%] z-30 px-8 lg:px-12 ${
+                galleryInteractive ? "pointer-events-auto" : "pointer-events-none"
+              }`}
+            >
+              <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-end gap-4">
+                <div className="flex items-center gap-2 justify-self-start">
+                  {activeProduct.id === "wedding-invitation" && (
+                    <Link
+                      href="/catalog"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-[11px] font-medium text-white/85 backdrop-blur-md transition hover:border-white hover:bg-white hover:text-[#0a0a0a]"
+                    >
+                      <span>Lihat Katalog</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
+                  {activeProduct.id === "guestbook-dashboard" && (
+                    <Link
+                      href="/demo/dashboard-tamu-pro"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-[11px] font-medium text-white/85 backdrop-blur-md transition hover:border-white hover:bg-white hover:text-[#0a0a0a]"
+                    >
+                      <span>Live Demo</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
+                  {activeProduct.id === "website" && (
+                    <a
+                      href={activeWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-[11px] font-medium text-white/85 backdrop-blur-md transition hover:border-white hover:bg-white hover:text-[#0a0a0a]"
+                    >
+                      <span>Konsultasi Web</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-center justify-self-center text-center">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`cap-${activeItem.id}`}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -5 }}
+                      transition={{ duration: 0.28, ease: EASE_EXPO_OUT }}
+                    >
+                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/55">
+                        {activeItem.subtitle}
+                      </p>
+                      <div className="mt-1 flex items-center justify-center gap-2">
+                        <h2 className="font-sans text-xl font-medium tracking-tight text-white md:text-2xl">
+                          {activeItem.title}
+                        </h2>
+                        {activeItem.href &&
+                          (activeItem.external ? (
+                            <a
+                              href={activeItem.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Buka ${activeItem.title}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 text-white/85 transition hover:border-white hover:bg-white hover:text-[#0a0a0a]"
+                            >
+                              <ArrowUpRight
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : (
+                            <Link
+                              href={activeItem.href}
+                              aria-label={`Buka ${activeItem.title}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 text-white/85 transition hover:border-white hover:bg-white hover:text-[#0a0a0a]"
+                            >
+                              <ArrowUpRight
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          ))}
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  <div className="mt-3 flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => scrollToSlide(activeSlideIndex - 1)}
+                      disabled={activeSlideIndex <= 0}
+                      aria-label="Portofolio sebelumnya"
+                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/5 text-white backdrop-blur-md transition hover:border-white hover:bg-white hover:text-[#0a0a0a] disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <span className="min-w-[54px] font-mono text-[11px] tracking-[0.14em] text-white/65 tabular-nums">
+                      {String(activeSlideIndex + 1).padStart(2, "0")} /{" "}
+                      {String(totalSlides).padStart(2, "0")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSlide(activeSlideIndex + 1)}
+                      disabled={activeSlideIndex >= maxSlideIndex}
+                      aria-label="Portofolio berikutnya"
+                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/5 text-white backdrop-blur-md transition hover:border-white hover:bg-white hover:text-[#0a0a0a] disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex w-44 flex-col items-end gap-1.5 justify-self-end">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/45">
+                    Scroll to slide
+                  </span>
+                  <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/15">
+                    <motion.div
+                      style={{ scaleX: progressBarScaleX }}
+                      className="h-full origin-left bg-[#f0e9dc]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* HERO UI OVERLAY */}
+          <motion.div
+            style={
+              prefersReducedMotion
+                ? undefined
+                : { opacity: heroUiOpacity, y: heroUiY }
+            }
+            className={`relative z-40 h-full w-full will-change-[opacity,transform] ${
+              heroInteractive ? "pointer-events-auto" : "pointer-events-none"
+            }`}
+          >
+            {heroContent}
+          </motion.div>
+        </div>
       </section>
     </div>
   );
